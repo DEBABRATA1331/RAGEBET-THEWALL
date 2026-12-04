@@ -1,0 +1,6 @@
+tests/
+dev-server.mjs
+firebase.json
+firestore.rules
+README.md
+package.json

@@ -1,0 +1,45 @@
+// Firebase wiring (Auth with Google + Firestore). Loaded from Google's CDN, no build step.
+import { firebaseConfig } from './config.js';
+
+const V = '10.12.2';
+const CDN = `https://www.gstatic.com/firebasejs/${V}`;
+
+export const isConfigured = !String(firebaseConfig.apiKey || '').startsWith('PASTE');
+
+export const fb = { ready: false, auth: null, db: null, user: null, fs: null, a: null };
+
+export async function initFirebase(onUser) {
+  if (!isConfigured) { onUser(null); return false; }
+  const [{ initializeApp }, a, fs] = await Promise.all([
+    import(`${CDN}/firebase-app.js`),
+    import(`${CDN}/firebase-auth.js`),
+    import(`${CDN}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  fb.auth = a.getAuth(app);
+  fb.db = fs.getFirestore(app);
+  fb.fs = fs;
+  fb.a = a;
+  fb.ready = true;
+  a.onAuthStateChanged(fb.auth, (u) => {
+    fb.user = u ? { uid: u.uid, name: u.displayName || 'Player', photo: u.photoURL || '', email: u.email || '' } : null;
+    onUser(fb.user);
+  });
+  return true;
+}
+
+export async function signInWithGoogle() {
+  const provider = new fb.a.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await fb.a.signInWithPopup(fb.auth, provider);
+  } catch (e) {
+    // Popups are often blocked inside in-app browsers (Instagram, WhatsApp) → fall back to redirect.
+    if (e && /popup/i.test(e.code || '')) await fb.a.signInWithRedirect(fb.auth, provider);
+    else throw e;
+  }
+}
+
+export const signOutUser = () => fb.a.signOut(fb.auth);
+
+export const docRef = (...path) => fb.fs.doc(fb.db, ...path);
