@@ -221,7 +221,7 @@ function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMi
         ${avatar({ name: names[oppSeat], photo: photos[oppSeat] }, oppSeat)}
         <div class="rival-meta">
           <div class="rival-name"><b>${esc(names[oppSeat])}</b><span class="rating">${rRating}</span>${oppTimer}</div>
-          <div class="my-mini-meta">You (${esc(names[meSeat])}) · <span class="rating">${mRating}</span> ${myTimer}</div>
+          <div class="my-mini-meta"><span class="cname">You (${esc(names[meSeat])})</span><span class="rating">${mRating}</span>${myTimer}</div>
         </div>
         <div class="rival-right">
           ${skipBtn}
@@ -241,7 +241,7 @@ function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMi
       return `<div class="chip${turn ? ' turn' : ''}${out ? ' out' : ''}${s.winner === i ? ' won' : ''}" style="--c:${cols[i]}">
         ${avatar({ name: n, photo: photos[i] }, i)}
         <div class="who">
-          <b>${esc(n)}${seatsMine.includes(i) && seatsMine.length === 1 && n !== 'You' ? ' (you)' : ''} ${rVal}</b>
+          <div class="chip-top"><span class="cname">${esc(n)}${seatsMine.includes(i) && seatsMine.length === 1 && n !== 'You' ? ' (you)' : ''}</span>${rVal}</div>
           <div class="chip-sub">${out ? '<small>resigned</small>' : wallBarsHTML(wl, cols[i])}${turn && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : ''}</div>
         </div>
         ${extra.skip === i ? `<button class="btn tiny" data-act="skipafk">Skip</button>` : ''}
@@ -618,7 +618,7 @@ function roomScreen(code) {
       <p class="muted">Room code</p>
       <div class="big-code">${esc(room.code)}</div>
       <div class="row center"><button class="btn small" data-act="invite">${icon('share', 15)} Invite</button><button class="btn ghost small" data-act="copy">Copy link</button></div>
-      <div class="seats">${seats.map((p, i) => `<div class="seat${p ? '' : ' empty'}" style="--c:${cols[i]}">${p ? avatar(p, i) : '<span class="av empty">+</span>'}<b>${p ? esc(p.name) : 'Waiting…'}</b>${p ? `<span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>` : ''}${p && p.uid === room.host ? '<small>host</small>' : ''}</div>`).join('')}</div>
+      <div class="seats">${seats.map((p, i) => `<div class="seat${p ? '' : ' empty'}" style="--c:${cols[i]}">${p ? avatar(p, i) : '<span class="av empty">+</span>'}<b>${p ? esc(p.name) : 'Waiting…'}</b><span class="seat-meta">${p ? `<span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>` : ''}${p && p.uid === room.host ? '<small>host</small>' : ''}</span></div>`).join('')}</div>
       ${isHost
         ? `<button class="btn big" data-act="start" ${room.players.length < 2 ? 'disabled' : ''}>${room.players.length < 2 ? 'Waiting for players…' : room.players.length < room.mode ? `Start with ${room.players.length}` : 'Start game'}</button>`
         : '<p class="muted">Waiting for the host to start…</p>'}
@@ -679,7 +679,7 @@ function cupScreen(code) {
     if (t.status === 'lobby') {
       body = `<p class="muted">Cup code</p><div class="big-code">${esc(t.code)}</div>
         <div class="row center"><button class="btn small" data-act="invite">${icon('share', 15)} Invite</button><button class="btn ghost small" data-act="copy">Copy link</button></div>
-        <div class="seats list">${t.players.map((p, i) => `<div class="seat" style="--c:${colsArr[i % 4]}">${avatar(p, i % 4)}<b>${esc(p.name)}</b><span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>${p.uid === t.host ? '<small>host</small>' : ''}</div>`).join('')}
+        <div class="seats list">${t.players.map((p, i) => `<div class="seat" style="--c:${colsArr[i % 4]}">${avatar(p, i % 4)}<b>${esc(p.name)}</b><span class="seat-meta"><span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>${p.uid === t.host ? '<small>host</small>' : ''}</span></div>`).join('')}
         ${Array.from({ length: t.cap - t.players.length }, () => '<div class="seat empty"><span class="av empty">+</span><b>Open slot</b></div>').join('')}</div>
         ${t.host === user.uid ? `<button class="btn big" data-act="startcup" ${t.players.length < 2 ? 'disabled' : ''}>Start cup (${t.players.length} players)</button>` : '<p class="muted">Waiting for the host to start…</p>'}`;
     } else {
