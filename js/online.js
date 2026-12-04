@@ -2,15 +2,17 @@
 // Every move runs through a transaction that re-validates it with the shared engine,
 // so two clients can't both act on the same turn.
 import { fb, docRef } from './firebase.js';
-import { createGame, applyMove, applyWall, skipTurn, removePlayer, clone } from './engine.js';
+import { createGame, applyMove, applyWall, skipTurn, removePlayer, calcElo, clone } from './engine.js';
+import { getUserRating } from './streak.js';
 
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code = (n = 5) => Array.from({ length: n }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
-const me = (u) => ({ uid: u.uid, name: u.name, photo: u.photo || '' });
+const me = (u, rating = 1000) => ({ uid: u.uid, name: u.name, photo: u.photo || '', rating });
 const now = () => Date.now();
 
 // ---------------- rooms ----------------
 export async function createRoom(user, mode) {
+  const rating = await getUserRating(user.uid);
   for (let tries = 0; tries < 5; tries++) {
     const c = code();
     const ref = docRef('rooms', c);
@@ -18,9 +20,9 @@ export async function createRoom(user, mode) {
       if ((await tx.get(ref)).exists()) return false;
       tx.set(ref, {
         code: c, mode, status: 'lobby', host: user.uid,
-        players: [me(user)], playerIds: [user.uid],
+        players: [me(user, rating)], playerIds: [user.uid],
         state: null, turnStartedAt: 0, createdAt: now(),
-        tournament: null, match: -1, winnerUid: null, rematch: null,
+        tournament: null, match: -1, winnerUid: null, rematch: null, elo: null,
       });
       return true;
     });
@@ -31,6 +33,7 @@ export async function createRoom(user, mode) {
 
 export async function joinRoom(user, c) {
   c = c.trim().toUpperCase();
+  const rating = await getUserRating(user.uid);
   const ref = docRef('rooms', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const snap = await tx.get(ref);
@@ -39,7 +42,7 @@ export async function joinRoom(user, c) {
     if (r.playerIds.includes(user.uid)) return;
     if (r.status !== 'lobby') throw new Error('That game already started.');
     if (r.players.length >= r.mode) throw new Error('Room is full.');
-    tx.update(ref, { players: [...r.players, me(user)], playerIds: [...r.playerIds, user.uid] });
+    tx.update(ref, { players: [...r.players, me(user, rating)], playerIds: [...r.playerIds, user.uid] });
   });
   return c;
 }
@@ -79,7 +82,7 @@ export function watch(col, c, cb, onErr) {
   return fb.fs.onSnapshot(docRef(col, c), (snap) => cb(snap.exists() ? snap.data() : null), onErr);
 }
 
-// action: {type:'move', pawn, to} | {type:'wall', x,y,o} | {type:'skip'} | {type:'leave', seat}
+// action: {type:'move', pawn, to} | {type:'wall', x,y,o} | {type:'skip'} | {type:'leave'}
 export async function act(user, c, action, expectVersion) {
   const ref = docRef('rooms', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
@@ -102,10 +105,19 @@ export async function act(user, c, action, expectVersion) {
       next = action.type === 'move' ? applyMove(s, action.pawn, action.to) : applyWall(s, action.x, action.y, action.o);
     }
     const upd = { state: next };
-    if (next.turn !== s.turn || next.phase !== s.phase || action.type === 'skip') upd.turnStartedAt = now();
+    if (next.turn !== s.turn || action.type === 'skip') upd.turnStartedAt = now();
     if (next.winner >= 0) {
       upd.status = 'done';
       upd.winnerUid = r.playerIds[next.winner];
+      if (r.mode === 2 && r.players.length === 2) {
+        const r0 = typeof r.players[0].rating === 'number' ? r.players[0].rating : 1000;
+        const r1 = typeof r.players[1].rating === 'number' ? r.players[1].rating : 1000;
+        const elo = calcElo(r0, r1, next.winner === 0 ? 1 : 0, 32);
+        upd.elo = {
+          [r.playerIds[0]]: { before: r0, after: elo.newA, delta: elo.deltaA },
+          [r.playerIds[1]]: { before: r1, after: elo.newB, delta: elo.deltaB },
+        };
+      }
       if (t) advanceBracket(tx, tRef, t, r.match, upd.winnerUid);
     }
     tx.update(ref, upd);
@@ -129,6 +141,7 @@ export async function rematch(user, c) {
 const offset = (size, round) => { let o = 0; for (let k = 0; k < round; k++) o += size / 2 ** (k + 1); return o; };
 
 export async function createTournament(user, name, cap) {
+  const rating = await getUserRating(user.uid);
   for (let tries = 0; tries < 5; tries++) {
     const c = code(6);
     const ref = docRef('tournaments', c);
@@ -136,7 +149,7 @@ export async function createTournament(user, name, cap) {
       if ((await tx.get(ref)).exists()) return false;
       tx.set(ref, {
         code: c, name: name || 'Rage Cup', cap, host: user.uid, status: 'lobby',
-        players: [me(user)], playerIds: [user.uid], matches: [], size: 0, rounds: 0,
+        players: [me(user, rating)], playerIds: [user.uid], matches: [], size: 0, rounds: 0,
         champion: null, createdAt: now(),
       });
       return true;
@@ -148,6 +161,7 @@ export async function createTournament(user, name, cap) {
 
 export async function joinTournament(user, c) {
   c = c.trim().toUpperCase();
+  const rating = await getUserRating(user.uid);
   const ref = docRef('tournaments', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const snap = await tx.get(ref);
@@ -156,7 +170,7 @@ export async function joinTournament(user, c) {
     if (t.playerIds.includes(user.uid)) return;
     if (t.status !== 'lobby') throw new Error('Tournament already started.');
     if (t.players.length >= t.cap) throw new Error('Tournament is full.');
-    tx.update(ref, { players: [...t.players, me(user)], playerIds: [...t.playerIds, user.uid] });
+    tx.update(ref, { players: [...t.players, me(user, rating)], playerIds: [...t.playerIds, user.uid] });
   });
   return c;
 }
@@ -206,7 +220,7 @@ function createMatchRoom(tx, t, idx) {
   tx.set(docRef('rooms', id), {
     code: id, mode: 2, status: 'playing', host: m.a, players, playerIds: [m.a, m.b],
     state: createGame(2), turnStartedAt: now(), createdAt: now(),
-    tournament: t.code, match: idx, winnerUid: null, rematch: null,
+    tournament: t.code, match: idx, winnerUid: null, rematch: null, elo: null,
   });
 }
 

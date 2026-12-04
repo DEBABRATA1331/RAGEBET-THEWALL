@@ -1,14 +1,106 @@
 // Winner share card (1080x1350 PNG) drawn on canvas, shared via Web Share API or downloaded.
-import { COLORS, wallsPlacedBy } from './engine.js';
+import { palette, wallsPlacedBy } from './engine.js';
 import { drawMiniBoard, roundRect } from './board.js';
 import { GAME } from './config.js';
 
-export function makeShareCard({ name, seat = 0, state, title = 'WINNER', subtitle = '', streak = 0 }) {
+function drawCrown(ctx, cx, cy, col) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-64, 34);
+  ctx.lineTo(-76, -34);
+  ctx.lineTo(-30, 0);
+  ctx.lineTo(0, -54);
+  ctx.lineTo(30, 0);
+  ctx.lineTo(76, -34);
+  ctx.lineTo(64, 34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  roundRect(ctx, -64, 44, 128, 16, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  for (const [jx, jy] of [[-76, -38], [0, -58], [76, -38]]) {
+    ctx.beginPath();
+    ctx.arc(jx, jy, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffc21a';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTrophy(ctx, cx, cy, col) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+
+  // Handles
+  ctx.beginPath();
+  ctx.arc(-48, -18, 22, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(48, -18, 22, -Math.PI * 0.5, Math.PI * 0.5);
+  ctx.stroke();
+
+  // Cup
+  ctx.beginPath();
+  ctx.moveTo(-46, -48);
+  ctx.lineTo(46, -48);
+  ctx.lineTo(38, -2);
+  ctx.quadraticCurveTo(32, 24, 0, 28);
+  ctx.quadraticCurveTo(-32, 24, -38, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Stem & base
+  ctx.fillRect(-10, 28, 20, 22);
+  ctx.strokeRect(-10, 28, 20, 22);
+  roundRect(ctx, -38, 50, 76, 16, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFlame(ctx, cx, cy, size = 28) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = size / 24;
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.bezierCurveTo(6, -6, 9, -1, 9, 4);
+  ctx.arc(0, 4, 9, 0, Math.PI, false);
+  ctx.bezierCurveTo(-9, -1, -6, -5, -3, -8);
+  ctx.bezierCurveTo(-2, -4, 1, -4, 0, -11);
+  ctx.closePath();
+  ctx.fillStyle = '#ff6a00';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(0, 6, 4.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffc21a';
+  ctx.fill();
+  ctx.restore();
+}
+
+export function makeShareCard({ name, seat = 0, state, title = 'WINNER', subtitle = '', streak = 0, theme = 'dark' }) {
   const W = 1080, H = 1350;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const col = COLORS[seat] || COLORS[0];
+  const cols = palette(theme).colors;
+  const col = cols[seat] || cols[0];
 
   // background
   const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -33,9 +125,9 @@ export function makeShareCard({ name, seat = 0, state, title = 'WINNER', subtitl
   ctx.fillText(GAME.tagline.toUpperCase(), W / 2, 180);
   ctx.letterSpacing = '0px';
 
-  // trophy badge
-  ctx.font = '150px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  ctx.fillText(title === 'CHAMPION' ? '🏆' : '👑', W / 2, 365);
+  // vector emblem
+  if (title === 'CHAMPION') drawTrophy(ctx, W / 2, 308, '#ffc21a');
+  else drawCrown(ctx, W / 2, 308, col);
 
   ctx.fillStyle = col;
   ctx.font = '900 150px "Bebas Neue", Impact, "Arial Black", sans-serif';
@@ -52,25 +144,31 @@ export function makeShareCard({ name, seat = 0, state, title = 'WINNER', subtitl
     ctx.fillText(subtitle, W / 2, 655);
   }
 
-  // mini board
+  // mini board (shades starting rows using active theme colors)
   const bs = 420, bx = (W - bs) / 2, by = 690;
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
   roundRect(ctx, bx - 20, by - 20, bs + 40, bs + 40, 28); ctx.fill();
-  if (state) drawMiniBoard(ctx, state, bx, by, bs);
+  if (state) drawMiniBoard(ctx, state, bx, by, bs, theme);
 
   // stats row
   const stats = [
     [state ? `${state.mode}P` : '-', 'MODE'],
-    [state ? String(Math.ceil(state.moveCount / state.n)) : '-', 'MOVES'],
+    [state ? String(Math.ceil(state.moveCount / state.n)) : '-', 'TURNS'],
     [state ? String(wallsPlacedBy(state, seat)) : '-', 'WALLS'],
-    [`${streak}🔥`, 'STREAK'],
+    [String(streak), 'STREAK', true],
   ];
   const sw = (W - 160) / stats.length;
-  stats.forEach(([v, l], i) => {
+  stats.forEach(([v, l, isStreak], i) => {
     const cx = 80 + sw * i + sw / 2;
     ctx.fillStyle = '#fff';
     ctx.font = '800 54px Inter, system-ui, sans-serif';
-    ctx.fillText(v, cx, 1205);
+    if (isStreak) {
+      const tw = ctx.measureText(v).width;
+      ctx.fillText(v, cx - 18, 1205);
+      drawFlame(ctx, cx + tw / 2 + 8, 1185, 34);
+    } else {
+      ctx.fillText(v, cx, 1205);
+    }
     ctx.fillStyle = '#ffffff80';
     ctx.font = '700 22px Inter, system-ui, sans-serif';
     ctx.fillText(l, cx, 1240);

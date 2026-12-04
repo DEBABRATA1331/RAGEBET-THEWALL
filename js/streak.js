@@ -1,10 +1,18 @@
-// Daily streak + stats. Firestore users/{uid} when online, localStorage in demo mode.
+// Daily streak + stats + Elo rating. Firestore users/{uid} when online, localStorage in demo mode.
 import { fb, docRef } from './firebase.js';
 
 export const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 const LOCAL = 'rage.profile';
 
-const emptyProfile = (u) => ({ name: u?.name || 'Player', photo: u?.photo || '', games: 0, wins: 0, best: 0, days: {} });
+const emptyProfile = (u) => ({
+  name: u?.name || 'Player',
+  photo: u?.photo || '',
+  rating: 1000,
+  games: 0,
+  wins: 0,
+  best: 0,
+  days: {},
+});
 
 export async function loadProfile(user) {
   if (fb.ready && user) {
@@ -14,9 +22,26 @@ export async function loadProfile(user) {
   try { return { ...emptyProfile(user), ...JSON.parse(localStorage.getItem(LOCAL) || '{}') }; } catch { return emptyProfile(user); }
 }
 
+export async function getUserRating(uid) {
+  if (!fb.ready || !uid) return 1000;
+  try {
+    const snap = await fb.fs.getDoc(docRef('users', uid));
+    const r = snap.exists() ? snap.data().rating : null;
+    return typeof r === 'number' ? r : 1000;
+  } catch {
+    return 1000;
+  }
+}
+
 export async function ensureProfile(user) {
   if (!fb.ready || !user) return;
-  await fb.fs.setDoc(docRef('users', user.uid), { name: user.name, photo: user.photo, lastSeen: Date.now() }, { merge: true });
+  const ref = docRef('users', user.uid);
+  const snap = await fb.fs.getDoc(ref);
+  const data = { name: user.name, photo: user.photo, lastSeen: Date.now() };
+  if (!snap.exists() || typeof snap.data().rating !== 'number') {
+    data.rating = 1000;
+  }
+  await fb.fs.setDoc(ref, data, { merge: true });
 }
 
 function bump(profile, won) {
@@ -30,7 +55,7 @@ function bump(profile, won) {
 }
 
 // Call once per finished game. `once` is a unique id so a refresh never double-counts.
-export async function recordResult(user, won, once) {
+export async function recordResult(user, won, once, newRating = null) {
   const flag = 'rage.rec.' + once;
   if (once && localStorage.getItem(flag)) return;
   if (once) localStorage.setItem(flag, '1');
@@ -39,10 +64,20 @@ export async function recordResult(user, won, once) {
     await fb.fs.runTransaction(fb.db, async (tx) => {
       const snap = await tx.get(ref);
       const p = bump(snap.exists() ? { ...emptyProfile(user), ...snap.data() } : emptyProfile(user), won);
-      tx.set(ref, { name: user.name, photo: user.photo, games: p.games, wins: p.wins, best: p.best, days: p.days }, { merge: true });
+      const rating = typeof newRating === 'number' ? newRating : (typeof p.rating === 'number' ? p.rating : 1000);
+      tx.set(ref, {
+        name: user.name,
+        photo: user.photo,
+        rating,
+        games: p.games,
+        wins: p.wins,
+        best: p.best,
+        days: p.days,
+      }, { merge: true });
     });
   } else {
     const p = bump(await loadProfile(user), won);
+    if (typeof newRating === 'number') p.rating = newRating;
     localStorage.setItem(LOCAL, JSON.stringify(p));
   }
 }

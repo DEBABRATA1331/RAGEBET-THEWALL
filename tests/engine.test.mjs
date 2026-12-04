@@ -1,137 +1,143 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MODES,
   createGame,
   legalMoves,
   applyMove,
   applyWall,
   wallProblem,
   canPlaceWall,
+  mustPass,
+  goalSquares,
+  calcElo,
 } from '../js/engine.js';
-import { botStep } from '../js/bot.js';
+import { botStep, bestAction } from '../js/bot.js';
 
-test('createGame initializes 2-player and 4-player boards accurately', () => {
+function hasNestedArray(val) {
+  if (Array.isArray(val)) return val.some((x) => Array.isArray(x) || hasNestedArray(x));
+  if (val && typeof val === 'object') return Object.values(val).some(hasNestedArray);
+  return false;
+}
+
+test('createGame initializes 9x9 boards, 1 pawn per player, and shared wall pools cleanly', () => {
   const g2 = createGame(2);
-  assert.equal(g2.cols, 11);
-  assert.equal(g2.rows, 14);
-  assert.equal(g2.pawns.length, 4);
-  assert.deepEqual(g2.wallsLeft, [
-    { h: 9, v: 9 },
-    { h: 9, v: 9 },
-  ]);
-  assert.equal(g2.turn, 0);
-  assert.equal(g2.phase, 'move');
-  assert.equal(g2.winner, -1);
+  assert.equal(g2.cols, 9);
+  assert.equal(g2.rows, 9);
+  assert.equal(g2.pawns.length, 2);
+  assert.deepEqual(g2.pawns[0], { p: 0, c: 4, r: 8 });
+  assert.deepEqual(g2.pawns[1], { p: 1, c: 4, r: 0 });
+  assert.deepEqual(g2.wallsLeft, [10, 10]);
+  assert.equal(hasNestedArray(g2), false);
 
   const g4 = createGame(4);
-  assert.equal(g4.cols, 13);
-  assert.equal(g4.rows, 13);
-  assert.equal(g4.pawns.length, 8);
-  assert.equal(g4.wallsLeft.length, 4);
-  for (const wl of g4.wallsLeft) {
-    assert.deepEqual(wl, { h: 5, v: 5 });
-  }
+  assert.equal(g4.cols, 9);
+  assert.equal(g4.rows, 9);
+  assert.equal(g4.pawns.length, 4);
+  assert.deepEqual(g4.pawns.map((p) => [p.c, p.r]), [[4, 8], [0, 4], [4, 0], [8, 4]]);
+  assert.deepEqual(g4.wallsLeft, [5, 5, 5, 5]);
+  assert.equal(hasNestedArray(g4), false);
 });
 
-test('legalMoves returns 1- and 2-step orthogonal moves and respects bounds and occupied non-goal squares', () => {
+test('legalMoves allows only 1-step orthogonal moves and blocks walls and other pawns (no jumping)', () => {
   const g = createGame(2);
-  // Pawn 0 starts at (3, 3)
+  // Pawn 0 starts at (4, 8): can move up (4,7), left (3,8), right (5,8)
   const moves = legalMoves(g, 0);
-  assert.ok(moves.length > 0);
-  for (const m of moves) {
-    assert.ok(m.c >= 0 && m.c < g.cols && m.r >= 0 && m.r < g.rows);
-    const manhattan = Math.abs(m.c - 3) + Math.abs(m.r - 3);
-    assert.ok(manhattan >= 1 && manhattan <= 2);
-  }
+  assert.deepEqual(
+    moves.map((m) => `${m.c},${m.r}`).sort(),
+    ['3,8', '4,7', '5,8'],
+  );
 
-  // Place pawn 1 directly adjacent to pawn 0 at (4, 3); pawn 0 can hop over (4, 3) to (5, 3)
-  // but cannot end on (4, 3) since it is not a goal square.
-  g.pawns[1].c = 4;
-  g.pawns[1].r = 3;
-  const blockedMoves = legalMoves(g, 0);
-  assert.equal(blockedMoves.some((m) => m.c === 4 && m.r === 3), false);
-  assert.equal(blockedMoves.some((m) => m.c === 5 && m.r === 3), true);
+  // Put rival pawn right in front at (4, 7): cannot move onto or jump over (4, 7)
+  g.pawns[1] = { p: 1, c: 4, r: 7 };
+  const blockedByPawn = legalMoves(g, 0);
+  assert.equal(blockedByPawn.some((m) => m.c === 4 && m.r === 7), false);
+  assert.equal(blockedByPawn.some((m) => m.c === 4 && m.r === 6), false);
 
-  // Corner pawn at (0, 0) never generates negative coordinates
-  g.pawns[0].c = 0;
-  g.pawns[0].r = 0;
-  const cornerMoves = legalMoves(g, 0);
-  assert.ok(cornerMoves.every((m) => m.c >= 0 && m.r >= 0));
-  assert.equal(cornerMoves.some((m) => m.c === 1 && m.r === 0), true);
-  assert.equal(cornerMoves.some((m) => m.c === 0 && m.r === 1), true);
-  assert.equal(cornerMoves.some((m) => m.c === 2 && m.r === 0), true);
+  // Place horizontal wall directly above (4, 8) -> y = 8, x = 4
+  const gWall = applyWall(g, 4, 8, 'h');
+  assert.equal(gWall.turn, 1);
+  gWall.turn = 0;
+  gWall.pawns[1] = { p: 1, c: 4, r: 0 };
+  const blockedByWall = legalMoves(gWall, 0);
+  assert.equal(blockedByWall.some((m) => m.c === 4 && m.r === 7), false);
 });
 
-test('applyMove transitions to wall phase and applyWall advances the turn', () => {
+test('single action per turn: applyMove and applyWall each immediately advance the turn', () => {
   const g0 = createGame(2);
-  const g1 = applyMove(g0, 0, { c: 3, r: 5 });
-  assert.equal(g1.phase, 'wall');
+  const g1 = applyMove(g0, 0, { c: 4, r: 7 });
+  assert.equal(g1.turn, 1);
   assert.equal(g1.moveCount, 1);
   assert.equal(g1.version, 1);
-  assert.equal(g1.turn, 0);
-  assert.deepEqual(g1.pawns[0], { p: 0, c: 3, r: 5 });
 
-  const g2 = applyWall(g1, 3, 9, 'h');
-  assert.equal(g2.phase, 'move');
-  assert.equal(g2.turn, 1);
-  assert.equal(g2.version, 2);
-  assert.equal(g2.wallsLeft[0].h, 8);
+  const g2 = applyWall(g1, 4, 5, 'v');
+  assert.equal(g2.turn, 0);
+  assert.equal(g2.wallsLeft[1], 9);
   assert.equal(g2.walls.length, 1);
+  assert.equal(g2.moveCount, 2);
 });
 
-test('wallProblem rejects out-of-bounds, overlapping/crossing, and fully blocking walls', () => {
-  const g0 = createGame(2);
-  const g1 = applyMove(g0, 0, { c: 3, r: 4 });
+test('shared wall pool works for both orientations and rejects overlaps, crossings, OOB, and trapping', () => {
+  let g = createGame(2);
+  g = applyWall(g, 4, 4, 'h');
+  assert.equal(g.wallsLeft[0], 9);
+  g = applyWall(g, 1, 1, 'v');
+  assert.equal(g.wallsLeft[1], 9);
 
-  // Out of bounds
-  assert.equal(wallProblem(g1, 0, 5, 'h'), 'Off the board');
-  assert.equal(wallProblem(g1, g1.cols, 5, 'h'), 'Off the board');
-  assert.equal(wallProblem(g1, 5, 0, 'v'), 'Off the board');
-  assert.equal(wallProblem(g1, 5, g1.rows, 'v'), 'Off the board');
+  assert.equal(wallProblem(g, 0, 4, 'h'), 'Off the board');
+  assert.equal(wallProblem(g, 4, 4, 'h'), 'Wall already there');
+  assert.equal(wallProblem(g, 3, 4, 'h'), 'Overlaps a wall');
+  assert.equal(wallProblem(g, 4, 4, 'v'), 'Overlaps a wall');
 
-  // Place a horizontal wall at (4, 6), then check overlap & crossing
-  const g2 = applyWall(g1, 4, 6, 'h');
-  const g3 = applyMove(g2, 2, { c: 3, r: 9 });
-  assert.equal(wallProblem(g3, 4, 6, 'h'), 'Wall already there');
-  assert.equal(wallProblem(g3, 3, 6, 'h'), 'Overlaps a wall');
-  assert.equal(wallProblem(g3, 5, 6, 'h'), 'Overlaps a wall');
-  assert.equal(wallProblem(g3, 4, 6, 'v'), 'Overlaps a wall');
-
-  // Trap pawn 0 inside corner (0, 0) with a horizontal wall at (1, 1) and check that
-  // placing a vertical wall at (1, 1) to seal (0, 0) wouldn't be needed; instead seal with
-  // wall at (1, 1) 'h' + (1, 1) 'v'? Wait: (1, 1) 'h' and (1, 1) 'v' cross!
-  // Let's seal (0, 0) cleanly with h@(1, 1) and v@(1, 0) is OOB, so trap (0, 0) with
-  // h@(1, 1) and v@(2, 1) + h@(2, 2)? Simpler: box in a 2x2 corner:
-  // Put pawn 0 at (0, 0), place h@(1, 2) and v@(2, 1) — wait, h@(1,2) spans cols 0..1 at row 2,
-  // and v@(2,1) spans rows 0..1 at col 2! No overlap, seals (0,0)-(1,1) completely!
+  // Seal corner (0, 0) for pawn 1 with h@(1,2) and v@(2,1)
   const boxed = createGame(2);
-  boxed.pawns[0] = { p: 0, c: 0, r: 0 };
-  boxed.phase = 'wall';
-  boxed.walls.push({ x: 1, y: 2, o: 'h', p: 1 });
+  boxed.pawns[1] = { p: 1, c: 0, r: 0 };
+  boxed.walls.push({ x: 1, y: 2, o: 'h', p: 0 });
   assert.equal(canPlaceWall(boxed, 2, 1, 'v'), false);
   assert.equal(wallProblem(boxed, 2, 1, 'v'), 'Can’t fully block a pawn');
 });
 
-test('landing on an opponent home square sets state.winner', () => {
+test('reaching ANY square on the opposite edge wins the game', () => {
   const g = createGame(2);
-  const [goalC, goalR] = MODES[2].homes[1][0]; // (3, 10)
-  g.pawns[0] = { p: 0, c: goalC, r: goalR - 1 };
-  const won = applyMove(g, 0, { c: goalC, r: goalR });
+  const goals = goalSquares(g, 0);
+  assert.equal(goals.length, 9);
+  // Move pawn 0 next to corner of rival starting row (0, 1) -> step to (0, 0)
+  g.pawns[0] = { p: 0, c: 0, r: 1 };
+  const won = applyMove(g, 0, { c: 0, r: 0 });
   assert.equal(won.winner, 0);
+
+  // 4-player: seat 1 (left edge, c=0) wins by reaching ANY square on right edge (c=8)
+  const g4 = createGame(4);
+  g4.turn = 1;
+  g4.pawns[1] = { p: 1, c: 7, r: 2 };
+  const won4 = applyMove(g4, 1, { c: 8, r: 2 });
+  assert.equal(won4.winner, 1);
 });
 
-test('botStep executes full move + wall turns cleanly in 2-player and 4-player modes', () => {
-  for (const mode of [2, 4]) {
-    let s = createGame(mode);
-    for (let step = 0; step < 8 && s.winner < 0; step++) {
-      const prevVersion = s.version;
-      s = botStep(s);
-      assert.ok(s.version > prevVersion);
-      if (s.winner < 0 && s.phase === 'wall') {
-        s = botStep(s);
-        assert.ok(s.version > prevVersion + 1);
-      }
-    }
-  }
+test('mustPass is only true when player has zero legal moves AND zero legal walls', () => {
+  const g = createGame(2);
+  g.pawns[0] = { p: 0, c: 0, r: 8 };
+  // Wall off (0,8) completely from moving: v@(1,8) blocks right, h@(1,8) blocks up
+  g.walls.push({ x: 1, y: 8, o: 'v', p: 1 });
+  g.walls.push({ x: 1, y: 8, o: 'h', p: 1 }); // wait: (1,8,'v') and (1,8,'h') would cross in normal play, use v@(1,8) and h@(1,7) + pawn at (0,7)!
+  const g2 = createGame(2);
+  g2.pawns[0] = { p: 0, c: 0, r: 8 };
+  g2.pawns[1] = { p: 1, c: 0, r: 7 };
+  g2.walls.push({ x: 1, y: 8, o: 'v', p: 1 });
+  assert.equal(legalMoves(g2, 0).length, 0);
+  // Still has walls -> mustPass is FALSE
+  assert.equal(mustPass(g2), false);
+  // Out of walls -> mustPass is TRUE
+  g2.wallsLeft[0] = 0;
+  assert.equal(mustPass(g2), true);
+});
+
+test('calcElo and bestAction produce valid results', () => {
+  const elo = calcElo(1000, 1000, 1, 32);
+  assert.deepEqual(elo, { newA: 1016, newB: 984, deltaA: 16, deltaB: -16 });
+
+  let g = createGame(2);
+  const hint = bestAction(g, { deterministic: true });
+  assert.ok(hint.type === 'move' || hint.type === 'wall');
+  g = botStep(g);
+  assert.equal(g.turn, 1);
 });

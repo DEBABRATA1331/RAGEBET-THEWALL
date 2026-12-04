@@ -1,55 +1,91 @@
-// Rage – Beat the Wall · rules engine
+// Rage – Beat the Wall · Quoridor-style Blockade rules engine
 // Pure, dependency-free and JSON/Firestore-safe (no nested arrays, no undefined).
 
 export const MODES = {
   2: {
-    cols: 11, rows: 14, walls: 9,
-    // home squares per player [c, r]; you win by reaching an opponent's home
-    homes: [
-      [[3, 3], [7, 3]],
-      [[3, 10], [7, 10]],
-    ],
+    cols: 9,
+    rows: 9,
+    walls: 10,
+    edges: ['bottom', 'top'],
+    starts: [[4, 8], [4, 0]],
   },
   4: {
-    cols: 13, rows: 13, walls: 5,
-    // seats go clockwise: TL, TR, BR, BL — goal is the diagonally opposite corner
-    homes: [
-      [[1, 3], [3, 1]],
-      [[9, 1], [11, 3]],
-      [[11, 9], [9, 11]],
-      [[3, 11], [1, 9]],
-    ],
+    cols: 9,
+    rows: 9,
+    walls: 5,
+    // clockwise: bottom, left, top, right — goal is the opposite edge
+    edges: ['bottom', 'left', 'top', 'right'],
+    starts: [[4, 8], [0, 4], [4, 0], [8, 4]],
   },
 };
 
-export const COLORS = ['#ff3b3b', '#2f8bff', '#2fd67a', '#ffc21a'];
-export const COLOR_NAMES = ['Red', 'Blue', 'Green', 'Yellow'];
-export const MAX_STEPS = 2;
+export const THEMES = {
+  dark: {
+    colors: ['#ff3b3b', '#2f8bff', '#2fd67a', '#ffc21a'],
+    names: ['Red', 'Blue', 'Green', 'Yellow'],
+  },
+  light: {
+    colors: ['#e53935', '#2fb364', '#2f8bff', '#f2b01e'],
+    names: ['Red', 'Green', 'Blue', 'Yellow'],
+  },
+};
+
+export const COLORS = THEMES.dark.colors;
+export const COLOR_NAMES = THEMES.dark.names;
+export const palette = (theme = 'dark') => THEMES[theme] || THEMES.dark;
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+export function edgeSquares(state, edge) {
+  const out = [];
+  if (edge === 'bottom') {
+    for (let c = 0; c < state.cols; c++) out.push([c, state.rows - 1]);
+  } else if (edge === 'top') {
+    for (let c = 0; c < state.cols; c++) out.push([c, 0]);
+  } else if (edge === 'left') {
+    for (let r = 0; r < state.rows; r++) out.push([0, r]);
+  } else if (edge === 'right') {
+    for (let r = 0; r < state.rows; r++) out.push([state.cols - 1, r]);
+  }
+  return out;
+}
+
+export function homeSquares(state, p) {
+  const cfg = MODES[state.mode];
+  return edgeSquares(state, cfg.edges[p]);
+}
 
 export function goalOwner(state, p) {
   return (p + state.n / 2) % state.n;
 }
 
 export function goalSquares(state, p) {
-  return MODES[state.mode].homes[goalOwner(state, p)];
+  return homeSquares(state, goalOwner(state, p));
+}
+
+export function isGoalSquare(state, p, c, r) {
+  const edge = MODES[state.mode].edges[goalOwner(state, p)];
+  if (edge === 'bottom') return r === state.rows - 1;
+  if (edge === 'top') return r === 0;
+  if (edge === 'left') return c === 0;
+  if (edge === 'right') return c === state.cols - 1;
+  return false;
 }
 
 export function createGame(mode = 2) {
   const cfg = MODES[mode];
   if (!cfg) throw new Error('Unknown mode ' + mode);
-  const pawns = [];
-  cfg.homes.forEach((hs, p) => hs.forEach(([c, r]) => pawns.push({ p, c, r })));
+  const pawns = cfg.starts.map(([c, r], p) => ({ p, c, r }));
   return {
-    mode, n: mode, cols: cfg.cols, rows: cfg.rows,
+    mode,
+    n: mode,
+    cols: cfg.cols,
+    rows: cfg.rows,
     pawns,
     walls: [],
-    wallsLeft: cfg.homes.map(() => ({ h: cfg.walls, v: cfg.walls })),
-    active: cfg.homes.map(() => true),
+    wallsLeft: cfg.starts.map(() => cfg.walls),
+    active: cfg.starts.map(() => true),
     turn: 0,
-    phase: 'move',
-    movedPawn: -1,
     moveCount: 0,
     winner: -1,
     lastAction: null,
@@ -62,7 +98,7 @@ export const clone = (s) => JSON.parse(JSON.stringify(s));
 // ---------- walls & adjacency ----------
 const wkey = (o, x, y) => o + x + ',' + y;
 
-function wallSet(state) {
+export function wallSet(state) {
   const s = new Set();
   for (const w of state.walls) s.add(wkey(w.o, w.x, w.y));
   return s;
@@ -82,7 +118,7 @@ function blocked(ws, c, r, dc, dr) {
 }
 
 // Shortest wall-aware distance from (c,r) to any goal square (pawns ignored).
-export function distance(state, c, r, goals, ws = wallSet(state)) {
+export function distance(state, c, r, goals, ws = wallSet(state), occ = null) {
   const goalSet = new Set(goals.map(([gc, gr]) => gc + ',' + gr));
   const seen = new Set([c + ',' + r]);
   let frontier = [[c, r]];
@@ -92,9 +128,11 @@ export function distance(state, c, r, goals, ws = wallSet(state)) {
     for (const [x, y] of frontier) {
       if (goalSet.has(x + ',' + y)) return d;
       for (const [dc, dr] of DIRS) {
-        const nx = x + dc, ny = y + dr;
+        const nx = x + dc;
+        const ny = y + dr;
         const k = nx + ',' + ny;
         if (!inside(state, nx, ny) || seen.has(k) || blocked(ws, x, y, dc, dr)) continue;
+        if (occ && occ.has(k)) continue;
         seen.add(k);
         next.push([nx, ny]);
       }
@@ -106,25 +144,34 @@ export function distance(state, c, r, goals, ws = wallSet(state)) {
 }
 
 export function playerDistance(state, p, ws = wallSet(state)) {
-  const goals = goalSquares(state, p);
-  let best = Infinity;
-  state.pawns.forEach((pw) => {
-    if (pw.p === p && pw.c >= 0) best = Math.min(best, distance(state, pw.c, pw.r, goals, ws));
-  });
-  return best;
+  const pw = state.pawns[p];
+  if (!pw || pw.c < 0 || !state.active[p]) return Infinity;
+  return distance(state, pw.c, pw.r, goalSquares(state, p), ws);
+}
+
+// Shortest distance treating other active pawns as obstacles (used by AI to route around pawns).
+export function distanceAvoidingPawns(state, p, ws = wallSet(state)) {
+  const pw = state.pawns[p];
+  if (!pw || pw.c < 0 || !state.active[p]) return Infinity;
+  const occ = new Set(
+    state.pawns
+      .filter((q, i) => i !== p && q.c >= 0 && state.active[q.p])
+      .map((q) => q.c + ',' + q.r),
+  );
+  return distance(state, pw.c, pw.r, goalSquares(state, p), ws, occ);
 }
 
 export function wallProblem(state, x, y, o) {
   const p = state.turn;
   if (o !== 'h' && o !== 'v') return 'Bad orientation';
   if (x < 1 || y < 1 || x > state.cols - 1 || y > state.rows - 1) return 'Off the board';
-  if (state.wallsLeft[p][o] <= 0) return 'No ' + (o === 'h' ? 'horizontal' : 'vertical') + ' walls left';
+  if ((state.wallsLeft[p] || 0) <= 0) return 'No walls left';
   const ws = wallSet(state);
   if (ws.has(wkey(o, x, y))) return 'Wall already there';
   if (o === 'h' && (ws.has(wkey('h', x - 1, y)) || ws.has(wkey('h', x + 1, y)) || ws.has(wkey('v', x, y)))) return 'Overlaps a wall';
   if (o === 'v' && (ws.has(wkey('v', x, y - 1)) || ws.has(wkey('v', x, y + 1)) || ws.has(wkey('h', x, y)))) return 'Overlaps a wall';
   ws.add(wkey(o, x, y));
-  // Every pawn still in the game must keep a path to its goal.
+  // Every active pawn must keep a path to its goal edge.
   for (const pw of state.pawns) {
     if (pw.c < 0 || !state.active[pw.p]) continue;
     if (distance(state, pw.c, pw.r, goalSquares(state, pw.p), ws) === Infinity) return 'Can’t fully block a pawn';
@@ -137,8 +184,8 @@ export const canPlaceWall = (state, x, y, o) => wallProblem(state, x, y, o) === 
 export function legalWalls(state, limit = Infinity) {
   const out = [];
   const p = state.turn;
+  if ((state.wallsLeft[p] || 0) <= 0) return out;
   for (const o of ['h', 'v']) {
-    if (state.wallsLeft[p][o] <= 0) continue;
     for (let x = 1; x < state.cols; x++) {
       for (let y = 1; y < state.rows; y++) {
         if (canPlaceWall(state, x, y, o)) {
@@ -152,42 +199,28 @@ export function legalWalls(state, limit = Infinity) {
 }
 
 // ---------- pawn movement ----------
-// A pawn moves 1 or 2 orthogonal steps (it may turn between steps). It can hop
-// over other pawns but never through walls, and can't end on another pawn
-// unless that square is one of its goals.
-export function legalMoves(state, pawnIdx) {
+// Exactly 1 orthogonal step (up, down, left, right). No diagonal, no 2-step, no jumping over pawns.
+export function legalMoves(state, pawnIdx = state.turn) {
   const pw = state.pawns[pawnIdx];
-  if (!pw || pw.c < 0) return [];
+  if (!pw || pw.c < 0 || !state.active[pw.p]) return [];
   const ws = wallSet(state);
-  const occupied = new Set(state.pawns.filter((q, i) => i !== pawnIdx && q.c >= 0).map((q) => q.c + ',' + q.r));
-  const goals = new Set(goalSquares(state, pw.p).map(([c, r]) => c + ',' + r));
-  const result = new Map();
-  const start = pw.c + ',' + pw.r;
-  const walk = (c, r, steps, visited) => {
-    if (steps === MAX_STEPS) return;
-    for (const [dc, dr] of DIRS) {
-      const nc = c + dc, nr = r + dr;
-      const k = nc + ',' + nr;
-      if (!inside(state, nc, nr) || visited.has(k) || blocked(ws, c, r, dc, dr)) continue;
-      const isGoal = goals.has(k);
-      if (!occupied.has(k) || isGoal) result.set(k, { c: nc, r: nr, goal: isGoal });
-      if (isGoal) continue; // landing on a goal ends the move
-      const v = new Set(visited); v.add(k);
-      walk(nc, nr, steps + 1, v);
-    }
-  };
-  walk(pw.c, pw.r, 0, new Set([start]));
-  result.delete(start);
-  return [...result.values()];
-}
-
-function hasAnyMove(state, p) {
-  return state.pawns.some((pw, i) => pw.p === p && legalMoves(state, i).length > 0);
+  const occupied = new Set(
+    state.pawns
+      .filter((q, i) => i !== pawnIdx && q.c >= 0 && state.active[q.p])
+      .map((q) => q.c + ',' + q.r),
+  );
+  const out = [];
+  for (const [dc, dr] of DIRS) {
+    const nc = pw.c + dc;
+    const nr = pw.r + dr;
+    const k = nc + ',' + nr;
+    if (!inside(state, nc, nr) || blocked(ws, pw.c, pw.r, dc, dr) || occupied.has(k)) continue;
+    out.push({ c: nc, r: nr, goal: isGoalSquare(state, pw.p, nc, nr) });
+  }
+  return out;
 }
 
 function advanceTurn(state) {
-  state.phase = 'move';
-  state.movedPawn = -1;
   for (let k = 1; k <= state.n; k++) {
     const p = (state.turn + k) % state.n;
     if (state.active[p]) { state.turn = p; return state; }
@@ -200,11 +233,16 @@ function checkLastStanding(state) {
   if (alive.length === 1 && state.winner < 0) state.winner = alive[0];
 }
 
-export function applyMove(state, pawnIdx, to) {
+export function applyMove(state, pawnIdxOrTo, maybeTo) {
   if (state.winner >= 0) throw new Error('Game over');
-  if (state.phase !== 'move') throw new Error('Place a wall first');
+  let pawnIdx = pawnIdxOrTo;
+  let to = maybeTo;
+  if (typeof pawnIdxOrTo === 'object' && pawnIdxOrTo !== null && maybeTo === undefined) {
+    to = pawnIdxOrTo;
+    pawnIdx = state.turn;
+  }
   const pw = state.pawns[pawnIdx];
-  if (!pw || pw.p !== state.turn) throw new Error('Not your pawn');
+  if (!pw || pw.p !== state.turn || !state.active[pw.p]) throw new Error('Not your pawn');
   const m = legalMoves(state, pawnIdx).find((q) => q.c === to.c && q.r === to.r);
   if (!m) throw new Error('Illegal move');
   const s = clone(state);
@@ -212,30 +250,26 @@ export function applyMove(state, pawnIdx, to) {
   s.pawns[pawnIdx].c = to.c;
   s.pawns[pawnIdx].r = to.r;
   s.moveCount++;
-  s.movedPawn = pawnIdx;
   s.lastAction = { type: 'move', p: state.turn, pawn: pawnIdx, from, to: { c: to.c, r: to.r } };
   s.version++;
   if (m.goal) { s.winner = state.turn; return s; }
-  const left = s.wallsLeft[s.turn];
-  if (left.h + left.v > 0 && legalWalls(s, 1).length) s.phase = 'wall';
-  else advanceTurn(s);
-  return s;
+  return advanceTurn(s);
 }
 
 export function applyWall(state, x, y, o) {
   if (state.winner >= 0) throw new Error('Game over');
-  if (state.phase !== 'wall') throw new Error('Move a pawn first');
   const why = wallProblem(state, x, y, o);
   if (why) throw new Error(why);
   const s = clone(state);
   s.walls.push({ x, y, o, p: state.turn });
-  s.wallsLeft[state.turn][o]--;
+  s.wallsLeft[state.turn]--;
+  s.moveCount++;
   s.lastAction = { type: 'wall', p: state.turn, x, y, o };
   s.version++;
   return advanceTurn(s);
 }
 
-// Used when a turn times out or the player is stuck.
+// Used when a turn times out or the player has zero legal moves AND zero legal walls.
 export function skipTurn(state) {
   const s = clone(state);
   s.lastAction = { type: 'skip', p: state.turn };
@@ -243,7 +277,7 @@ export function skipTurn(state) {
   return advanceTurn(s);
 }
 
-// Player leaves / forfeits. Their pawns are removed from the board.
+// Player leaves / resigns. Their pawn is removed from the board.
 export function removePlayer(state, p) {
   const s = clone(state);
   if (!s.active[p]) return s;
@@ -260,7 +294,19 @@ export function wallsPlacedBy(state, p) {
   return state.walls.filter((w) => w.p === p).length;
 }
 
-// If the current player has no legal pawn move at all, they must pass.
+// A player only passes if they can't move AND can't place any wall.
 export function mustPass(state) {
-  return state.winner < 0 && state.phase === 'move' && !hasAnyMove(state, state.turn);
+  if (state.winner >= 0) return false;
+  const p = state.turn;
+  if (legalMoves(state, p).length > 0) return false;
+  if ((state.wallsLeft[p] || 0) > 0 && legalWalls(state, 1).length > 0) return false;
+  return true;
+}
+
+// Standard Elo calculation (K = 32 by default).
+export function calcElo(rA = 1000, rB = 1000, scoreA = 1, K = 32) {
+  const expA = 1 / (1 + 10 ** ((rB - rA) / 400));
+  const newA = Math.max(100, Math.round(rA + K * (scoreA - expA)));
+  const newB = Math.max(100, Math.round(rB + K * ((1 - scoreA) - (1 - expA))));
+  return { newA, newB, deltaA: newA - rA, deltaB: newB - rB };
 }
