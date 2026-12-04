@@ -29,3 +29,4 @@ function runBatch(mode, games, maxTurns = 350) {
 
 runBatch(2, 20);
 runBatch(4, 10);
+runBatch(5, 10);

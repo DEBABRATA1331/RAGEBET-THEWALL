@@ -97,6 +97,7 @@ function homeScreen() {
     <section class="modes">
       <button class="mode-card red" data-act="online2" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('swords', 22)}</span><b>1 v 1 Online</b><small>Ranked Elo · send code</small></button>
       <button class="mode-card blue" data-act="online4" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('bricks', 22)}</span><b>4 Player Brawl</b><small>4 edges. Chaos. 1 winner.</small></button>
+      <button class="mode-card purple span-2" data-act="online5" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('pentagon', 22)}</span><div class="mode-text"><b>5 Player Pentagon</b><small>5 outer edges · First pawn to reach the center wins</small></div></button>
       <button class="mode-card yellow" data-go="#/cup" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('trophy', 22)}</span><b>Tournament</b><small>Knockout bracket up to 8</small></button>
       <button class="mode-card green" data-go="#/streak"><span class="mode-ico">${icon('flame', 22)}</span><b>Streak Map</b><small>${st.current} day${st.current === 1 ? '' : 's'} · best ${Math.max(st.best, profile?.best || 0)}</small></button>
     </section>
@@ -109,8 +110,10 @@ function homeScreen() {
       <div class="row">
         <button class="btn ghost" data-go="#/play/bot/2">${icon('bot', 16)} vs Bot</button>
         <button class="btn ghost" data-go="#/play/bot/4">${icon('bot', 16)} vs 3 Bots</button>
+        <button class="btn ghost" data-go="#/play/bot/5">${icon('pentagon', 16)} vs 4 Bots (5P)</button>
         <button class="btn ghost" data-go="#/play/local/2">${icon('device', 16)} Pass &amp; Play 2P</button>
         <button class="btn ghost" data-go="#/play/local/4">${icon('device', 16)} Pass &amp; Play 4P</button>
+        <button class="btn ghost" data-go="#/play/local/5">${icon('pentagon', 16)} Pass &amp; Play 5P</button>
       </div>
     </section>
     <button class="link" data-act="rules">How to play</button>
@@ -120,12 +123,12 @@ function homeScreen() {
 function rulesHTML() {
   return `<h2>How to play</h2>
   <ol class="rules">
-    <li><b>Board &amp; Goal:</b> Played on a <b>9×9</b> grid with <b>1 pawn</b> per player. Reach <b>any square</b> of your rival's shaded starting edge (opposite side) to win.</li>
-    <li><b>One action per turn:</b> On your turn, either <b>move your pawn 1 square</b> (up, down, left or right) <b>or place 1 wall</b> — never both.</li>
+    <li><b>Board &amp; Goal (1v1 &amp; 4P):</b> Played on a <b>9×9</b> grid with <b>1 pawn</b> per player. Reach <b>any square</b> of your rival's shaded starting edge (opposite side) to win.</li>
+    <li><b>5-Player Pentagon:</b> 5 players start on the 5 shaded outer edges with <b>4 walls</b> each and race inward toward the golden <b>Center Pentagon</b> — the first pawn to reach the center wins!</li>
+    <li><b>One action per turn:</b> On your turn, either <b>move your pawn 1 step</b> <b>or place 1 wall</b> — never both.</li>
     <li><b>Movement:</b> Tap any dot around your pawn to step there. No diagonals, no 2-step moves, and no jumping over walls or other pawns.</li>
-    <li><b>Walls:</b> You start with <b>10 walls</b> in 1v1 (<b>5</b> in 4-player) from a shared pool — place them horizontal or vertical. Drag a block onto the board (or tap a wall button, then tap the board).</li>
-    <li><b>No trapping:</b> Walls cover 2 squares, can't overlap or cross, and can never completely cut any pawn off from its goal edge. Out of walls? You can only move.</li>
-    <li><b>Passing &amp; Rating:</b> You only pass if you have no legal move <i>and</i> no legal wall. Online 1v1 games update your Elo rating (starts at <b>1000</b>, K = 32). Online turns are ${GAME.turnSeconds}s.</li>
+    <li><b>Walls:</b> You start with <b>10 walls</b> in 1v1 (<b>5</b> in 4P, <b>4</b> in 5P Pentagon) from a shared pool — place them horizontal/ring or vertical/spoke. Drag a block onto the board (or tap a wall button, then tap the board).</li>
+    <li><b>No trapping &amp; Rating:</b> Walls can't overlap, cross, or completely cut any pawn off from its goal. Online 1v1 games update your Elo rating (starts at <b>1000</b>, K = 32). Online turns are ${GAME.turnSeconds}s.</li>
   </ol>`;
 }
 
@@ -361,9 +364,9 @@ function localGame(kind, mode) {
   const cNames = colorNames();
   const names = cNames.slice(0, mode).map((c, i) => (vsBot ? (i === 0 ? (user?.name?.split(' ')[0] || 'You') : `Bot ${c}`) : c));
   const photos = vsBot ? [user?.photo || ''] : [];
-  const ratings = vsBot ? [myRating(), 1050, 1020, 1080].slice(0, mode) : [];
+  const ratings = vsBot ? [myRating(), 1050, 1020, 1080, 1040].slice(0, mode) : [];
   const ui = gameScreen({
-    title: vsBot ? (mode === 2 ? 'vs Bot' : 'vs 3 Bots') : `Pass & Play ${mode}P`,
+    title: vsBot ? (mode === 2 ? 'vs Bot' : mode === 5 ? 'vs 4 Bots · Pentagon' : 'vs 3 Bots') : `Pass & Play ${mode}P`,
     names, photos, ratings, seatsMine: human, canUndo: vsBot,
   });
   const gameId = 'local-' + Date.now();
@@ -613,7 +616,7 @@ function roomScreen(code) {
     const isHost = room.host === user.uid;
     const seats = Array.from({ length: room.mode }, (_, i) => room.players[i]);
     const cols = colors();
-    app.innerHTML = `${topbar(true, room.mode === 2 ? '1 v 1 Room' : '4 Player Room')}
+    app.innerHTML = `${topbar(true, room.mode === 2 ? '1 v 1 Room' : room.mode === 5 ? '5P Pentagon Room' : '4 Player Room')}
     <main class="screen lobby">
       <p class="muted">Room code</p>
       <div class="big-code">${esc(room.code)}</div>
@@ -724,7 +727,7 @@ async function route() {
   if (needsOnline && !isConfigured) { toast('Online play needs Firebase config', true); return homeScreen(); }
   window.scrollTo(0, 0);
   switch (parts[0]) {
-    case 'play': return localGame(parts[1], +parts[2] === 4 ? 4 : 2);
+    case 'play': return localGame(parts[1], [2, 4, 5].includes(+parts[2]) ? +parts[2] : 2);
     case 'room': return roomScreen(parts[1].toUpperCase());
     case 'cup': return cupHome();
     case 't': return cupScreen(parts[1].toUpperCase());
@@ -747,9 +750,9 @@ document.addEventListener('click', async (e) => {
       applyTheme(theme === 'light' ? 'dark' : 'light');
       break;
     case 'rules': modal(rulesHTML()); break;
-    case 'online2': case 'online4':
+    case 'online2': case 'online4': case 'online5':
       a.disabled = true;
-      try { go('#/room/' + await online.createRoom(user, a.dataset.act === 'online4' ? 4 : 2)); } catch (er) { toast(er.message, true); a.disabled = false; }
+      try { go('#/room/' + await online.createRoom(user, a.dataset.act === 'online5' ? 5 : a.dataset.act === 'online4' ? 4 : 2)); } catch (er) { toast(er.message, true); a.disabled = false; }
       break;
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();

@@ -1,10 +1,77 @@
-// SVG board: 9x9 rendering, immediate move dots, drag-and-drop & tap wall placement, hints.
-import { MODES, palette, legalMoves, wallProblem, homeSquares } from './engine.js';
+// SVG board: 9x9 Square & 5-Player Pentagon rendering, immediate move dots, drag-and-drop & tap walls, hints.
+import { palette, legalMoves, wallProblem, homeSquares } from './engine.js';
 
-const P = 48;    // cell pitch
-const G = 9;     // groove width
+const P = 48;    // cell pitch (square boards)
+const G = 9;     // groove width (square boards)
 const C = P - G; // cell size (39)
 const PAD = 12;
+
+// Pentagon geometry constants
+const PENT_W = 480;
+const PENT_H = 462;
+const PENT_CX = 240;
+const PENT_CY = 252;
+const PENT_R = [50, 85, 120, 155, 190, 226];
+const mod15 = (x) => ((x % 15) + 15) % 15;
+
+function pentVertex(s, rad, cx = PENT_CX, cy = PENT_CY) {
+  const a = ((54 + (s % 5) * 72) * Math.PI) / 180;
+  return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+}
+
+function pentPt(x, b, cx = PENT_CX, cy = PENT_CY, radii = PENT_R) {
+  const nx = mod15(x);
+  const s = Math.floor(nx / 3);
+  const t = (nx % 3) / 3;
+  const [x0, y0] = pentVertex(s, radii[b], cx, cy);
+  const [x1, y1] = pentVertex((s + 1) % 5, radii[b], cx, cy);
+  return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+}
+
+function pentCellPoly(c, r, cx = PENT_CX, cy = PENT_CY, radii = PENT_R) {
+  if (r === 0) {
+    return [0, 3, 6, 9, 12].map((k) => pentPt(k, 0, cx, cy, radii));
+  }
+  const c2 = mod15(c + 1);
+  return [
+    pentPt(c, r - 1, cx, cy, radii),
+    pentPt(c2, r - 1, cx, cy, radii),
+    pentPt(c2, r, cx, cy, radii),
+    pentPt(c, r, cx, cy, radii),
+  ];
+}
+
+function polyCenter(pts) {
+  let sx = 0;
+  let sy = 0;
+  for (const [x, y] of pts) { sx += x; sy += y; }
+  return [sx / pts.length, sy / pts.length];
+}
+
+function insetPoly(pts, amt = 0.11) {
+  const [mx, my] = polyCenter(pts);
+  return pts.map(([x, y]) => [x + (mx - x) * amt, y + (my - y) * amt]);
+}
+
+function pentCellCenter(c, r, cx = PENT_CX, cy = PENT_CY, radii = PENT_R) {
+  if (r === 0) return [cx, cy];
+  return polyCenter(pentCellPoly(c, r, cx, cy, radii));
+}
+
+function pointInPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    const hit = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+    if (hit) inside = !inside;
+  }
+  return inside;
+}
+
+function polyAttr(pts) {
+  return pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+}
 
 export function wallBarsHTML(count, color, label = `${count} left`) {
   const bars = Array.from(
@@ -31,10 +98,10 @@ export function mountBoard(root, opts) {
     <div class="my-walls"></div>
     <div class="wall-controls">
       <div class="wall-btns">
-        <button type="button" class="wall-btn" data-o="h" aria-label="Horizontal wall" title="Drag or tap to place horizontal wall">
+        <button type="button" class="wall-btn" data-o="h" aria-label="Horizontal or ring wall" title="Drag or tap to place horizontal/ring wall">
           <svg viewBox="0 0 44 44" width="32" height="32"><rect x="4" y="18" width="36" height="8" rx="4"/></svg>
         </button>
-        <button type="button" class="wall-btn" data-o="v" aria-label="Vertical wall" title="Drag or tap to place vertical wall">
+        <button type="button" class="wall-btn" data-o="v" aria-label="Vertical or spoke wall" title="Drag or tap to place vertical/spoke wall">
           <svg viewBox="0 0 44 44" width="32" height="32"><rect x="18" y="4" width="8" height="36" rx="4"/></svg>
         </button>
       </div>
@@ -48,6 +115,7 @@ export function mountBoard(root, opts) {
   const wallBtns = [...root.querySelectorAll('.wall-btn')];
   const msgEl = root.querySelector('.board-msg');
 
+  const isPent = () => state.mode === 5;
   const colors = () => palette(theme).colors;
   const myTurn = () => state.winner < 0 && mine.includes(state.turn) && !locked;
   const flip = () => state.mode === 2 && mine.length === 1 && mine[0] === 1;
@@ -66,6 +134,11 @@ export function mountBoard(root, opts) {
     ? { x: (vx - 1) * P, y: vy * P - G, w: 2 * P - G, h: G }
     : { x: vx * P - G, y: (vy - 1) * P, w: G, h: 2 * P - G });
 
+  function pentWallPts(x, y, o) {
+    if (o === 'h') return [pentPt(x - 1, y), pentPt(x, y), pentPt(x + 1, y)];
+    return [pentPt(x, y - 1), pentPt(x, y + 1)];
+  }
+
   function clientToBoard(clientX, clientY) {
     const ctm = svg.getScreenCTM();
     if (!ctm) return null;
@@ -73,16 +146,32 @@ export function mountBoard(root, opts) {
     pt.x = clientX;
     pt.y = clientY;
     const p = pt.matrixTransform(ctm.inverse());
-    return { x: p.x - PAD, y: p.y - PAD };
+    return isPent() ? { x: p.x, y: p.y } : { x: p.x - PAD, y: p.y - PAD };
   }
 
   function isInsideBoard(bx, by) {
+    if (isPent()) {
+      return Math.hypot(bx - PENT_CX, by - PENT_CY) <= PENT_R[5] + 18;
+    }
     const bw = state.cols * P - G;
     const bh = state.rows * P - G;
     return bx >= -10 && by >= -10 && bx <= bw + 10 && by <= bh + 10;
   }
 
-  function nearestLogicalCorner(bx, by) {
+  function nearestLogicalCorner(bx, by, o = 'h') {
+    if (isPent()) {
+      const yMin = o === 'h' ? 0 : 1;
+      let best = { x: 0, y: yMin };
+      let bestD = Infinity;
+      for (let y = yMin; y < state.rows; y++) {
+        for (let x = 0; x < 15; x++) {
+          const [px, py] = pentPt(x, y);
+          const d = Math.hypot(bx - px, by - py);
+          if (d < bestD) { bestD = d; best = { x, y }; }
+        }
+      }
+      return best;
+    }
     const vx = Math.min(state.cols - 1, Math.max(1, Math.round((bx + G / 2) / P)));
     const vy = Math.min(state.rows - 1, Math.max(1, Math.round((by + G / 2) / P)));
     return fromVisWall(vx, vy);
@@ -101,7 +190,99 @@ export function mountBoard(root, opts) {
     return `rgb(${r},${g},${b})`;
   }
 
+  function defsMarkup(cols) {
+    let s = '<defs>';
+    for (let i = 0; i < 5; i++) {
+      const base = cols[i] || cols[0];
+      s += `<radialGradient id="pg${i}" cx="34%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+        <stop offset="28%" stop-color="${base}"/>
+        <stop offset="100%" stop-color="${shadeColor(base, 0.62)}"/>
+      </radialGradient>`;
+    }
+    s += '<filter id="pshadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.35"/></filter>';
+    s += '</defs>';
+    return s;
+  }
+
+  function drawPentagon() {
+    const cols = colors();
+    svg.setAttribute('viewBox', `0 0 ${PENT_W} ${PENT_H}`);
+    const showMoveDots = myTurn() && !tapOrient && !(drag && drag.active);
+    const moves = showMoveDots ? legalMoves(state, state.turn) : [];
+
+    // Outer edge owner map
+    const homeOwner = new Map();
+    for (let p = 0; p < state.n; p++) {
+      if (!state.active[p]) continue;
+      for (const [c, r] of homeSquares(state, p)) homeOwner.set(`${c},${r}`, p);
+    }
+
+    let s = defsMarkup(cols);
+    const tray = [0, 1, 2, 3, 4].map((i) => pentVertex(i, PENT_R[5] + 13));
+    s += `<polygon class="bg" points="${polyAttr(tray)}" stroke-linejoin="round"/>`;
+
+    // Center Goal Pentagon (0, 0)
+    const centerPts = insetPoly(pentCellPoly(0, 0), 0.08);
+    s += `<polygon class="sq pent-center" points="${polyAttr(centerPts)}"/>`;
+    s += `<g class="pent-crown" transform="translate(${PENT_CX - 11},${PENT_CY - 11}) scale(0.92)" aria-hidden="true">
+      <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/>
+      <path d="M5 20h14"/>
+    </g>`;
+
+    // Concentric pentagon ring cells (r = 1..5, c = 0..14)
+    for (let r = 1; r <= state.rows; r++) {
+      for (let c = 0; c < 15; c++) {
+        const pts = insetPoly(pentCellPoly(c, r), 0.11);
+        const owner = homeOwner.get(`${c},${r}`);
+        s += `<polygon class="sq" points="${polyAttr(pts)}"/>`;
+        if (owner !== undefined) {
+          const col = cols[owner];
+          s += `<polygon class="home-tint" points="${polyAttr(pts)}" fill="${col}" stroke="${col}"/>`;
+        }
+      }
+    }
+
+    // Last move trail
+    const la = state.lastAction;
+    if (la && la.type === 'move') {
+      const fPts = insetPoly(pentCellPoly(la.from.c, la.from.r), 0.12);
+      s += `<polygon class="trail" points="${polyAttr(fPts)}" style="stroke:${cols[la.p]}"/>`;
+    }
+
+    // Move dots
+    for (const m of moves) {
+      const [cx, cy] = pentCellCenter(m.c, m.r);
+      s += `<circle class="dest${m.goal ? ' win' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${m.goal ? 9.5 : 5.5}" style="fill:${m.goal ? cols[state.turn] : ''}"/>`;
+    }
+
+    // Placed walls
+    state.walls.forEach((w) => {
+      const pts = pentWallPts(w.x, w.y, w.o);
+      const fresh = la && la.type === 'wall' && la.x === w.x && la.y === w.y && la.o === w.o;
+      s += `<polyline class="wall wall-line${fresh ? ' fresh' : ''}" points="${polyAttr(pts)}" style="stroke:${cols[w.p]}"/>`;
+    });
+
+    // Glossy pawns
+    state.pawns.forEach((pw, i) => {
+      if (pw.c < 0 || !state.active[pw.p]) return;
+      const [cx, cy] = pentCellCenter(pw.c, pw.r);
+      const active = state.winner < 0 && pw.p === state.turn;
+      s += `<g class="pawn${active ? ' active' : ''}" data-i="${i}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})" filter="url(#pshadow)">
+        <circle r="11.5" fill="url(#pg${pw.p})" stroke="${cols[pw.p]}" stroke-width="1.5"/>
+        <ellipse cx="-3.2" cy="-4" rx="3.8" ry="2.2" fill="#ffffff" opacity="0.45" transform="rotate(-25 -3.2 -4)"/>
+      </g>`;
+    });
+
+    s += '<g class="hint-layer"></g><g class="ghost-layer"></g>';
+    svg.innerHTML = s;
+    drawGhost();
+    drawHint();
+    renderControls();
+  }
+
   function draw() {
+    if (isPent()) return drawPentagon();
     const cols = colors();
     const W = state.cols * P - G + PAD * 2;
     const H = state.rows * P - G + PAD * 2;
@@ -122,18 +303,7 @@ export function mountBoard(root, opts) {
     const showMoveDots = myTurn() && !tapOrient && !(drag && drag.active);
     const moves = showMoveDots ? legalMoves(state, state.turn) : [];
 
-    let s = '<defs>';
-    for (let i = 0; i < 4; i++) {
-      const base = cols[i];
-      s += `<radialGradient id="pg${i}" cx="34%" cy="30%" r="68%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
-        <stop offset="28%" stop-color="${base}"/>
-        <stop offset="100%" stop-color="${shadeColor(base, 0.62)}"/>
-      </radialGradient>`;
-    }
-    s += '<filter id="pshadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000000" flood-opacity="0.35"/></filter>';
-    s += '</defs>';
-
+    let s = defsMarkup(cols);
     s += `<g transform="translate(${PAD},${PAD})">`;
     s += `<rect x="${-PAD / 2}" y="${-PAD / 2}" width="${W - PAD}" height="${H - PAD}" rx="16" class="bg"/>`;
 
@@ -208,10 +378,15 @@ export function mountBoard(root, opts) {
       return;
     }
     const why = wallProblem(state, ghost.x, ghost.y, ghost.o);
-    const vw = toVisWall(ghost.x, ghost.y);
-    const R = wallRect(vw.x, vw.y, ghost.o);
     const col = colors()[state.turn];
-    layer.innerHTML = `<rect class="ghost${why ? ' bad' : ''}" x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" rx="4.5" style="${why ? '' : `fill:${col}`}"/>`;
+    if (isPent()) {
+      const pts = pentWallPts(ghost.x, ghost.y, ghost.o);
+      layer.innerHTML = `<polyline class="ghost-line${why ? ' bad' : ''}" points="${polyAttr(pts)}" style="${why ? '' : `stroke:${col}`}"/>`;
+    } else {
+      const vw = toVisWall(ghost.x, ghost.y);
+      const R = wallRect(vw.x, vw.y, ghost.o);
+      layer.innerHTML = `<rect class="ghost${why ? ' bad' : ''}" x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" rx="4.5" style="${why ? '' : `fill:${col}`}"/>`;
+    }
     if (drag?.active) {
       say(why || 'Release to place wall', !!why);
     } else if (tapOrient) {
@@ -224,6 +399,16 @@ export function mountBoard(root, opts) {
     if (!layer) return;
     if (!hintAction || !myTurn()) {
       layer.innerHTML = '';
+      return;
+    }
+    if (isPent()) {
+      if (hintAction.type === 'move') {
+        const [cx, cy] = pentCellCenter(hintAction.to.c, hintAction.to.r);
+        layer.innerHTML = `<circle class="hint-ring" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="12"/>`;
+      } else if (hintAction.type === 'wall') {
+        const pts = pentWallPts(hintAction.x, hintAction.y, hintAction.o);
+        layer.innerHTML = `<polyline class="hint-wall-line" points="${polyAttr(pts)}"/>`;
+      }
       return;
     }
     if (hintAction.type === 'move') {
@@ -282,20 +467,39 @@ export function mountBoard(root, opts) {
     hintAction = null;
   }
 
-  // Board click: either move (tap any legal dot) OR tap-fallback wall placement
+  // Board click: either move (tap any legal dot/cell) OR tap-fallback wall placement
   svg.addEventListener('click', (ev) => {
     if (!myTurn() || drag?.active) return;
     const b = clientToBoard(ev.clientX, ev.clientY);
     if (!b) return;
 
     if (tapOrient) {
-      const g = nearestLogicalCorner(b.x, b.y);
+      const g = nearestLogicalCorner(b.x, b.y, tapOrient);
       if (pendingTouch && pendingTouch.x === g.x && pendingTouch.y === g.y) {
         placeWallAt(g.x, g.y, tapOrient);
       } else {
         pendingTouch = g;
         ghost = { x: g.x, y: g.y, o: tapOrient };
         drawGhost();
+      }
+      return;
+    }
+
+    if (isPent()) {
+      const moves = legalMoves(state, state.turn);
+      let picked = moves.find((m) => pointInPoly(b.x, b.y, pentCellPoly(m.c, m.r)));
+      if (!picked) {
+        let bestD = Infinity;
+        for (const m of moves) {
+          const [cx, cy] = pentCellCenter(m.c, m.r);
+          const d = Math.hypot(b.x - cx, b.y - cy);
+          const limit = m.r === 0 ? 48 : 28;
+          if (d <= limit && d < bestD) { bestD = d; picked = m; }
+        }
+      }
+      if (picked) {
+        clearHint();
+        opts.onMove(state.turn, { c: picked.c, r: picked.r });
       }
       return;
     }
@@ -315,7 +519,7 @@ export function mountBoard(root, opts) {
     if (!myTurn() || !tapOrient || drag?.active || ev.pointerType !== 'mouse') return;
     const b = clientToBoard(ev.clientX, ev.clientY);
     if (!b) return;
-    const g = nearestLogicalCorner(b.x, b.y);
+    const g = nearestLogicalCorner(b.x, b.y, tapOrient);
     if (!ghost || g.x !== ghost.x || g.y !== ghost.y || ghost.o !== tapOrient) {
       ghost = { x: g.x, y: g.y, o: tapOrient };
       drawGhost();
@@ -346,7 +550,7 @@ export function mountBoard(root, opts) {
     const b = clientToBoard(tx, ty);
     if (b && isInsideBoard(b.x, b.y)) {
       if (drag.el) drag.el.style.opacity = '0';
-      const g = nearestLogicalCorner(b.x, b.y);
+      const g = nearestLogicalCorner(b.x, b.y, drag.orient);
       if (!ghost || ghost.x !== g.x || ghost.y !== g.y || ghost.o !== drag.orient) {
         ghost = { x: g.x, y: g.y, o: drag.orient };
         drawGhost();
@@ -503,6 +707,77 @@ export function mountBoard(root, opts) {
 // Static mini-board for share cards (draws into a 2D canvas context).
 export function drawMiniBoard(ctx, state, x0, y0, size, theme = 'dark') {
   const cols = palette(theme).colors;
+
+  if (state.mode === 5) {
+    const cx = x0 + size / 2;
+    const cy = y0 + size * 0.54;
+    const scale = size / 470;
+    const radii = PENT_R.map((r) => r * scale);
+
+    const drawPoly = (pts) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+    };
+
+    const homeOwner = new Map();
+    for (let p = 0; p < state.n; p++) {
+      if (!state.active[p]) continue;
+      for (const [c, r] of homeSquares(state, p)) homeOwner.set(`${c},${r}`, p);
+    }
+
+    // Center gold goal pentagon
+    drawPoly(insetPoly(pentCellPoly(0, 0, cx, cy, radii), 0.08));
+    ctx.fillStyle = 'rgba(255, 194, 26, 0.25)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 194, 26, 0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    for (let r = 1; r <= state.rows; r++) {
+      for (let c = 0; c < 15; c++) {
+        const pts = insetPoly(pentCellPoly(c, r, cx, cy, radii), 0.11);
+        const owner = homeOwner.get(`${c},${r}`);
+        drawPoly(pts);
+        ctx.fillStyle = owner !== undefined ? cols[owner] + '44' : 'rgba(255,255,255,0.08)';
+        ctx.fill();
+        if (owner !== undefined) {
+          ctx.strokeStyle = cols[owner] + '88';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3.5, 8 * scale);
+    for (const w of state.walls) {
+      const pts = w.o === 'h'
+        ? [pentPt(w.x - 1, w.y, cx, cy, radii), pentPt(w.x, w.y, cx, cy, radii), pentPt(w.x + 1, w.y, cx, cy, radii)]
+        : [pentPt(w.x, w.y - 1, cx, cy, radii), pentPt(w.x, w.y + 1, cx, cy, radii)];
+      ctx.beginPath();
+      pts.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.strokeStyle = cols[w.p];
+      ctx.stroke();
+    }
+
+    for (const pw of state.pawns) {
+      if (pw.c < 0 || !state.active[pw.p]) continue;
+      const [px, py] = pentCellCenter(pw.c, pw.r, cx, cy, radii);
+      const rad = 11 * scale;
+      ctx.fillStyle = cols[pw.p];
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(px - rad * 0.28, py - rad * 0.28, rad * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
   const pitch = size / Math.max(state.cols, state.rows);
   const g = pitch * 0.18;
   const c = pitch - g;

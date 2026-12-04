@@ -141,3 +141,38 @@ test('calcElo and bestAction produce valid results', () => {
   g = botStep(g);
   assert.equal(g.turn, 1);
 });
+
+test('5-player Pentagon initializes 5 pawns, wraps around mod 15, blocks walls/pawns, and wins at center (0,0)', () => {
+  const g5 = createGame(5);
+  assert.equal(g5.pawns.length, 5);
+  assert.deepEqual(g5.wallsLeft, [4, 4, 4, 4, 4]);
+  assert.equal(hasNestedArray(g5), false);
+  assert.deepEqual(goalSquares(g5, 0), [[0, 0]]);
+  assert.deepEqual(goalSquares(g5, 4), [[0, 0]]);
+
+  // Wrap-around movement at c = 0 <-> c = 14
+  g5.pawns[0] = { p: 0, c: 0, r: 5 };
+  const wrapMoves = legalMoves(g5, 0).map((m) => `${m.c},${m.r}`).sort();
+  assert.deepEqual(wrapMoves, ['0,4', '1,5', '14,5']);
+
+  // Spoke wall at x=0, y=4 blocks wrap-around between c=14 and c=0 on ring 5 and ring 4
+  const afterSpoke = applyWall(g5, 0, 4, 'v');
+  assert.equal(afterSpoke.wallsLeft[0], 3);
+  afterSpoke.turn = 0;
+  const blockedWrap = legalMoves(afterSpoke, 0).map((m) => `${m.c},${m.r}`).sort();
+  assert.deepEqual(blockedWrap, ['0,4', '1,5']);
+
+  // Wrap-around overlap check: h(0, 2) conflicts with h(14, 2) and h(1, 2) and v(0, 2)
+  const gWall = createGame(5);
+  const gWall2 = applyWall(gWall, 0, 2, 'h');
+  assert.equal(wallProblem(gWall2, 14, 2, 'h'), 'Overlaps a wall');
+  assert.equal(wallProblem(gWall2, 1, 2, 'h'), 'Overlaps a wall');
+  assert.equal(wallProblem(gWall2, 0, 2, 'v'), 'Overlaps a wall');
+
+  // Winning by reaching Center (0, 0) from ring 1
+  const gWin = createGame(5);
+  gWin.pawns[2] = { p: 2, c: 7, r: 1 };
+  gWin.turn = 2;
+  const won = applyMove(gWin, 2, { c: 0, r: 0 });
+  assert.equal(won.winner, 2);
+});

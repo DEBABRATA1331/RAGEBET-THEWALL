@@ -18,6 +18,7 @@ const PATHS = {
   bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor" fill-opacity="0.2"/>',
+  pentagon: '<polygon points="12 2 21.5 9 18 20.5 6 20.5 2.5 9" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
 };
 
 export function icon(name, size = 18, cls = '') {

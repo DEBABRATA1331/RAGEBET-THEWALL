@@ -1,8 +1,9 @@
-// Rage – Beat the Wall · Quoridor-style Blockade rules engine
+// Rage – Beat the Wall · Quoridor-style Blockade rules engine (1v1, 4P Square, 5P Pentagon)
 // Pure, dependency-free and JSON/Firestore-safe (no nested arrays, no undefined).
 
 export const MODES = {
   2: {
+    shape: 'square',
     cols: 9,
     rows: 9,
     walls: 10,
@@ -10,6 +11,7 @@ export const MODES = {
     starts: [[4, 8], [4, 0]],
   },
   4: {
+    shape: 'square',
     cols: 9,
     rows: 9,
     walls: 5,
@@ -17,16 +19,24 @@ export const MODES = {
     edges: ['bottom', 'left', 'top', 'right'],
     starts: [[4, 8], [0, 4], [4, 0], [8, 4]],
   },
+  5: {
+    shape: 'pentagon',
+    cols: 15,
+    rows: 5, // ring 5 = outer edge, ring 1 = inner ring, ring 0 (c=0) = center pentagon goal
+    walls: 4,
+    // clockwise starting from bottom edge; everyone races to the center (0, 0)
+    starts: [[1, 5], [4, 5], [7, 5], [10, 5], [13, 5]],
+  },
 };
 
 export const THEMES = {
   dark: {
-    colors: ['#ff3b3b', '#2f8bff', '#2fd67a', '#ffc21a'],
-    names: ['Red', 'Blue', 'Green', 'Yellow'],
+    colors: ['#ff3b3b', '#2f8bff', '#2fd67a', '#ffc21a', '#b55cff'],
+    names: ['Red', 'Blue', 'Green', 'Yellow', 'Purple'],
   },
   light: {
-    colors: ['#e53935', '#2fb364', '#2f8bff', '#f2b01e'],
-    names: ['Red', 'Green', 'Blue', 'Yellow'],
+    colors: ['#e53935', '#2fb364', '#2f8bff', '#f2b01e', '#9b4dca'],
+    names: ['Red', 'Green', 'Blue', 'Yellow', 'Purple'],
   },
 };
 
@@ -35,6 +45,7 @@ export const COLOR_NAMES = THEMES.dark.names;
 export const palette = (theme = 'dark') => THEMES[theme] || THEMES.dark;
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const mod15 = (x) => ((x % 15) + 15) % 15;
 
 export function edgeSquares(state, edge) {
   const out = [];
@@ -51,19 +62,25 @@ export function edgeSquares(state, edge) {
 }
 
 export function homeSquares(state, p) {
+  if (state.mode === 5) {
+    return [[3 * p, 5], [3 * p + 1, 5], [3 * p + 2, 5]];
+  }
   const cfg = MODES[state.mode];
   return edgeSquares(state, cfg.edges[p]);
 }
 
 export function goalOwner(state, p) {
+  if (state.mode === 5) return -1;
   return (p + state.n / 2) % state.n;
 }
 
 export function goalSquares(state, p) {
+  if (state.mode === 5) return [[0, 0]];
   return homeSquares(state, goalOwner(state, p));
 }
 
 export function isGoalSquare(state, p, c, r) {
+  if (state.mode === 5) return r === 0;
   const edge = MODES[state.mode].edges[goalOwner(state, p)];
   if (edge === 'bottom') return r === state.rows - 1;
   if (edge === 'top') return r === 0;
@@ -108,7 +125,7 @@ function inside(state, c, r) {
   return c >= 0 && r >= 0 && c < state.cols && r < state.rows;
 }
 
-// Is the step from (c,r) in direction (dc,dr) blocked by a wall?
+// Is the step from (c,r) in direction (dc,dr) blocked by a wall on square boards?
 function blocked(ws, c, r, dc, dr) {
   if (dr === 1) return ws.has(wkey('h', c, r + 1)) || ws.has(wkey('h', c + 1, r + 1));
   if (dr === -1) return ws.has(wkey('h', c, r)) || ws.has(wkey('h', c + 1, r));
@@ -117,7 +134,42 @@ function blocked(ws, c, r, dc, dr) {
   return false;
 }
 
-// Shortest wall-aware distance from (c,r) to any goal square (pawns ignored).
+// Unified wall-aware 1-step neighbor generator shared by distance() and legalMoves().
+export function stepNeighbors(state, c, r, ws = wallSet(state)) {
+  const out = [];
+  if (state.mode === 5) {
+    if (r <= 0) return out;
+    // Inward (toward center)
+    if (!ws.has(wkey('h', c, r - 1)) && !ws.has(wkey('h', mod15(c + 1), r - 1))) {
+      out.push([r === 1 ? 0 : c, r - 1]);
+    }
+    // Outward (away from center)
+    if (r < state.rows && !ws.has(wkey('h', c, r)) && !ws.has(wkey('h', mod15(c + 1), r))) {
+      out.push([c, r + 1]);
+    }
+    // Clockwise around the ring
+    const cw = mod15(c + 1);
+    if (!(r < state.rows && ws.has(wkey('v', cw, r))) && !(r > 1 && ws.has(wkey('v', cw, r - 1)))) {
+      out.push([cw, r]);
+    }
+    // Counter-clockwise around the ring
+    const ccw = mod15(c - 1);
+    if (!(r < state.rows && ws.has(wkey('v', c, r))) && !(r > 1 && ws.has(wkey('v', c, r - 1)))) {
+      out.push([ccw, r]);
+    }
+    return out;
+  }
+
+  for (const [dc, dr] of DIRS) {
+    const nx = c + dc;
+    const ny = r + dr;
+    if (!inside(state, nx, ny) || blocked(ws, c, r, dc, dr)) continue;
+    out.push([nx, ny]);
+  }
+  return out;
+}
+
+// Shortest wall-aware distance from (c,r) to any goal square (pawns ignored unless occ provided).
 export function distance(state, c, r, goals, ws = wallSet(state), occ = null) {
   const goalSet = new Set(goals.map(([gc, gr]) => gc + ',' + gr));
   const seen = new Set([c + ',' + r]);
@@ -127,12 +179,9 @@ export function distance(state, c, r, goals, ws = wallSet(state), occ = null) {
     const next = [];
     for (const [x, y] of frontier) {
       if (goalSet.has(x + ',' + y)) return d;
-      for (const [dc, dr] of DIRS) {
-        const nx = x + dc;
-        const ny = y + dr;
+      for (const [nx, ny] of stepNeighbors(state, x, y, ws)) {
         const k = nx + ',' + ny;
-        if (!inside(state, nx, ny) || seen.has(k) || blocked(ws, x, y, dc, dr)) continue;
-        if (occ && occ.has(k)) continue;
+        if (seen.has(k) || (occ && occ.has(k))) continue;
         seen.add(k);
         next.push([nx, ny]);
       }
@@ -164,14 +213,29 @@ export function distanceAvoidingPawns(state, p, ws = wallSet(state)) {
 export function wallProblem(state, x, y, o) {
   const p = state.turn;
   if (o !== 'h' && o !== 'v') return 'Bad orientation';
-  if (x < 1 || y < 1 || x > state.cols - 1 || y > state.rows - 1) return 'Off the board';
   if ((state.wallsLeft[p] || 0) <= 0) return 'No walls left';
   const ws = wallSet(state);
-  if (ws.has(wkey(o, x, y))) return 'Wall already there';
-  if (o === 'h' && (ws.has(wkey('h', x - 1, y)) || ws.has(wkey('h', x + 1, y)) || ws.has(wkey('v', x, y)))) return 'Overlaps a wall';
-  if (o === 'v' && (ws.has(wkey('v', x, y - 1)) || ws.has(wkey('v', x, y + 1)) || ws.has(wkey('h', x, y)))) return 'Overlaps a wall';
+
+  if (state.mode === 5) {
+    if (x < 0 || x >= 15) return 'Off the board';
+    if (o === 'h' && (y < 0 || y >= state.rows)) return 'Off the board';
+    if (o === 'v' && (y < 1 || y >= state.rows)) return 'Off the board';
+    if (ws.has(wkey(o, x, y))) return 'Wall already there';
+    if (o === 'h' && (ws.has(wkey('h', mod15(x - 1), y)) || ws.has(wkey('h', mod15(x + 1), y)) || (y >= 1 && ws.has(wkey('v', x, y))))) {
+      return 'Overlaps a wall';
+    }
+    if (o === 'v' && (ws.has(wkey('v', x, y - 1)) || ws.has(wkey('v', x, y + 1)) || ws.has(wkey('h', x, y)))) {
+      return 'Overlaps a wall';
+    }
+  } else {
+    if (x < 1 || y < 1 || x > state.cols - 1 || y > state.rows - 1) return 'Off the board';
+    if (ws.has(wkey(o, x, y))) return 'Wall already there';
+    if (o === 'h' && (ws.has(wkey('h', x - 1, y)) || ws.has(wkey('h', x + 1, y)) || ws.has(wkey('v', x, y)))) return 'Overlaps a wall';
+    if (o === 'v' && (ws.has(wkey('v', x, y - 1)) || ws.has(wkey('v', x, y + 1)) || ws.has(wkey('h', x, y)))) return 'Overlaps a wall';
+  }
+
   ws.add(wkey(o, x, y));
-  // Every active pawn must keep a path to its goal edge.
+  // Every active pawn must keep a path to its goal.
   for (const pw of state.pawns) {
     if (pw.c < 0 || !state.active[pw.p]) continue;
     if (distance(state, pw.c, pw.r, goalSquares(state, pw.p), ws) === Infinity) return 'Can’t fully block a pawn';
@@ -185,6 +249,20 @@ export function legalWalls(state, limit = Infinity) {
   const out = [];
   const p = state.turn;
   if ((state.wallsLeft[p] || 0) <= 0) return out;
+  if (state.mode === 5) {
+    for (const o of ['h', 'v']) {
+      const yStart = o === 'h' ? 0 : 1;
+      for (let x = 0; x < 15; x++) {
+        for (let y = yStart; y < state.rows; y++) {
+          if (canPlaceWall(state, x, y, o)) {
+            out.push({ x, y, o });
+            if (out.length >= limit) return out;
+          }
+        }
+      }
+    }
+    return out;
+  }
   for (const o of ['h', 'v']) {
     for (let x = 1; x < state.cols; x++) {
       for (let y = 1; y < state.rows; y++) {
@@ -199,7 +277,7 @@ export function legalWalls(state, limit = Infinity) {
 }
 
 // ---------- pawn movement ----------
-// Exactly 1 orthogonal step (up, down, left, right). No diagonal, no 2-step, no jumping over pawns.
+// Exactly 1 step along valid neighbors. Blocked by walls and other pawns (no jumping).
 export function legalMoves(state, pawnIdx = state.turn) {
   const pw = state.pawns[pawnIdx];
   if (!pw || pw.c < 0 || !state.active[pw.p]) return [];
@@ -210,11 +288,8 @@ export function legalMoves(state, pawnIdx = state.turn) {
       .map((q) => q.c + ',' + q.r),
   );
   const out = [];
-  for (const [dc, dr] of DIRS) {
-    const nc = pw.c + dc;
-    const nr = pw.r + dr;
-    const k = nc + ',' + nr;
-    if (!inside(state, nc, nr) || blocked(ws, pw.c, pw.r, dc, dr) || occupied.has(k)) continue;
+  for (const [nc, nr] of stepNeighbors(state, pw.c, pw.r, ws)) {
+    if (occupied.has(nc + ',' + nr)) continue;
     out.push({ c: nc, r: nr, goal: isGoalSquare(state, pw.p, nc, nr) });
   }
   return out;
