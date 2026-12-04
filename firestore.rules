@@ -18,6 +18,12 @@ service cloud.firestore {
         (resource.data.status == 'lobby' && request.auth.uid in request.resource.data.playerIds)
       );
       allow delete: if false;
+
+      // WebRTC voice signaling inside a room (only players in the room).
+      match /voice/{docId} {
+        allow read, write: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/rooms/$(code)).data.playerIds;
+      }
     }
 
     // Tournaments. Same idea as rooms.

@@ -7,6 +7,7 @@ import { mountBoard, wallBarsHTML } from './board.js';
 import { makeShareCard, shareCanvas } from './sharecard.js';
 import { loadProfile, ensureProfile, recordResult, streaks, streakMapHTML } from './streak.js';
 import { playStreakAnimation } from './streakanim.js';
+import { createVoiceSession } from './voice.js';
 import { icon } from './icons.js';
 import * as online from './online.js';
 
@@ -52,18 +53,20 @@ const toast = (t, bad) => {
 
 const avatar = (p, seat) => {
   const col = colors()[seat];
+  const uidAttr = p?.uid ? ` data-uid="${esc(p.uid)}"` : '';
   return p?.photo
-    ? `<img class="av" src="${esc(p.photo)}" referrerpolicy="no-referrer" alt="" style="border-color:${col || 'var(--line)'}">`
-    : `<span class="av" style="background:${col || '#6c7280'}">${esc((p?.name || '?')[0]).toUpperCase()}</span>`;
+    ? `<img class="av"${uidAttr} src="${esc(p.photo)}" referrerpolicy="no-referrer" alt="" style="border-color:${col || 'var(--line)'}">`
+    : `<span class="av"${uidAttr} style="background:${col || '#6c7280'}">${esc((p?.name || '?')[0]).toUpperCase()}</span>`;
 };
 
 const logo = (big) => `<div class="logo${big ? ' big' : ''}"><span class="rage">RAGE</span><span class="btw">Beat&nbsp;the&nbsp;Wall</span></div>`;
 
-function topbar(back = true, title = '') {
+function topbar(back = true, title = '', extra = '') {
   const st = streaks(profile?.days || {});
   return `<header class="top">
     ${back ? `<button class="icon-btn" data-go="#/" aria-label="Back">${icon('back', 18)}</button>` : logo(false)}
     <div class="title">${esc(title)}</div>
+    ${extra}
     <button class="icon-btn theme-btn" data-act="theme" title="Switch theme" aria-label="Switch theme">${icon(theme === 'light' ? 'moon' : 'sun', 18)}</button>
     <button class="streak-pill${st.playedToday ? ' lit' : ''}" data-go="#/streak" title="Your streak">${icon('flame', 15, 'ico-flame')}<span>${st.current}</span></button>
     ${user ? `<button class="me" data-act="menu" aria-label="Account">${avatar(user, -1)}</button>` : ''}
@@ -170,8 +173,8 @@ function streakScreen() {
 }
 
 // ---------------- game screen (shared by local, bot, online) ----------------
-function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMine, spectator = false, canUndo = false }) {
-  app.innerHTML = `${topbar(true, title)}
+function gameScreen({ title, sub = '', topExtra = '', names, photos = [], ratings = [], uids = [], seatsMine, spectator = false, canUndo = false }) {
+  app.innerHTML = `${topbar(true, title, topExtra)}
   <main class="screen game">
     ${sub ? `<div class="sub">${sub}</div>` : ''}
     <div class="players"></div>
@@ -221,7 +224,7 @@ function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMi
       const myTimer = myTurnNow && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : '';
       const skipBtn = extra.skip === oppSeat ? `<button class="btn tiny" data-act="skipafk">Skip</button>` : '';
       playersEl.innerHTML = `<div class="rival-bar${oppTurn ? ' turn' : ''}${s.winner === oppSeat ? ' won' : ''}" style="--c:${cols[oppSeat]}">
-        ${avatar({ name: names[oppSeat], photo: photos[oppSeat] }, oppSeat)}
+        ${avatar({ name: names[oppSeat], photo: photos[oppSeat], uid: uids[oppSeat] }, oppSeat)}
         <div class="rival-meta">
           <div class="rival-name"><b>${esc(names[oppSeat])}</b><span class="rating">${rRating}</span>${oppTimer}</div>
           <div class="my-mini-meta"><span class="cname">You (${esc(names[meSeat])})</span><span class="rating">${mRating}</span>${myTimer}</div>
@@ -242,7 +245,7 @@ function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMi
       const wl = s.wallsLeft[i] ?? 0;
       const rVal = ratings[i] != null ? `<span class="rating">${ratings[i]}</span>` : '';
       return `<div class="chip${turn ? ' turn' : ''}${out ? ' out' : ''}${s.winner === i ? ' won' : ''}" style="--c:${cols[i]}">
-        ${avatar({ name: n, photo: photos[i] }, i)}
+        ${avatar({ name: n, photo: photos[i], uid: uids[i] }, i)}
         <div class="who">
           <div class="chip-top"><span class="cname">${esc(n)}${seatsMine.includes(i) && seatsMine.length === 1 && n !== 'You' ? ' (you)' : ''}</span>${rVal}</div>
           <div class="chip-sub">${out ? '<small>resigned</small>' : wallBarsHTML(wl, cols[i])}${turn && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : ''}</div>
@@ -281,7 +284,16 @@ function gameScreen({ title, sub = '', names, photos = [], ratings = [], seatsMi
   return { renderPlayers, renderBanner, renderToolbar, boardEl: app.querySelector('#board') };
 }
 
-function openOptionsModal({ onRestart = null } = {}) {
+function openOptionsModal({ onRestart = null, voice = null } = {}) {
+  const vs = voice?.getState();
+  const voiceRow = voice ? `
+    <div class="opt-row">
+      <span>Voice Chat</span>
+      <div class="row">
+        <button type="button" class="btn small ${vs?.joined && !vs?.muted ? '' : 'ghost'}" data-opt="voicetoggle">${!vs?.joined ? 'Join Mic' : vs.muted ? 'Unmute' : 'Mute'}</button>
+        ${vs?.joined ? '<button type="button" class="btn small ghost danger" data-opt="voiceleave">Leave</button>' : ''}
+      </div>
+    </div>` : '';
   const m = modal(`<h2>Options</h2>
     <div class="opt-list">
       <div class="opt-row">
@@ -291,19 +303,22 @@ function openOptionsModal({ onRestart = null } = {}) {
           <button type="button" class="${theme === 'light' ? 'on' : ''}" data-set-theme="light">Classic Light</button>
         </div>
       </div>
+      ${voiceRow}
       <button type="button" class="btn ghost" data-opt="rules">How to play</button>
       ${onRestart ? '<button type="button" class="btn ghost" data-opt="restart">Restart game</button>' : ''}
       <button type="button" class="btn ghost" data-opt="home">Back to Home</button>
     </div>`);
   m.querySelector('.sheet > .btn[data-close]').textContent = 'Resume';
-  m.addEventListener('click', (e) => {
+  m.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-set-theme]');
     if (t) {
       applyTheme(t.dataset.setTheme);
       m.querySelectorAll('[data-set-theme]').forEach((b) => b.classList.toggle('on', b.dataset.setTheme === theme));
     }
     const opt = e.target.closest('[data-opt]')?.dataset.opt;
-    if (opt === 'rules') { m.remove(); modal(rulesHTML()); }
+    if (opt === 'voicetoggle' && voice) { m.remove(); await voice.toggle(); }
+    else if (opt === 'voiceleave' && voice) { m.remove(); await voice.leave(); }
+    else if (opt === 'rules') { m.remove(); modal(rulesHTML()); }
     else if (opt === 'restart' && onRestart) { m.remove(); onRestart(); }
     else if (opt === 'home') { m.remove(); go('#/'); }
   });
@@ -478,10 +493,66 @@ function localGame(kind, mode) {
 function roomScreen(code) {
   let board = null, ui = null, last = null, finishedShown = false, timerInt = null, sentTimeout = -1, cancelled = false;
   let hintsLeft = 3;
+  let voice = null;
+  let voiceState = { joined: false, connecting: false, muted: false, peerCount: 0, activeUids: new Set(), mutedUids: new Set(), speakingUids: new Set() };
+
+  const micBtnHTML = () => {
+    const cls = voiceState.joined ? (voiceState.muted ? ' muted' : ' live') : '';
+    const title = !voiceState.joined ? 'Join voice chat' : voiceState.muted ? 'Unmute mic' : 'Mute mic';
+    return `<button type="button" class="icon-btn mic-btn${cls}" data-act="mic" title="${title}" aria-label="${title}" ${voiceState.connecting ? 'disabled' : ''}>${icon(voiceState.joined && !voiceState.muted ? 'mic' : 'micOff', 18)}</button>`;
+  };
+
+  function syncSpeakingAvatars() {
+    document.querySelectorAll('.av[data-uid]').forEach((el) => {
+      el.classList.toggle('speaking', voiceState.speakingUids.has(el.dataset.uid));
+    });
+  }
+
+  function updateVoiceUI(vs) {
+    voiceState = vs;
+    document.querySelectorAll('.mic-btn[data-act="mic"]').forEach((btn) => {
+      btn.classList.toggle('live', vs.joined && !vs.muted);
+      btn.classList.toggle('muted', vs.joined && vs.muted);
+      btn.disabled = vs.connecting;
+      btn.innerHTML = icon(vs.joined && !vs.muted ? 'mic' : 'micOff', 18);
+      const t = !vs.joined ? 'Join voice chat' : vs.muted ? 'Unmute mic' : 'Mute mic';
+      btn.title = t;
+      btn.setAttribute('aria-label', t);
+    });
+    const bar = app.querySelector('.voice-bar');
+    if (bar) {
+      const status = vs.connecting
+        ? 'Connecting mic…'
+        : vs.joined
+          ? `${vs.muted ? 'Mic muted' : 'Mic live'} · ${vs.peerCount} in voice`
+          : vs.peerCount > 0
+            ? `${vs.peerCount} in voice · tap to join`
+            : 'Voice chat · tap to talk';
+      const label = vs.connecting ? 'Connecting…' : !vs.joined ? 'Join Voice' : vs.muted ? 'Unmute' : 'Mute';
+      bar.innerHTML = `
+        <span class="voice-status">${icon(vs.joined && !vs.muted ? 'mic' : 'micOff', 15)}<span>${status}</span></span>
+        <div class="voice-acts">
+          <button type="button" class="btn small ${vs.joined && !vs.muted ? '' : 'ghost'}" data-act="mic" ${vs.connecting ? 'disabled' : ''}>${label}</button>
+          ${vs.joined ? '<button type="button" class="btn small ghost danger" data-act="leavevoice">Leave</button>' : ''}
+        </div>`;
+    }
+    syncSpeakingAvatars();
+  }
+
+  function ensureVoice() {
+    if (voice || !fb.ready) return;
+    voice = createVoiceSession({
+      roomCode: code,
+      user,
+      onChange: updateVoiceUI,
+      onError: (msg) => toast(msg, true),
+    });
+  }
 
   const unsub = online.watch('rooms', code, async (room) => {
     if (!room) { app.innerHTML = `${topbar(true, 'Room')}<main class="screen center"><p>Room <b>${esc(code)}</b> not found.</p><button class="btn" data-go="#/">Home</button></main>`; return; }
     const isIn = room.playerIds.includes(user.uid);
+    if (isIn) ensureVoice();
     if (room.status === 'lobby') {
       if (!isIn) {
         try { await online.joinRoom(user, code); } catch (e) { toast(e.message, true); go('#/'); }
@@ -499,9 +570,11 @@ function roomScreen(code) {
       ui = gameScreen({
         title: room.tournament ? 'Cup match' : `${room.mode}P · ${code}`,
         sub: room.tournament ? `<button class="link" data-go="#/t/${room.tournament}">← Back to bracket</button>` : '',
+        topExtra: isIn ? micBtnHTML() : '',
         names,
         photos: room.players.map((p) => p.photo),
         ratings,
+        uids: room.playerIds,
         seatsMine: seat >= 0 ? [seat] : [],
         spectator: seat < 0,
         canUndo: false,
@@ -515,7 +588,7 @@ function roomScreen(code) {
         board.setTheme(t);
         if (last) { tick(); ui.renderBanner(last.state); }
       };
-      app.querySelector('[data-act="options"]')?.addEventListener('click', () => openOptionsModal());
+      app.querySelector('[data-act="options"]')?.addEventListener('click', () => openOptionsModal({ voice }));
       app.querySelector('[data-act="resign"]')?.addEventListener('click', () => {
         if (confirm('Resign? You lose this game.')) send({ type: 'leave' }, null);
       });
@@ -591,6 +664,7 @@ function roomScreen(code) {
     let skip = -1;
     if (s.winner < 0 && s.turn !== seat && seat >= 0 && elapsed > GAME.turnSeconds + GAME.graceSeconds) skip = s.turn;
     ui.renderPlayers(s, { timer: s.winner < 0 ? remaining : null, skip });
+    syncSpeakingAvatars();
     if (s.winner < 0 && s.turn === seat && remaining === 0 && sentTimeout !== s.version) {
       sentTimeout = s.version;
       toast('Time up, turn skipped', true);
@@ -606,9 +680,11 @@ function roomScreen(code) {
 
   const onClick = (e) => {
     if (e.target.closest('[data-act="skipafk"]')) send({ type: 'skip', afterMs: (GAME.turnSeconds + GAME.graceSeconds) * 1000 });
+    else if (e.target.closest('[data-act="mic"]')) voice?.toggle();
+    else if (e.target.closest('[data-act="leavevoice"]')) voice?.leave();
   };
   app.addEventListener('click', onClick);
-  cleanup.push(() => { cancelled = true; unsub(); clearInterval(timerInt); board?.destroy(); app.removeEventListener('click', onClick); });
+  cleanup.push(() => { cancelled = true; voice?.destroy(); unsub(); clearInterval(timerInt); board?.destroy(); app.removeEventListener('click', onClick); });
 
   function lobby(room) {
     board?.destroy(); board = null;
@@ -616,17 +692,19 @@ function roomScreen(code) {
     const isHost = room.host === user.uid;
     const seats = Array.from({ length: room.mode }, (_, i) => room.players[i]);
     const cols = colors();
-    app.innerHTML = `${topbar(true, room.mode === 2 ? '1 v 1 Room' : room.mode === 5 ? '5P Pentagon Room' : '4 Player Room')}
+    app.innerHTML = `${topbar(true, room.mode === 2 ? '1 v 1 Room' : room.mode === 5 ? '5P Pentagon Room' : '4 Player Room', micBtnHTML())}
     <main class="screen lobby">
       <p class="muted">Room code</p>
       <div class="big-code">${esc(room.code)}</div>
       <div class="row center"><button class="btn small" data-act="invite">${icon('share', 15)} Invite</button><button class="btn ghost small" data-act="copy">Copy link</button></div>
+      <div class="voice-bar"></div>
       <div class="seats">${seats.map((p, i) => `<div class="seat${p ? '' : ' empty'}" style="--c:${cols[i]}">${p ? avatar(p, i) : '<span class="av empty">+</span>'}<b>${p ? esc(p.name) : 'Waiting…'}</b><span class="seat-meta">${p ? `<span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>` : ''}${p && p.uid === room.host ? '<small>host</small>' : ''}</span></div>`).join('')}</div>
       ${isHost
         ? `<button class="btn big" data-act="start" ${room.players.length < 2 ? 'disabled' : ''}>${room.players.length < 2 ? 'Waiting for players…' : room.players.length < room.mode ? `Start with ${room.players.length}` : 'Start game'}</button>`
         : '<p class="muted">Waiting for the host to start…</p>'}
       <button class="link" data-act="leave">Leave room</button>
     </main>`;
+    updateVoiceUI(voiceState);
     app.querySelector('[data-act="invite"]').onclick = () => shareText(`Join my RAGE – Beat the Wall room! Code ${room.code}`, link);
     app.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard?.writeText(link); toast('Link copied'); };
     const st = app.querySelector('[data-act="start"]');
