@@ -3,13 +3,13 @@
 // 3. Firestore Database → create database, then deploy firestore.rules.
 // While apiKey is still "PASTE_...", the game runs in offline demo mode (pass & play + bots).
 export const firebaseConfig = {
-  apiKey: 'AIzaSyBq6Y3POYJsYl7aoTykDevVHCBk4utk07Y',
-  authDomain: 'ragebet-thewall.firebaseapp.com',
-  projectId: 'ragebet-thewall',
-  storageBucket: 'ragebet-thewall.firebasestorage.app',
-  messagingSenderId: '1122336580',
-  appId: '1:1122336580:web:4c6fe86f8c41dc02cd2111',
-  measurementId: 'G-X9KNS1KRME',
+  apiKey: 'AIzaSyClc6c9Q7UVsRRw3Pz6OCjbvNe_bc5gWeI',
+  authDomain: 'ragebet-37b93.firebaseapp.com',
+  projectId: 'ragebet-37b93',
+  storageBucket: 'ragebet-37b93.firebasestorage.app',
+  messagingSenderId: '813804776682',
+  appId: '1:813804776682:web:c9e90ef2657bb23bfc7b93',
+  measurementId: 'G-ZXTLBDV482',
 };
 
 export const GAME = {
