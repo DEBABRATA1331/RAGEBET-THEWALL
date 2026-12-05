@@ -1,12 +1,37 @@
-// Rage – Beat the Wall · app shell, screens, toolbar, themes and routing
+// Rage – Beat the Wall · app shell, competitive screens, tasks, leaderboard, profile, voice, themes & routing
 import { GAME } from './config.js';
-import { isConfigured, initFirebase, signInWithGoogle, signOutUser, fb, docRef } from './firebase.js';
+import { isConfigured, initFirebase, signInWithGoogle, signOutUser, fb, docRef, callFn } from './firebase.js';
 import { createGame, removePlayer, applyMove, applyWall, skipTurn, mustPass, palette } from './engine.js';
 import { botStep, bestAction } from './bot.js';
 import { mountBoard, wallBarsHTML } from './board.js';
 import { makeShareCard, shareCanvas } from './sharecard.js';
-import { loadProfile, ensureProfile, recordResult, streaks, streakMapHTML } from './streak.js';
+import {
+  loadProfile,
+  ensureProfile,
+  saveUserPrefs,
+  recordCompetitiveResult,
+  loadLeaderboardData,
+  loadRemoteConfig,
+  emptyProfile,
+  streaks,
+  streakMapHTML,
+  dayKey,
+} from './streak.js';
+import {
+  RATING_CONFIG,
+  TASK_CONFIG,
+  LEADERBOARD_CONFIG,
+  SEASONS_CONFIG,
+} from './competitive-config.js';
+import {
+  computeMatchIQ,
+  evaluateTitles,
+  ensureUserTasks,
+  buildLeaderboard,
+  getSeasonInfo,
+} from './competitive.js';
 import { playStreakAnimation } from './streakanim.js';
+import { playTitleUnlockAnimation, showSeasonRecapModal } from './titleanim.js';
 import { createVoiceSession } from './voice.js';
 import { icon } from './icons.js';
 import * as online from './online.js';
@@ -14,9 +39,11 @@ import * as online from './online.js';
 const app = document.getElementById('app');
 let user = null;
 let profile = null;
+let remoteCfg = null;
 let cleanup = [];
 let theme = localStorage.getItem('rage.theme') === 'light' ? 'light' : 'dark';
 let onThemeChange = null;
+let cancelQuickMatch = null;
 
 const clean = () => {
   cleanup.forEach((f) => { try { f(); } catch {} });
@@ -38,7 +65,18 @@ applyTheme(theme);
 
 const colors = () => palette(theme).colors;
 const colorNames = () => palette(theme).names;
-const myRating = () => (typeof profile?.rating === 'number' ? profile.rating : 1000);
+const myRating = () => (typeof profile?.rating === 'number' ? profile.rating : RATING_CONFIG.startRating);
+const myPlacementLeft = () => (typeof profile?.placementLeft === 'number' ? profile.placementLeft : RATING_CONFIG.placementGames);
+
+function getRegistry() {
+  return remoteCfg?.titleRegistry || [];
+}
+function getTaskCfg() {
+  return remoteCfg?.taskCfg || TASK_CONFIG;
+}
+function findTitle(id) {
+  return getRegistry().find((t) => t.id === id) || null;
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
@@ -51,65 +89,186 @@ const toast = (t, bad) => {
   setTimeout(() => el.remove(), 3100);
 };
 
-const avatar = (p, seat) => {
+function avatar(p, seat, wornTitleId = p?.wornTitle) {
   const col = colors()[seat];
+  const titleObj = wornTitleId ? findTitle(wornTitleId) : null;
+  const frameCls = titleObj ? ` av-framed frame-${titleObj.frame}` : '';
   const uidAttr = p?.uid ? ` data-uid="${esc(p.uid)}"` : '';
-  return p?.photo
-    ? `<img class="av"${uidAttr} src="${esc(p.photo)}" referrerpolicy="no-referrer" alt="" style="border-color:${col || 'var(--line)'}">`
-    : `<span class="av"${uidAttr} style="background:${col || '#6c7280'}">${esc((p?.name || '?')[0]).toUpperCase()}</span>`;
-};
+  const inner = p?.photo
+    ? `<img class="av${frameCls}"${uidAttr} src="${esc(p.photo)}" referrerpolicy="no-referrer" alt="" style="border-color:${titleObj ? '' : (col || 'var(--line)')}">`
+    : `<span class="av${frameCls}"${uidAttr} style="background:${col || '#6c7280'}">${esc((p?.name || '?')[0]).toUpperCase()}</span>`;
+  return inner;
+}
+
+function placementTag(p) {
+  const left = typeof p?.placementLeft === 'number' ? p.placementLeft : 0;
+  if (left <= 0) return '';
+  const done = RATING_CONFIG.placementGames - left;
+  return `<span class="place-tag">Placement ${done}/${RATING_CONFIG.placementGames}</span>`;
+}
+
+function wornTitleTag(id) {
+  const t = id ? findTitle(id) : null;
+  if (!t) return '';
+  return `<span class="title-chip frame-txt-${t.frame}">${icon(t.icon || 'award', 11)} ${esc(t.name)}</span>`;
+}
+
+function unfinishedDailyCount() {
+  const t = profile?.userTasks;
+  if (!t || !Array.isArray(t.daily)) return 0;
+  return t.daily.filter((x) => !x.done).length;
+}
 
 const logo = (big) => `<div class="logo${big ? ' big' : ''}"><span class="rage">RAGE</span><span class="btw">Beat&nbsp;the&nbsp;Wall</span></div>`;
 
 function topbar(back = true, title = '', extra = '') {
   const st = streaks(profile?.days || {});
+  const pendingTasks = unfinishedDailyCount();
+  const backBtn = back
+    ? `<button class="icon-btn home-back" data-go="#/" aria-label="Home">${icon('back', 18)}${pendingTasks ? `<span class="tb-mini-badge" title="${pendingTasks} daily tasks left">${pendingTasks}</span>` : ''}</button>`
+    : logo(false);
   return `<header class="top">
-    ${back ? `<button class="icon-btn" data-go="#/" aria-label="Back">${icon('back', 18)}</button>` : logo(false)}
+    ${backBtn}
     <div class="title">${esc(title)}</div>
     ${extra}
+    <button class="icon-btn" data-go="#/leaderboard" title="Leaderboard" aria-label="Leaderboard">${icon('barChart', 18)}</button>
     <button class="icon-btn theme-btn" data-act="theme" title="Switch theme" aria-label="Switch theme">${icon(theme === 'light' ? 'moon' : 'sun', 18)}</button>
     <button class="streak-pill${st.playedToday ? ' lit' : ''}" data-go="#/streak" title="Your streak">${icon('flame', 15, 'ico-flame')}<span>${st.current}</span></button>
-    ${user ? `<button class="me" data-act="menu" aria-label="Account">${avatar(user, -1)}</button>` : ''}
+    ${user ? `<button class="me" data-go="#/profile" aria-label="Profile">${avatar({ ...user, wornTitle: profile?.wornTitle }, -1)}</button>` : `<button class="icon-btn" data-go="#/profile" aria-label="Profile">${icon('user', 18)}</button>`}
   </header>`;
+}
+
+// 7 PM local streak reminder
+function check7pmReminder() {
+  if (!profile) return;
+  const st = streaks(profile.days || {});
+  const now = new Date();
+  const key = 'rage.reminded.' + dayKey(now);
+  if (now.getHours() >= 19 && !st.playedToday && !localStorage.getItem(key)) {
+    localStorage.setItem(key, '1');
+    toast('1 game keeps your streak alive');
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('RAGE – Beat the Wall', { body: '1 game keeps your streak alive' }); } catch {}
+    }
+  }
 }
 
 // ---------------- screens ----------------
 function loginScreen() {
   app.innerHTML = `<div class="screen center login">
     ${logo(true)}
-    <p class="lead">Race your pawn across the 9×9 grid. Drop walls. Beat your rivals.</p>
+    <p class="lead">Race your pawn across the grid. Drop walls. Climb the seasonal ladder.</p>
     <button class="btn google" data-act="google"><svg viewBox="0 0 48 48" width="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>
     <p class="fine">We only use your name and photo for the scoreboard.</p>
   </div>`;
+}
+
+function taskBarHTML(p) {
+  const cfg = getTaskCfg();
+  const tasks = ensureUserTasks(p?.userTasks, new Date(), cfg);
+  const poolMap = new Map([...cfg.dailyPool, ...cfg.weeklyPool].map((t) => [t.id, t]));
+  const titleEval = evaluateTitles(p || emptyProfile(user), { seasonDay: getSeasonInfo().day }, getRegistry());
+  const nextTitles = titleEval.items.filter((t) => !t.unlocked).slice(0, 2);
+
+  const renderRow = (item, xp) => {
+    const def = poolMap.get(item.id);
+    if (!def) return '';
+    const prog = Math.min(def.target, item.progress || 0);
+    const pct = Math.round((prog / def.target) * 100);
+    return `<div class="task-row${item.done ? ' done' : ''}">
+      <div class="task-main">
+        <span class="task-txt">${esc(def.text)}</span>
+        <span class="task-xp">${item.done ? icon('check', 14) : `+${xp} XP`}</span>
+      </div>
+      <div class="task-bar-wrap">
+        <div class="prog"><i style="width:${pct}%"></i></div>
+        <small>${prog}/${def.target}</small>
+      </div>
+    </div>`;
+  };
+
+  const renderTitleProg = (t) => {
+    const pct = t.target ? Math.round((t.progress / t.target) * 100) : 0;
+    return `<div class="task-row title-prog">
+      <div class="task-main">
+        <span class="task-txt">${icon(t.icon || 'award', 14)} ${esc(t.name)} <small class="muted">(${esc(t.description)})</small></span>
+        <span class="task-xp">${t.progress}/${t.target}</span>
+      </div>
+      <div class="task-bar-wrap"><div class="prog"><i style="width:${pct}%"></i></div></div>
+    </div>`;
+  };
+
+  const dailyLeft = tasks.daily.filter((x) => !x.done).length;
+  return `<section class="card task-card">
+    <div class="task-head">
+      <h3>Tasks &amp; Next Title</h3>
+      <span class="badge-pill">${dailyLeft} daily left</span>
+    </div>
+    <div class="seg small task-tabs">
+      <button type="button" class="on" data-task-tab="daily">Daily (${tasks.daily.filter((x) => x.done).length}/${tasks.daily.length})</button>
+      <button type="button" data-task-tab="weekly">Weekly (${tasks.weekly.filter((x) => x.done).length}/${tasks.weekly.length})</button>
+      <button type="button" data-task-tab="titles">Titles</button>
+    </div>
+    <div class="task-pane" data-task-pane="daily">${tasks.daily.map((x) => renderRow(x, cfg.dailyXP)).join('')}</div>
+    <div class="task-pane hidden" data-task-pane="weekly">${tasks.weekly.map((x) => renderRow(x, cfg.weeklyXP)).join('')}</div>
+    <div class="task-pane hidden" data-task-pane="titles">${nextTitles.length ? nextTitles.map(renderTitleProg).join('') : '<p class="muted small">All current titles unlocked!</p>'}</div>
+  </section>`;
 }
 
 function homeScreen() {
   const st = streaks(profile?.days || {});
   const offline = !isConfigured;
   const rating = myRating();
+  const season = getSeasonInfo(new Date(), SEASONS_CONFIG);
+  const pLeft = myPlacementLeft();
+  const placementText = pLeft > 0 ? `Placement ${RATING_CONFIG.placementGames - pLeft}/${RATING_CONFIG.placementGames}` : '';
+  const pendingDaily = unfinishedDailyCount();
+
   app.innerHTML = `${topbar(false, '')}
   <main class="screen home">
     ${offline ? `<div class="banner">Offline demo: add your Firebase config in <code>js/config.js</code> to turn on Google login, online rooms and tournaments.</div>` : ''}
-    <section class="hello">
-      <div class="hello-row">
-        <h1>${user ? `Hey ${esc(user.name.split(' ')[0])},` : 'Hey,'} ready to rage?</h1>
-        <span class="rating-pill" title="Elo Rating">${icon('star', 13, 'ico-star')}<span>${rating}</span></span>
+    <section class="player-hero card" data-go="#/profile">
+      <div class="hero-left">
+        ${avatar({ ...(user || { name: 'Player' }), wornTitle: profile?.wornTitle }, 0)}
+        <div class="hero-meta">
+          <div class="hero-name"><b>${esc(user?.name?.split(' ')[0] || 'Player')}</b>${wornTitleTag(profile?.wornTitle)}</div>
+          <div class="hero-sub">
+            <span class="rating-pill">${icon('star', 12, 'ico-star')}<span>${rating}</span></span>
+            ${placementText ? `<span class="place-tag">${placementText}</span>` : ''}
+            <span class="lvl-tag">Lv ${profile?.seasonLevel || 1}</span>
+          </div>
+        </div>
       </div>
-      <p class="streak-line">${st.playedToday ? `${icon('flame', 15, 'ico-flame')} ${st.current}-day streak, nice! Keep it alive tomorrow.` : st.current ? `Play a game today to keep your ${icon('flame', 15, 'ico-flame')} ${st.current}-day streak.` : 'Play one game a day to build your streak.'}</p>
+      <div class="season-pill">
+        <b>${esc(season.label)}</b>
+        ${season.showCountdown ? `<small>${icon('clock', 11)} ends in ${season.countdownText}</small>` : `<small>Day ${season.day}</small>`}
+      </div>
     </section>
+
+    <p class="streak-line home-streak">${st.playedToday ? `${icon('flame', 15, 'ico-flame')} ${st.current}-day streak locked in today.` : st.current ? `${icon('flame', 15, 'ico-flame')} Play a game today to keep your ${st.current}-day streak.` : `Play one game a day to build your streak.${pendingDaily ? ` · ${pendingDaily} daily tasks ready` : ''}`}</p>
+
     <section class="modes">
-      <button class="mode-card red" data-act="online2" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('swords', 22)}</span><b>1 v 1 Online</b><small>Ranked Elo · send code</small></button>
-      <button class="mode-card blue" data-act="online4" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('bricks', 22)}</span><b>4 Player Brawl</b><small>4 edges. Chaos. 1 winner.</small></button>
-      <button class="mode-card purple span-2" data-act="online5" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('pentagon', 22)}</span><div class="mode-text"><b>5 Player Pentagon</b><small>5 outer edges · First pawn to reach the center wins</small></div></button>
-      <button class="mode-card yellow" data-go="#/cup" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('trophy', 22)}</span><b>Tournament</b><small>Knockout bracket up to 8</small></button>
-      <button class="mode-card green" data-go="#/streak"><span class="mode-ico">${icon('flame', 22)}</span><b>Streak Map</b><small>${st.current} day${st.current === 1 ? '' : 's'} · best ${Math.max(st.best, profile?.best || 0)}</small></button>
+      <button class="mode-card red" data-act="quickmatch" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('swords', 22)}</span><b>Quick Match 1v1</b><small>Rated · ±150 matchmaking</small></button>
+      <button class="mode-card blue" data-act="online2" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('share', 22)}</span><b>Friend Room 1v1</b><small>Rated · invite code</small></button>
+      <button class="mode-card green" data-act="online4" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('bricks', 22)}</span><b>4 Player Brawl</b><small>Rated · 4 edges, 1 winner</small></button>
+      <button class="mode-card yellow" data-go="#/cup" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('trophy', 22)}</span><b>Tournament</b><small>Rated · knockout up to 8</small></button>
+      <button class="mode-card purple span-2" data-act="online5" ${offline ? 'disabled' : ''}><span class="mode-ico">${icon('pentagon', 22)}</span><div class="mode-text"><b>5 Player Pentagon</b><small>Rated · 5 outer edges · First pawn to reach the center wins</small></div></button>
     </section>
+
     <section class="join">
       <input id="code" maxlength="9" placeholder="Room or cup code" autocomplete="off" ${offline ? 'disabled' : ''}>
       <button class="btn" data-act="join" ${offline ? 'disabled' : ''}>Join</button>
     </section>
+
+    ${taskBarHTML(profile)}
+
+    <section class="quick-nav">
+      <button class="btn ghost" data-go="#/leaderboard">${icon('barChart', 16)} Leaderboard</button>
+      <button class="btn ghost" data-go="#/profile">${icon('user', 16)} Profile &amp; Titles</button>
+    </section>
+
     <section class="practice">
-      <h3>Practice</h3>
+      <h3>Practice (Unrated · Counts for IQ &amp; Tasks)</h3>
       <div class="row">
         <button class="btn ghost" data-go="#/play/bot/2">${icon('bot', 16)} vs Bot</button>
         <button class="btn ghost" data-go="#/play/bot/4">${icon('bot', 16)} vs 3 Bots</button>
@@ -121,17 +280,38 @@ function homeScreen() {
     </section>
     <button class="link" data-act="rules">How to play</button>
   </main>`;
+
+  app.querySelectorAll('[data-task-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.taskTab;
+      app.querySelectorAll('[data-task-tab]').forEach((b) => b.classList.toggle('on', b === btn));
+      app.querySelectorAll('[data-task-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.taskPane !== tab));
+    });
+  });
+
+  if (profile?.pendingSeasonRecap && profile.seenSeasonRecap !== profile.pendingSeasonRecap.seasonNumber) {
+    showSeasonRecapModal({
+      recap: profile.pendingSeasonRecap,
+      user,
+      theme,
+      onShareToast: toast,
+      onAcknowledge: () => {
+        profile.seenSeasonRecap = profile.pendingSeasonRecap.seasonNumber;
+        saveUserPrefs(user, { seenSeasonRecap: profile.seenSeasonRecap });
+      },
+    });
+  }
 }
 
 function rulesHTML() {
   return `<h2>How to play</h2>
   <ol class="rules">
     <li><b>Board &amp; Goal (1v1 &amp; 4P):</b> Played on a <b>9×9</b> grid with <b>1 pawn</b> per player. Reach <b>any square</b> of your rival's shaded starting edge (opposite side) to win.</li>
-    <li><b>5-Player Pentagon:</b> 5 players start on the 5 shaded outer edges with <b>4 walls</b> each and race inward toward the golden <b>Center Pentagon</b> — the first pawn to reach the center wins!</li>
-    <li><b>One action per turn:</b> On your turn, either <b>move your pawn 1 step</b> <b>or place 1 wall</b> — never both.</li>
-    <li><b>Movement:</b> Tap any dot around your pawn to step there. No diagonals, no 2-step moves, and no jumping over walls or other pawns.</li>
-    <li><b>Walls:</b> You start with <b>10 walls</b> in 1v1 (<b>5</b> in 4P, <b>4</b> in 5P Pentagon) from a shared pool — place them horizontal/ring or vertical/spoke. Drag a block onto the board (or tap a wall button, then tap the board).</li>
-    <li><b>No trapping &amp; Rating:</b> Walls can't overlap, cross, or completely cut any pawn off from its goal. Online 1v1 games update your Elo rating (starts at <b>1000</b>, K = 32). Online turns are ${GAME.turnSeconds}s.</li>
+    <li><b>5-Player Pentagon:</b> 5 players start on the 5 shaded outer edges with <b>4 walls</b> each and race inward toward the golden <b>Center Pentagon</b> — first pawn to reach the center wins.</li>
+    <li><b>One action per turn:</b> Move your pawn <b>1 orthogonal step</b> OR <b>place 1 wall</b> — never both. No diagonals, 2-step moves, or jumping.</li>
+    <li><b>Walls:</b> <b>10 walls</b> in 1v1 (<b>5</b> in 4P, <b>4</b> in 5P) from a shared pool. Drag a wall block onto the board (or tap a wall button, then tap the board). Never completely trap any pawn.</li>
+    <li><b>Rated Play &amp; Elo:</b> Every multiplayer match is rated (starts at <b>300</b>, floor <b>100</b>, K=64 for first 20 placement games, then K=32, K=24 at 1000+). Resigning or timing out is a loss.</li>
+    <li><b>Match IQ, Titles &amp; Seasons:</b> Every rated &amp; bot match computes your <b>Match IQ (0–100)</b>, progresses daily/weekly tasks for Season XP, and checks unlockable Titles. Monthly seasons soft-reset ratings above 300 on the 1st at 00:00 IST.</li>
   </ol>`;
 }
 
@@ -172,8 +352,217 @@ function streakScreen() {
   });
 }
 
+// ---------------- Leaderboard Screen ----------------
+async function leaderboardScreen() {
+  app.innerHTML = `${topbar(true, 'Leaderboard')}<main class="screen center"><div class="spinner"></div></main>`;
+  const { users, prevRanks, season } = await loadLeaderboardData(profile);
+  let activeTab = 'season';
+  let locFilter = profile?.location || 'India';
+  let page = 1;
+
+  function render() {
+    const rows = buildLeaderboard(users, activeTab, {
+      prevRanks,
+      friendUids: profile?.friendUids || [],
+      myUid: profile?.uid || user?.uid || 'local',
+      location: locFilter,
+    }, LEADERBOARD_CONFIG);
+
+    const visible = rows.slice(0, page * LEADERBOARD_CONFIG.pageSize);
+    const top3 = rows.slice(0, 3);
+    const myRow = rows.find((r) => r.uid === (profile?.uid || user?.uid || 'local'));
+    const unit = activeTab === 'iq' ? 'IQ' : 'Elo';
+
+    const podiumHTML = top3.length ? `<div class="podium">${[1, 0, 2].map((idx) => {
+      const r = top3[idx];
+      if (!r) return '<div class="pod empty"></div>';
+      const medal = idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze';
+      return `<div class="pod ${medal}">
+        <span class="pod-rank">#${r.rank}</span>
+        ${avatar(r, idx, r.wornTitle)}
+        <b>${esc(r.name.split(' ')[0])}</b>
+        ${wornTitleTag(r.wornTitle)}
+        <span class="pod-score">${r.score} <small>${unit}</small></span>
+      </div>`;
+    }).join('')}</div>` : '';
+
+    const rowHTML = (r, pinned = false) => {
+      const mv = r.movement > 0
+        ? `<span class="mv up">${icon('arrowUp', 11)}${r.movement}</span>`
+        : r.movement < 0
+          ? `<span class="mv dn">${icon('arrowDown', 11)}${Math.abs(r.movement)}</span>`
+          : '<span class="mv flat">-</span>';
+      return `<div class="lb-row${pinned ? ' pinned' : ''}">
+        <span class="lb-rank">#${r.rank}</span>
+        ${avatar(r, r.rank - 1, r.wornTitle)}
+        <div class="lb-who">
+          <div class="lb-name"><b>${pinned ? `You (${esc(r.name.split(' ')[0])})` : esc(r.name.split(' ')[0])}</b>${wornTitleTag(r.wornTitle)}</div>
+          <small class="muted">${r.games} games · ${r.winPct}% win</small>
+        </div>
+        <div class="lb-right"><b>${r.score}</b>${mv}</div>
+      </div>`;
+    };
+
+    const locPicker = activeTab === 'location'
+      ? `<select id="lbLoc" class="loc-select">${SEASONS_CONFIG.locations.map((l) => `<option value="${esc(l)}" ${locFilter === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`
+      : '';
+
+    const eligibilityMsg = activeTab === 'alltime'
+      ? `Play ${Math.max(0, LEADERBOARD_CONFIG.allTimeMinMatches - (profile?.ratedGames || 0))} more rated matches to rank on All-time`
+      : `Play ${Math.max(0, LEADERBOARD_CONFIG.seasonMinMatches - (profile?.seasonGames || 0))} more rated matches this season to rank`;
+
+    app.innerHTML = `${topbar(true, `${season.label}`)}
+    <main class="screen lb-screen">
+      <div class="seg small lb-tabs">
+        <button type="button" class="${activeTab === 'season' ? 'on' : ''}" data-lb-tab="season">Season</button>
+        <button type="button" class="${activeTab === 'alltime' ? 'on' : ''}" data-lb-tab="alltime">All-time</button>
+        <button type="button" class="${activeTab === 'friends' ? 'on' : ''}" data-lb-tab="friends">Friends</button>
+        <button type="button" class="${activeTab === 'location' ? 'on' : ''}" data-lb-tab="location">India</button>
+        <button type="button" class="${activeTab === 'iq' ? 'on' : ''}" data-lb-tab="iq">IQ</button>
+      </div>
+      ${locPicker}
+      ${podiumHTML}
+      <div class="lb-list">
+        ${visible.length ? visible.map((r) => rowHTML(r, false)).join('') : `<div class="card center-text muted">No ranked players yet on this tab.</div>`}
+      </div>
+      ${rows.length > visible.length ? '<button class="btn ghost small" data-act="lbmore">Load more</button>' : ''}
+      <div class="lb-pin-bar">
+        ${myRow ? rowHTML(myRow, true) : `<div class="lb-row pinned center-text muted small">${eligibilityMsg}</div>`}
+      </div>
+    </main>`;
+
+    app.querySelectorAll('[data-lb-tab]').forEach((b) => {
+      b.onclick = () => { activeTab = b.dataset.lbTab; page = 1; render(); };
+    });
+    app.querySelector('#lbLoc')?.addEventListener('change', (e) => { locFilter = e.target.value; render(); });
+    app.querySelector('[data-act="lbmore"]')?.addEventListener('click', () => { page++; render(); });
+  }
+
+  render();
+}
+
+// ---------------- Profile Screen ----------------
+function ratingGraphSVG(history = [], fallbackRating = 300) {
+  const pts = history.length >= 2
+    ? history.map((h) => h.r)
+    : [RATING_CONFIG.startRating, fallbackRating];
+  const min = Math.max(100, Math.min(...pts) - 25);
+  const max = Math.max(min + 60, Math.max(...pts) + 25);
+  const W = 340, H = 110, PAD = 10;
+  const coords = pts.map((v, i) => {
+    const x = PAD + (i / Math.max(1, pts.length - 1)) * (W - PAD * 2);
+    const y = H - PAD - ((v - min) / (max - min)) * (H - PAD * 2);
+    return [x, y];
+  });
+  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const area = `${PAD},${H - PAD} ${line} ${W - PAD},${H - PAD}`;
+  return `<svg class="rgraph" viewBox="0 0 ${W} ${H}">
+    <polygon points="${area}" fill="var(--red)" fill-opacity="0.16"/>
+    <polyline points="${line}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${coords.map(([x, y], idx) => idx === coords.length - 1 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--yellow)"/>` : '').join('')}
+  </svg>`;
+}
+
+function profileScreen() {
+  const season = getSeasonInfo(new Date(), SEASONS_CONFIG);
+  const taskCfg = getTaskCfg();
+  const titleEval = evaluateTitles(profile || emptyProfile(user), { seasonDay: season.day }, getRegistry());
+  const xp = profile?.xp || 0;
+  const lvl = Math.floor(xp / taskCfg.xpPerLevel) + 1;
+  const xpInLvl = xp % taskCfg.xpPerLevel;
+  const xpPct = Math.round((xpInLvl / taskCfg.xpPerLevel) * 100);
+
+  app.innerHTML = `${topbar(true, 'Profile & Titles')}
+  <main class="screen prof-screen">
+    <section class="card prof-hero">
+      <div class="prof-top">
+        ${avatar({ ...(user || { name: profile?.name || 'Player' }), wornTitle: titleEval.wornTitle }, 0, titleEval.wornTitle)}
+        <div class="prof-meta">
+          <h2>${esc(profile?.name || user?.name || 'Player')}</h2>
+          <div class="row">${wornTitleTag(titleEval.wornTitle)} ${placementTag(profile)}</div>
+          <div class="prof-nums">
+            <span>Rating <b>${myRating()}</b></span>
+            <span>Peak <b>${profile?.peakRating || myRating()}</b></span>
+            <span>Avg IQ <b>${profile?.avgIQ || '-'}</b></span>
+            <span>Best IQ <b>${profile?.bestIQ || '-'}</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="xp-row">
+        <span>Season Level <b>${lvl}</b></span>
+        <small class="muted">${xpInLvl}/${taskCfg.xpPerLevel} XP</small>
+      </div>
+      <div class="prog"><i style="width:${xpPct}%"></i></div>
+      <div class="loc-row">
+        <label for="profLoc">${icon('mapPin', 15)} Location</label>
+        <select id="profLoc" class="loc-select">
+          <option value="">Not set</option>
+          ${SEASONS_CONFIG.locations.map((l) => `<option value="${esc(l)}" ${profile?.location === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="task-head"><h3>Rating History</h3><small class="muted">${profile?.ratedGames || 0} rated matches</small></div>
+      ${ratingGraphSVG(profile?.ratingHistory || [], myRating())}
+    </section>
+
+    <section class="card">
+      <h3>Titles (${titleEval.earnedTitles.length}/${titleEval.items.length})</h3>
+      <div class="title-grid">
+        ${titleEval.items.map((t) => {
+          const isWorn = titleEval.wornTitle === t.id;
+          const pct = t.target ? Math.round((t.progress / t.target) * 100) : 0;
+          return `<div class="title-item ${t.unlocked ? 'unlocked' : 'locked'}${isWorn ? ' worn' : ''}">
+            <div class="ti-top">
+              <span class="ti-ico frame-txt-${t.frame}">${icon(t.icon || 'award', 18)}</span>
+              <div class="ti-meta">
+                <b>${esc(t.name)}</b>
+                <small>${esc(t.description)}</small>
+              </div>
+              ${t.unlocked
+                ? `<button type="button" class="btn tiny ${isWorn ? '' : 'ghost'}" data-wear-title="${t.id}">${isWorn ? 'Wearing' : 'Wear'}</button>`
+                : `<span class="ti-lock">${icon('lock', 14)} ${t.progress}/${t.target}</span>`}
+            </div>
+            ${!t.unlocked ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Season Badges</h3>
+      <div class="row">
+        ${(profile?.badges || []).length ? profile.badges.map((b) => `<span class="badge-pill">${icon('award', 13)} ${esc(b.replace('_', ' '))}</span>`).join('') : '<span class="muted small">Finish a season in Top 1000, Top 100, or Top 10 to earn permanent badges.</span>'}
+      </div>
+    </section>
+
+    ${(profile?.seasonHistory || []).length ? `<section class="card">
+      <h3>Season History</h3>
+      ${profile.seasonHistory.map((sh) => `<div class="sh-row"><b>S${sh.season}: ${esc(sh.name)}</b><span>Peak ${sh.peakRating} · Final ${sh.finalRating}${sh.finalRank ? ` · #${sh.finalRank}` : ''}</span></div>`).join('')}
+    </section>` : ''}
+
+    ${user ? '<button class="btn ghost danger" data-act="logout">Sign out</button>' : ''}
+  </main>`;
+
+  app.querySelector('#profLoc')?.addEventListener('change', async (e) => {
+    profile.location = e.target.value;
+    await saveUserPrefs(user, { location: profile.location });
+    toast('Location updated');
+  });
+
+  app.querySelectorAll('[data-wear-title]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      profile.wornTitle = btn.dataset.wearTitle;
+      await saveUserPrefs(user, { wornTitle: profile.wornTitle });
+      toast('Equipped title!');
+      profileScreen();
+    });
+  });
+}
+
 // ---------------- game screen (shared by local, bot, online) ----------------
-function gameScreen({ title, sub = '', topExtra = '', names, photos = [], ratings = [], uids = [], seatsMine, spectator = false, canUndo = false }) {
+function gameScreen({ title, sub = '', topExtra = '', names, photos = [], ratings = [], titles = [], placements = [], uids = [], seatsMine, spectator = false, canUndo = false }) {
   app.innerHTML = `${topbar(true, title, topExtra)}
   <main class="screen game">
     ${sub ? `<div class="sub">${sub}</div>` : ''}
@@ -218,16 +607,17 @@ function gameScreen({ title, sub = '', topExtra = '', names, photos = [], rating
       const oppSeat = meSeat === 0 ? 1 : 0;
       const oppTurn = s.winner < 0 && s.turn === oppSeat;
       const myTurnNow = s.winner < 0 && s.turn === meSeat;
-      const rRating = ratings[oppSeat] ?? 1000;
-      const mRating = ratings[meSeat] ?? 1000;
+      const rRating = ratings[oppSeat] ?? RATING_CONFIG.startRating;
+      const mRating = ratings[meSeat] ?? RATING_CONFIG.startRating;
       const oppTimer = oppTurn && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : '';
       const myTimer = myTurnNow && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : '';
       const skipBtn = extra.skip === oppSeat ? `<button class="btn tiny" data-act="skipafk">Skip</button>` : '';
+      const oppPlace = placements[oppSeat] > 0 ? `<span class="place-tag">${RATING_CONFIG.placementGames - placements[oppSeat]}/${RATING_CONFIG.placementGames}</span>` : '';
       playersEl.innerHTML = `<div class="rival-bar${oppTurn ? ' turn' : ''}${s.winner === oppSeat ? ' won' : ''}" style="--c:${cols[oppSeat]}">
-        ${avatar({ name: names[oppSeat], photo: photos[oppSeat], uid: uids[oppSeat] }, oppSeat)}
+        ${avatar({ name: names[oppSeat], photo: photos[oppSeat], uid: uids[oppSeat], wornTitle: titles[oppSeat] }, oppSeat, titles[oppSeat])}
         <div class="rival-meta">
-          <div class="rival-name"><b>${esc(names[oppSeat])}</b><span class="rating">${rRating}</span>${oppTimer}</div>
-          <div class="my-mini-meta"><span class="cname">You (${esc(names[meSeat])})</span><span class="rating">${mRating}</span>${myTimer}</div>
+          <div class="rival-name"><b>${esc(names[oppSeat])}</b><span class="rating">${rRating}</span>${oppPlace}${oppTimer}</div>
+          <div class="my-mini-meta">${wornTitleTag(titles[oppSeat])}<span class="cname">You · ${mRating}</span>${myTimer}</div>
         </div>
         <div class="rival-right">
           ${skipBtn}
@@ -237,7 +627,6 @@ function gameScreen({ title, sub = '', topExtra = '', names, photos = [], rating
       return;
     }
 
-    // 4-player, Pass & Play, or spectator header
     playersEl.innerHTML = names.map((n, i) => {
       if (i >= s.n) return '';
       const out = !s.active[i];
@@ -245,7 +634,7 @@ function gameScreen({ title, sub = '', topExtra = '', names, photos = [], rating
       const wl = s.wallsLeft[i] ?? 0;
       const rVal = ratings[i] != null ? `<span class="rating">${ratings[i]}</span>` : '';
       return `<div class="chip${turn ? ' turn' : ''}${out ? ' out' : ''}${s.winner === i ? ' won' : ''}" style="--c:${cols[i]}">
-        ${avatar({ name: n, photo: photos[i], uid: uids[i] }, i)}
+        ${avatar({ name: n, photo: photos[i], uid: uids[i], wornTitle: titles[i] }, i, titles[i])}
         <div class="who">
           <div class="chip-top"><span class="cname">${esc(n)}${seatsMine.includes(i) && seatsMine.length === 1 && n !== 'You' ? ' (you)' : ''}</span>${rVal}</div>
           <div class="chip-sub">${out ? '<small>resigned</small>' : wallBarsHTML(wl, cols[i])}${turn && extra.timer != null ? `<span class="timer${extra.timer <= 10 ? ' low' : ''}">${extra.timer}s</span>` : ''}</div>
@@ -324,18 +713,70 @@ function openOptionsModal({ onRestart = null, voice = null } = {}) {
   });
 }
 
-function resultOverlay({ state, names, winnerIsMe, showCard = winnerIsMe, title = 'WINNER', subtitle = '', eloInfo = null, buttons = '' }) {
+function animateRatingNumber(el, from, to, duration = 1000) {
+  if (!el || from === to) { if (el) el.textContent = String(to); return; }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    el.textContent = String(Math.round(from + (to - from) * eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function resultOverlay({
+  state,
+  names,
+  winnerIsMe,
+  showCard = winnerIsMe,
+  title = 'WINNER',
+  subtitle = '',
+  eloInfo = null,
+  iqInfo = null,
+  completedTasks = [],
+  buttons = '',
+}) {
   const seat = state.winner;
   const col = colors()[seat];
   const st = streaks(profile?.days || {});
-  const eloText = eloInfo
-    ? `<div class="elo-change">Elo ${eloInfo.before} → <b>${eloInfo.after}</b> (<span class="${eloInfo.delta >= 0 ? 'pos' : 'neg'}">${eloInfo.delta >= 0 ? '+' : ''}${eloInfo.delta}</span>)</div>`
+  const winnerTitleObj = findTitle(profile?.wornTitle);
+
+  const eloBlock = eloInfo
+    ? `<div class="elo-res">
+        <span class="elo-anim" data-elo-num>${eloInfo.before}</span>
+        <span class="elo-delta ${eloInfo.delta >= 0 ? 'pos' : 'neg'}">${eloInfo.delta > 0 ? '+' : ''}${eloInfo.delta === 0 ? '0 (Cancelled)' : eloInfo.delta}</span>
+      </div>`
     : '';
+
+  const iqBlock = iqInfo
+    ? `<div class="iq-card">
+        <div class="iq-top">
+          <span>Match IQ</span>
+          <b class="iq-num">${iqInfo.iq}</b>
+          <span class="iq-lbl">${esc(iqInfo.label)}</span>
+        </div>
+        <div class="iq-grades">
+          <span><b>${iqInfo.counts.Best}</b> Best</span>
+          <span><b>${iqInfo.counts.Good}</b> Good</span>
+          <span><b>${iqInfo.counts.Okay}</b> Okay</span>
+          <span><b>${iqInfo.counts.Mistake}</b> Mistake</span>
+          <span><b>${iqInfo.counts.Blunder}</b> Blunder</span>
+        </div>
+      </div>`
+    : '';
+
+  const taskBlock = completedTasks.length
+    ? `<div class="task-done-list">${completedTasks.map((t) => `<div class="task-burst">${icon('check', 15)} <span>${esc(t.text)}</span> <b>+${t.xp} XP</b></div>`).join('')}</div>`
+    : '';
+
   const m = document.createElement('div');
   m.className = 'modal result';
   m.innerHTML = `<div class="sheet">
     <h2 style="color:${col}">${winnerIsMe ? `${icon('crown', 30, 'ico-crown')} You beat the wall!` : `${esc(names[seat])} wins`}</h2>
-    ${eloText}
+    ${eloBlock}
+    ${iqBlock}
+    ${taskBlock}
     ${showCard ? '<div class="card-preview"></div>' : `<p class="lose-msg">${icon('shieldAlert', 20)} The wall beat you this time. Rage harder.</p>`}
     <div class="row">
       ${showCard ? `<button class="btn" data-x="share">${icon('share', 16)} Share card</button>` : ''}
@@ -344,8 +785,27 @@ function resultOverlay({ state, names, winnerIsMe, showCard = winnerIsMe, title 
     </div>
     <button class="link" data-x="close">View board</button>
   </div>`;
-  const cv = makeShareCard({ name: names[seat], seat, state, title, subtitle, streak: winnerIsMe ? st.current : 0, theme });
+
+  const cv = makeShareCard({
+    name: names[seat],
+    seat,
+    state,
+    title,
+    subtitle,
+    streak: winnerIsMe ? st.current : 0,
+    theme,
+    wornTitle: winnerIsMe ? (winnerTitleObj?.name || '') : '',
+    rating: eloInfo ? eloInfo.after : null,
+    ratingDelta: eloInfo ? eloInfo.delta : null,
+    matchIQ: iqInfo ? iqInfo.iq : null,
+    iqLabel: iqInfo ? iqInfo.label : '',
+  });
   if (showCard) m.querySelector('.card-preview').appendChild(cv);
+
+  if (eloInfo && !eloInfo.cancelled) {
+    animateRatingNumber(m.querySelector('[data-elo-num]'), eloInfo.before, eloInfo.after, 1000);
+  }
+
   m.addEventListener('click', async (e) => {
     const x = e.target.closest('[data-x]')?.dataset.x;
     if (x === 'share') {
@@ -359,16 +819,28 @@ function resultOverlay({ state, names, winnerIsMe, showCard = winnerIsMe, title 
   return m;
 }
 
-async function afterGame(won, id, newRating = null) {
+async function afterGame(summary) {
   const prevSt = streaks(profile?.days || {});
-  try { await recordResult(user, won, id, newRating); profile = await loadProfile(user); } catch (e) { console.warn(e); }
+  let res = null;
+  try {
+    res = await recordCompetitiveResult(user, summary);
+    profile = res?.profile || await loadProfile(user);
+  } catch (e) { console.warn(e); }
   const nextSt = streaks(profile?.days || {});
   const pill = document.querySelector('.streak-pill');
-  if (pill) { pill.innerHTML = `${icon('flame', 15, 'ico-flame')}<span>${nextSt.current}</span>`; pill.classList.toggle('lit', nextSt.playedToday); pill.classList.add('pop'); }
-  if (!prevSt.playedToday && nextSt.playedToday && nextSt.current > 0) {
-    return { from: prevSt.current, to: nextSt.current };
+  if (pill) {
+    pill.innerHTML = `${icon('flame', 15, 'ico-flame')}<span>${nextSt.current}</span>`;
+    pill.classList.toggle('lit', nextSt.playedToday);
+    pill.classList.add('pop');
   }
-  return null;
+  const streakBump = !prevSt.playedToday && nextSt.playedToday && nextSt.current > 0
+    ? { from: prevSt.current, to: nextSt.current }
+    : null;
+  return {
+    streakBump,
+    newlyUnlocked: res?.newlyUnlocked || [],
+    newlyCompletedTasks: res?.newlyCompletedTasks || [],
+  };
 }
 
 // ---------------- local & bot ----------------
@@ -379,10 +851,11 @@ function localGame(kind, mode) {
   const cNames = colorNames();
   const names = cNames.slice(0, mode).map((c, i) => (vsBot ? (i === 0 ? (user?.name?.split(' ')[0] || 'You') : `Bot ${c}`) : c));
   const photos = vsBot ? [user?.photo || ''] : [];
-  const ratings = vsBot ? [myRating(), 1050, 1020, 1080, 1040].slice(0, mode) : [];
+  const ratings = vsBot ? [myRating(), 450, 400, 500, 420].slice(0, mode) : [];
+  const titles = vsBot ? [profile?.wornTitle || null] : [];
   const ui = gameScreen({
     title: vsBot ? (mode === 2 ? 'vs Bot' : mode === 5 ? 'vs 4 Bots · Pentagon' : 'vs 3 Bots') : `Pass & Play ${mode}P`,
-    names, photos, ratings, seatsMine: human, canUndo: vsBot,
+    names, photos, ratings, titles, seatsMine: human, canUndo: vsBot,
   });
   const gameId = 'local-' + Date.now();
   let botTimer = null;
@@ -391,15 +864,18 @@ function localGame(kind, mode) {
   let hintsLeft = 3;
   let undosLeft = 3;
   const history = [];
+  let movesLog = [];
 
   const board = mountBoard(ui.boardEl, {
     state, mySeats: human, theme,
     onMove: (i, to) => {
-      if (vsBot && state.turn === 0) history.push(JSON.parse(JSON.stringify(state)));
+      if (vsBot && state.turn === 0) history.push({ state: JSON.parse(JSON.stringify(state)), movesLog: [...movesLog] });
+      movesLog.push({ type: 'move', pawn: i, to });
       set(applyMove(state, i, to));
     },
     onWall: (x, y, o) => {
-      if (vsBot && state.turn === 0) history.push(JSON.parse(JSON.stringify(state)));
+      if (vsBot && state.turn === 0) history.push({ state: JSON.parse(JSON.stringify(state)), movesLog: [...movesLog] });
+      movesLog.push({ type: 'wall', x, y, o });
       set(applyWall(state, x, y, o));
     },
   });
@@ -431,18 +907,49 @@ function localGame(kind, mode) {
       finished = true;
       updateToolbar();
       (async () => {
-        const bump = await afterGame(vsBot ? state.winner === 0 : false, gameId);
-        await new Promise((r) => setTimeout(r, bump ? 500 : 700));
+        // Compute Match IQ for vs-bot matches (Pass & Play does not count for IQ)
+        let iqInfo = null;
+        let serverRes = null;
+        if (vsBot) {
+          if (GAME.useCloudFunctions && fb.ready && user) {
+            try {
+              serverRes = await callFn('reportBotMatch', {
+                mode, moves: movesLog, won: state.winner === 0, wallsLeft: state.wallsLeft[0] ?? 0,
+              });
+              iqInfo = serverRes?.iq || null;
+            } catch {}
+          }
+          if (!iqInfo) iqInfo = computeMatchIQ(mode, movesLog)[0];
+        }
+
+        const out = await afterGame({
+          once: gameId,
+          won: vsBot ? state.winner === 0 : false,
+          rated: false,
+          iqObj: iqInfo,
+          mode,
+          wallsLeft: state.wallsLeft[0] ?? 0,
+          serverApplied: !!serverRes,
+          ...(serverRes || {}),
+        });
+
+        await new Promise((r) => setTimeout(r, out.streakBump ? 500 : 700));
         if (cancelled) return;
-        if (bump) {
-          await playStreakAnimation(bump);
+        if (out.streakBump) {
+          await playStreakAnimation(out.streakBump);
+          if (cancelled) return;
+        }
+        for (const t of out.newlyUnlocked) {
+          await playTitleUnlockAnimation({ title: t, user });
           if (cancelled) return;
         }
         resultOverlay({
           state, names,
           winnerIsMe: vsBot ? state.winner === 0 : false,
           showCard: !vsBot || state.winner === 0,
-          subtitle: vsBot ? 'vs Bot' : 'Pass & Play',
+          iqInfo,
+          completedTasks: out.newlyCompletedTasks,
+          subtitle: vsBot ? 'vs Bot (Unrated)' : 'Pass & Play',
           buttons: `<button class="btn ghost" data-x="again">Play again</button>`,
         }).addEventListener('click', (e) => { if (e.target.closest('[data-x="again"]')) { clean(); localGame(kind, mode); } });
       })();
@@ -450,11 +957,18 @@ function localGame(kind, mode) {
     }
     if (mustPass(state) && human.includes(state.turn)) {
       toast(`${names[state.turn]} has no moves or walls, turn skipped`);
+      movesLog.push({ type: 'skip' });
       return set(skipTurn(state));
     }
     if (!human.includes(state.turn)) {
       clearTimeout(botTimer);
-      botTimer = setTimeout(() => set(botStep(state)), 480);
+      botTimer = setTimeout(() => {
+        const next = botStep(state);
+        if (next.lastAction?.type === 'move') movesLog.push({ type: 'move', pawn: next.lastAction.pawn, to: next.lastAction.to });
+        else if (next.lastAction?.type === 'wall') movesLog.push({ type: 'wall', x: next.lastAction.x, y: next.lastAction.y, o: next.lastAction.o });
+        else if (next.lastAction?.type === 'skip') movesLog.push({ type: 'skip' });
+        set(next);
+      }, 480);
     }
   }
 
@@ -482,8 +996,9 @@ function localGame(kind, mode) {
     if (!vsBot || finished || undosLeft <= 0 || !history.length) return;
     clearTimeout(botTimer);
     undosLeft--;
-    const prev = history.pop();
-    set(prev);
+    const snap = history.pop();
+    movesLog = snap.movesLog;
+    set(snap.state);
   });
 
   set(state);
@@ -564,7 +1079,9 @@ function roomScreen(code) {
 
     const seat = room.playerIds.indexOf(user.uid);
     const names = room.players.map((p) => p.name.split(' ')[0]);
-    const ratings = room.players.map((p) => (typeof p.rating === 'number' ? p.rating : 1000));
+    const ratings = room.players.map((p) => (typeof p.rating === 'number' ? p.rating : RATING_CONFIG.startRating));
+    const titles = room.players.map((p) => p.wornTitle || null);
+    const placements = room.players.map((p) => p.placementLeft ?? 0);
 
     if (!board) {
       ui = gameScreen({
@@ -574,6 +1091,8 @@ function roomScreen(code) {
         names,
         photos: room.players.map((p) => p.photo),
         ratings,
+        titles,
+        placements,
         uids: room.playerIds,
         seatsMine: seat >= 0 ? [seat] : [],
         spectator: seat < 0,
@@ -615,15 +1134,38 @@ function roomScreen(code) {
       finishedShown = true;
       clearInterval(timerInt);
       const myElo = seat >= 0 && room.elo ? room.elo[user.uid] : null;
+      const myIQ = seat >= 0 && Array.isArray(room.iq) ? room.iq[seat] : null;
+      const compRes = seat >= 0 && room.competitiveResults ? room.competitiveResults[user.uid] : null;
       const btns = room.tournament
         ? `<button class="btn ghost" data-x="cup">Bracket</button>`
         : (seat >= 0 ? `<button class="btn ghost" data-x="rematch">Rematch</button>` : '');
+
       (async () => {
-        const bump = seat >= 0 ? await afterGame(room.state.winner === seat, 'room-' + code, myElo?.after ?? null) : null;
-        await new Promise((r) => setTimeout(r, bump ? 500 : 700));
+        const isFriend = room.roomType === 'friend' || (!room.tournament && room.roomType !== 'matchmaking');
+        const out = seat >= 0 ? await afterGame({
+          once: 'room-' + code,
+          won: room.state.winner === seat,
+          rated: true,
+          elo: myElo,
+          iqObj: myIQ,
+          friend: isFriend,
+          tournament: !!room.tournament,
+          mode: room.mode,
+          wallsLeft: room.state.wallsLeft[seat] ?? 0,
+          opponentUids: room.playerIds.filter((u) => u !== user.uid),
+          leftEarly: (room.leaveOrder || []).includes(seat),
+          serverApplied: !!compRes,
+          ...(compRes || {}),
+        }) : { streakBump: null, newlyUnlocked: [], newlyCompletedTasks: [] };
+
+        await new Promise((r) => setTimeout(r, out.streakBump ? 500 : 700));
         if (cancelled) return;
-        if (bump) {
-          await playStreakAnimation(bump);
+        if (out.streakBump) {
+          await playStreakAnimation(out.streakBump);
+          if (cancelled) return;
+        }
+        for (const t of out.newlyUnlocked) {
+          await playTitleUnlockAnimation({ title: t, user });
           if (cancelled) return;
         }
         const ov = resultOverlay({
@@ -631,7 +1173,9 @@ function roomScreen(code) {
           winnerIsMe: room.state.winner === seat,
           buttons: btns,
           eloInfo: myElo,
-          subtitle: room.tournament ? 'Cup match' : `${room.mode}-player online`,
+          iqInfo: myIQ,
+          completedTasks: out.newlyCompletedTasks,
+          subtitle: room.tournament ? 'Cup match' : `${room.mode}-player rated`,
         });
         ov.addEventListener('click', async (e) => {
           const x = e.target.closest('[data-x]')?.dataset.x;
@@ -674,7 +1218,7 @@ function roomScreen(code) {
 
   async function send(action, v = last?.state?.version) {
     board?.lock(true);
-    try { await online.act(user, code, action, v); }
+    try { await online.act(user, code, action, v, profile); }
     catch (e) { toast(e.message, true); board?.lock(false); }
   }
 
@@ -694,11 +1238,11 @@ function roomScreen(code) {
     const cols = colors();
     app.innerHTML = `${topbar(true, room.mode === 2 ? '1 v 1 Room' : room.mode === 5 ? '5P Pentagon Room' : '4 Player Room', micBtnHTML())}
     <main class="screen lobby">
-      <p class="muted">Room code</p>
+      <p class="muted">Room code · Rated Match</p>
       <div class="big-code">${esc(room.code)}</div>
       <div class="row center"><button class="btn small" data-act="invite">${icon('share', 15)} Invite</button><button class="btn ghost small" data-act="copy">Copy link</button></div>
       <div class="voice-bar"></div>
-      <div class="seats">${seats.map((p, i) => `<div class="seat${p ? '' : ' empty'}" style="--c:${cols[i]}">${p ? avatar(p, i) : '<span class="av empty">+</span>'}<b>${p ? esc(p.name) : 'Waiting…'}</b><span class="seat-meta">${p ? `<span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>` : ''}${p && p.uid === room.host ? '<small>host</small>' : ''}</span></div>`).join('')}</div>
+      <div class="seats">${seats.map((p, i) => `<div class="seat${p ? '' : ' empty'}" style="--c:${cols[i]}">${p ? avatar(p, i, p.wornTitle) : '<span class="av empty">+</span>'}<b>${p ? esc(p.name) : 'Waiting…'}</b><span class="seat-meta">${p ? `${wornTitleTag(p.wornTitle)}<span class="rating">${typeof p.rating === 'number' ? p.rating : RATING_CONFIG.startRating}</span>` : ''}${p && p.uid === room.host ? '<small>host</small>' : ''}</span></div>`).join('')}</div>
       ${isHost
         ? `<button class="btn big" data-act="start" ${room.players.length < 2 ? 'disabled' : ''}>${room.players.length < 2 ? 'Waiting for players…' : room.players.length < room.mode ? `Start with ${room.players.length}` : 'Start game'}</button>`
         : '<p class="muted">Waiting for the host to start…</p>'}
@@ -711,6 +1255,27 @@ function roomScreen(code) {
     if (st) st.onclick = async () => { try { await online.startRoom(user, room.code); } catch (e) { toast(e.message, true); } };
     app.querySelector('[data-act="leave"]').onclick = async () => { await online.leaveLobby(user, room.code); go('#/'); };
   }
+}
+
+function openQuickMatchModal() {
+  const m = modal(`<h2>Finding Match</h2>
+    <div class="center-text">
+      <div class="spinner" style="margin:8px auto"></div>
+      <p id="qmStatus">Searching within ±150 Elo…</p>
+    </div>`);
+  m.querySelector('.sheet > .btn[data-close]').textContent = 'Cancel';
+  const statusEl = m.querySelector('#qmStatus');
+  const stop = online.startMatchmaking(
+    user,
+    profile,
+    ({ elapsedSec, range }) => { if (statusEl) statusEl.textContent = `Searching within ±${range} Elo… (${elapsedSec}s)`; },
+    (roomCode) => { m.remove(); go('#/room/' + roomCode); },
+    (err) => { m.remove(); toast(err, true); },
+  );
+  cancelQuickMatch = stop;
+  m.addEventListener('click', (e) => {
+    if (e.target === m || e.target.hasAttribute('data-close')) stop();
+  });
 }
 
 async function shareText(text, url) {
@@ -733,7 +1298,7 @@ function cupHome() {
       <h3>Join a cup</h3>
       <div class="join"><input id="cupcode" maxlength="6" placeholder="6-letter code"><button class="btn" data-act="joincup">Join</button></div>
     </div>
-    <p class="muted">Knockout, 1v1 ranked matches. Odd numbers get a bye. Winners advance automatically.</p>
+    <p class="muted">Knockout, 1v1 rated matches. Finish 5 matches first to enter. Winners advance automatically.</p>
   </main>`;
   let cap = 4;
   app.querySelectorAll('[data-cap]').forEach((b) => b.onclick = () => { cap = +b.dataset.cap; app.querySelectorAll('[data-cap]').forEach((x) => x.classList.toggle('on', x === b)); });
@@ -752,7 +1317,7 @@ function cupScreen(code) {
   const unsub = online.watch('tournaments', code, async (t) => {
     if (!t) { app.innerHTML = `${topbar(true, 'Tournament')}<main class="screen center"><p>Cup <b>${esc(code)}</b> not found.</p></main>`; return; }
     const inCup = t.playerIds.includes(user.uid);
-    if (t.status === 'lobby' && !inCup) { try { await online.joinTournament(user, code); } catch (e) { toast(e.message, true); } return; }
+    if (t.status === 'lobby' && !inCup) { try { await online.joinTournament(user, code); } catch (e) { toast(e.message, true); go('#/cup'); } return; }
     const P = (uid) => t.players.find((p) => p.uid === uid);
     const link = `${location.origin}${location.pathname}#/t/${t.code}`;
     const colsArr = colors();
@@ -760,14 +1325,14 @@ function cupScreen(code) {
     if (t.status === 'lobby') {
       body = `<p class="muted">Cup code</p><div class="big-code">${esc(t.code)}</div>
         <div class="row center"><button class="btn small" data-act="invite">${icon('share', 15)} Invite</button><button class="btn ghost small" data-act="copy">Copy link</button></div>
-        <div class="seats list">${t.players.map((p, i) => `<div class="seat" style="--c:${colsArr[i % 4]}">${avatar(p, i % 4)}<b>${esc(p.name)}</b><span class="seat-meta"><span class="rating">${typeof p.rating === 'number' ? p.rating : 1000}</span>${p.uid === t.host ? '<small>host</small>' : ''}</span></div>`).join('')}
+        <div class="seats list">${t.players.map((p, i) => `<div class="seat" style="--c:${colsArr[i % colsArr.length]}">${avatar(p, i % colsArr.length, p.wornTitle)}<b>${esc(p.name)}</b><span class="seat-meta">${wornTitleTag(p.wornTitle)}<span class="rating">${typeof p.rating === 'number' ? p.rating : RATING_CONFIG.startRating}</span>${p.uid === t.host ? '<small>host</small>' : ''}</span></div>`).join('')}
         ${Array.from({ length: t.cap - t.players.length }, () => '<div class="seat empty"><span class="av empty">+</span><b>Open slot</b></div>').join('')}</div>
         ${t.host === user.uid ? `<button class="btn big" data-act="startcup" ${t.players.length < 2 ? 'disabled' : ''}>Start cup (${t.players.length} players)</button>` : '<p class="muted">Waiting for the host to start…</p>'}`;
     } else {
       const mine = t.matches.find((m) => m.room && !m.winner && (m.a === user.uid || m.b === user.uid));
       const roundName = (r) => (r === t.rounds - 1 ? 'Final' : r === t.rounds - 2 ? 'Semis' : `Round ${r + 1}`);
       const cols = Array.from({ length: t.rounds }, (_, r) => `<div class="round"><h4>${roundName(r)}</h4>${t.matches.filter((m) => m.round === r).map((m) => {
-        const line = (uid) => { const p = P(uid); return `<div class="slot${m.winner && m.winner === uid ? ' win' : ''}${m.winner && uid && m.winner !== uid ? ' lose' : ''}">${p ? avatar(p, -1) : '<span class="av empty"></span>'}<span>${p ? `${esc(p.name.split(' ')[0])} <small class="muted">${typeof p.rating === 'number' ? p.rating : 1000}</small>` : (m.round === 0 ? 'bye' : 'TBD')}</span></div>`; };
+        const line = (uid) => { const p = P(uid); return `<div class="slot${m.winner && m.winner === uid ? ' win' : ''}${m.winner && uid && m.winner !== uid ? ' lose' : ''}">${p ? avatar(p, -1, p.wornTitle) : '<span class="av empty"></span>'}<span>${p ? `${esc(p.name.split(' ')[0])} <small class="muted">${typeof p.rating === 'number' ? p.rating : RATING_CONFIG.startRating}</small>` : (m.round === 0 ? 'bye' : 'TBD')}</span></div>`; };
         return `<div class="match">${line(m.a)}${line(m.b)}${m.room ? `<button class="link tiny" data-go="#/room/${m.room}">${m.winner ? 'Final board' : 'Watch live'}</button>` : ''}</div>`;
       }).join('')}</div>`).join('');
       const champ = t.champion ? P(t.champion) : null;
@@ -775,7 +1340,10 @@ function cupScreen(code) {
         ${mine ? `<button class="btn big pulse" data-go="#/room/${mine.room}">${icon('swords', 18)} Your match is live: play now</button>` : ''}
         <div class="bracket">${cols}</div>
         ${champ && champ.uid === user.uid ? `<button class="btn" data-act="champcard">${icon('share', 16)} Share champion card</button>` : ''}`;
-      if (champ && champ.uid === user.uid && !shownChamp) { shownChamp = true; afterGame(true, 'cup-' + t.code); }
+      if (champ && champ.uid === user.uid && !shownChamp) {
+        shownChamp = true;
+        afterGame({ once: 'cup-' + t.code, won: true, rated: false, tournament: true, mode: 2 });
+      }
     }
     app.innerHTML = `${topbar(true, t.name)}<main class="screen cup-view">${body}</main>`;
     const q = (s) => app.querySelector(s);
@@ -786,7 +1354,17 @@ function cupScreen(code) {
       const finalMatch = t.matches[t.matches.length - 1];
       let state = null, seat = 0;
       try { const r = (await fb.fs.getDoc(docRef('rooms', finalMatch.room))).data(); state = r.state; seat = r.playerIds.indexOf(user.uid); } catch {}
-      const cv = makeShareCard({ name: user.name, seat: Math.max(0, seat), state, title: 'CHAMPION', subtitle: t.name, streak: streaks(profile?.days || {}).current, theme });
+      const cv = makeShareCard({
+        name: user.name,
+        seat: Math.max(0, seat),
+        state,
+        title: 'CHAMPION',
+        subtitle: t.name,
+        streak: streaks(profile?.days || {}).current,
+        theme,
+        wornTitle: findTitle(profile?.wornTitle)?.name || '',
+        rating: myRating(),
+      });
       const r = await shareCanvas(cv, `I won ${t.name} in RAGE – Beat the Wall!`);
       if (r === 'downloaded') toast('Card saved to your device');
     };
@@ -796,6 +1374,7 @@ function cupScreen(code) {
 
 // ---------------- router ----------------
 async function route() {
+  if (cancelQuickMatch) { cancelQuickMatch(); cancelQuickMatch = null; }
   clean();
   document.querySelectorAll('.modal').forEach((m) => m.remove());
   const h = location.hash.replace(/^#\/?/, '');
@@ -810,6 +1389,8 @@ async function route() {
     case 'cup': return cupHome();
     case 't': return cupScreen(parts[1].toUpperCase());
     case 'streak': return streakScreen();
+    case 'leaderboard': return leaderboardScreen();
+    case 'profile': return profileScreen();
     default: return homeScreen();
   }
 }
@@ -828,19 +1409,17 @@ document.addEventListener('click', async (e) => {
       applyTheme(theme === 'light' ? 'dark' : 'light');
       break;
     case 'rules': modal(rulesHTML()); break;
+    case 'quickmatch':
+      openQuickMatchModal();
+      break;
     case 'online2': case 'online4': case 'online5':
       a.disabled = true;
-      try { go('#/room/' + await online.createRoom(user, a.dataset.act === 'online5' ? 5 : a.dataset.act === 'online4' ? 4 : 2)); } catch (er) { toast(er.message, true); a.disabled = false; }
+      try { go('#/room/' + await online.createRoom(user, a.dataset.act === 'online5' ? 5 : a.dataset.act === 'online4' ? 4 : 2, 'friend')); } catch (er) { toast(er.message, true); a.disabled = false; }
       break;
     case 'join': {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!c) return;
       go(c.length === 6 ? '#/t/' + c : '#/room/' + c);
-      break;
-    }
-    case 'menu': {
-      const m = modal(`<div class="menu">${avatar(user, -1)}<h3>${esc(user.name)} <span class="rating-pill">${icon('star', 13, 'ico-star')}<span>${myRating()}</span></span></h3><p class="muted">${esc(user.email)}</p><button class="btn ghost" data-act="logout">Sign out</button></div>`);
-      m.querySelector('.sheet > .btn[data-close]').textContent = 'Close';
       break;
     }
     case 'logout': await signOutUser(); document.querySelectorAll('.modal').forEach((m) => m.remove()); break;
@@ -855,6 +1434,7 @@ window.addEventListener('hashchange', route);
   try {
     await initFirebase(async (u) => {
       user = u;
+      remoteCfg = await loadRemoteConfig().catch(() => null);
       if (u) { await ensureProfile(u).catch(console.warn); }
       profile = await loadProfile(u).catch(() => null);
       if (u && first === false) {
@@ -864,6 +1444,7 @@ window.addEventListener('hashchange', route);
       }
       first = false;
       route();
+      check7pmReminder();
     });
   } catch (e) {
     console.error(e);

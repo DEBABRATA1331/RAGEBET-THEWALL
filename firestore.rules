@@ -3,10 +3,66 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
 
-    // Player profile, stats and streak days: only the owner can write.
+    // Player profiles: anyone signed in can read; clients can only update non-competitive fields.
+    // Competitive fields (rating, IQ, titles, XP, season stats) are written ONLY by Cloud Functions.
     match /users/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && (!('rating' in request.resource.data) || request.resource.data.rating == 300)
+        && (!('ratedGames' in request.resource.data) || request.resource.data.ratedGames == 0)
+        && (!('wins' in request.resource.data) || request.resource.data.wins == 0)
+        && (!('xp' in request.resource.data) || request.resource.data.xp == 0)
+        && (!('earnedTitles' in request.resource.data) || request.resource.data.earnedTitles.size() == 0)
+        && (!('badges' in request.resource.data) || request.resource.data.badges.size() == 0);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'photo', 'location', 'wornTitle', 'seenSeasonRecap', 'lastSeen', 'days']);
+      allow delete: if false;
+    }
+
+    // Server-managed competitive collections: clients can read, never write directly.
+    match /matches/{matchId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /ratingLog/{logId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /leaderboards/{seasonId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /seasons/{seasonId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /userTasks/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Matchmaking queue entries
+    match /matchmaking/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && (
+        request.auth.uid == uid ||
+        (resource.data.roomCode == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roomCode'])
+          && request.resource.data.roomCode is string)
+      );
     }
 
     // Game rooms. Players in the room can update it; anyone signed in can join a lobby.

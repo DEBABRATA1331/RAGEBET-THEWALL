@@ -1,4 +1,5 @@
 tests/
+functions/
 dev-server.mjs
 firebase.json
 firestore.rules

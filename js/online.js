@@ -1,28 +1,46 @@
-// Online rooms + knockout tournaments on Firestore.
-// Every move runs through a transaction that re-validates it with the shared engine,
-// so two clients can't both act on the same turn.
-import { fb, docRef } from './firebase.js';
-import { createGame, applyMove, applyWall, skipTurn, removePlayer, calcElo, clone } from './engine.js';
-import { getUserRating } from './streak.js';
+// Online rooms, quick matchmaking & knockout tournaments on Firestore (with optional Cloud Functions).
+// Every multiplayer match is rated — there is never a rated on/off switch.
+import { fb, docRef, callFn } from './firebase.js';
+import { GAME } from './config.js';
+import { createGame, applyMove, applyWall, skipTurn, removePlayer, clone } from './engine.js';
+import { RATING_CONFIG, FAIR_PLAY_CONFIG } from './competitive-config.js';
+import {
+  calc1v1Elo,
+  rankMultiplayerFinish,
+  calcMultiplayerElo,
+  computeMatchIQ,
+  getSameOpponentMultiplier,
+  dayKeyLocal,
+} from './competitive.js';
+import { getUserSnapshot, loadRemoteConfig } from './streak.js';
 
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code = (n = 5) => Array.from({ length: n }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
-const me = (u, rating = 1000) => ({ uid: u.uid, name: u.name, photo: u.photo || '', rating });
+const me = (u, snap) => ({
+  uid: u.uid,
+  name: u.name,
+  photo: u.photo || '',
+  rating: typeof snap?.rating === 'number' ? snap.rating : RATING_CONFIG.startRating,
+  placementLeft: typeof snap?.placementLeft === 'number' ? snap.placementLeft : RATING_CONFIG.placementGames,
+  seasonPlacementLeft: snap?.seasonPlacementLeft || 0,
+  wornTitle: snap?.wornTitle || null,
+});
 const now = () => Date.now();
 
 // ---------------- rooms ----------------
-export async function createRoom(user, mode) {
-  const rating = await getUserRating(user.uid);
+export async function createRoom(user, mode, roomType = 'friend') {
+  const snap = await getUserSnapshot(user.uid);
   for (let tries = 0; tries < 5; tries++) {
     const c = code();
     const ref = docRef('rooms', c);
     const ok = await fb.fs.runTransaction(fb.db, async (tx) => {
       if ((await tx.get(ref)).exists()) return false;
       tx.set(ref, {
-        code: c, mode, status: 'lobby', host: user.uid,
-        players: [me(user, rating)], playerIds: [user.uid],
-        state: null, turnStartedAt: 0, createdAt: now(),
-        tournament: null, match: -1, winnerUid: null, rematch: null, elo: null,
+        code: c, mode, roomType, status: 'lobby', host: user.uid,
+        players: [me(user, snap)], playerIds: [user.uid],
+        state: null, moves: [], leaveOrder: [], turnStartedAt: 0, createdAt: now(),
+        tournament: null, match: -1, winnerUid: null, rematch: null,
+        elo: null, iq: null, finishingOrder: null, endReason: null,
       });
       return true;
     });
@@ -33,7 +51,7 @@ export async function createRoom(user, mode) {
 
 export async function joinRoom(user, c) {
   c = c.trim().toUpperCase();
-  const rating = await getUserRating(user.uid);
+  const uSnap = await getUserSnapshot(user.uid);
   const ref = docRef('rooms', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const snap = await tx.get(ref);
@@ -42,7 +60,7 @@ export async function joinRoom(user, c) {
     if (r.playerIds.includes(user.uid)) return;
     if (r.status !== 'lobby') throw new Error('That game already started.');
     if (r.players.length >= r.mode) throw new Error('Room is full.');
-    tx.update(ref, { players: [...r.players, me(user, rating)], playerIds: [...r.playerIds, user.uid] });
+    tx.update(ref, { players: [...r.players, me(user, uSnap)], playerIds: [...r.playerIds, user.uid] });
   });
   return c;
 }
@@ -71,10 +89,10 @@ export async function startRoom(user, c) {
     if (r.status !== 'lobby') return;
     if (r.players.length < 2) throw new Error('Need at least 2 players.');
     let s = createGame(r.mode);
-    // empty seats in a 4-player room are removed from the board
+    // empty seats in a 4P/5P room are removed from the board
     for (let seat = r.players.length; seat < r.mode; seat++) s = removePlayer(s, seat);
     s.turn = 0; s.lastAction = null; s.version = 0;
-    tx.update(ref, { status: 'playing', state: s, turnStartedAt: now() });
+    tx.update(ref, { status: 'playing', state: s, moves: [], leaveOrder: [], turnStartedAt: now() });
   });
 }
 
@@ -83,7 +101,12 @@ export function watch(col, c, cb, onErr) {
 }
 
 // action: {type:'move', pawn, to} | {type:'wall', x,y,o} | {type:'skip'} | {type:'leave'}
-export async function act(user, c, action, expectVersion) {
+export async function act(user, c, action, expectVersion, profile = null) {
+  if (GAME.useCloudFunctions) {
+    return callFn('submitMove', { code: c, action, expectVersion });
+  }
+
+  const { ratingCfg } = await loadRemoteConfig();
   const ref = docRef('rooms', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const snap = await tx.get(ref);
@@ -95,29 +118,78 @@ export async function act(user, c, action, expectVersion) {
     if (expectVersion != null && s.version !== expectVersion) throw new Error('Board changed, try again.');
     const seat = r.playerIds.indexOf(user.uid);
     let next;
-    if (action.type === 'leave') next = removePlayer(s, seat);
-    else if (action.type === 'skip') {
+    let recordedAction = null;
+    const leaveOrder = [...(r.leaveOrder || [])];
+    let endReason = null;
+
+    if (action.type === 'leave') {
+      next = removePlayer(s, seat);
+      if (!leaveOrder.includes(seat)) leaveOrder.push(seat);
+      endReason = 'leave';
+    } else if (action.type === 'skip') {
       const late = now() - r.turnStartedAt > (action.afterMs || 0);
       if (s.turn !== seat && !late) throw new Error('Too early to skip.');
       next = skipTurn(s);
+      recordedAction = { type: 'skip' };
+      if (next.winner >= 0) endReason = 'timeout';
     } else {
       if (s.turn !== seat) throw new Error('Not your turn.');
       next = action.type === 'move' ? applyMove(s, action.pawn, action.to) : applyWall(s, action.x, action.y, action.o);
+      recordedAction = action.type === 'move'
+        ? { type: 'move', pawn: action.pawn, to: action.to }
+        : { type: 'wall', x: action.x, y: action.y, o: action.o };
+      if (next.winner >= 0) endReason = 'goal';
     }
-    const upd = { state: next };
+
+    const moves = recordedAction ? [...(r.moves || []), recordedAction] : (r.moves || []);
+    const upd = { state: next, moves, leaveOrder };
     if (next.turn !== s.turn || action.type === 'skip') upd.turnStartedAt = now();
+
     if (next.winner >= 0) {
+      const cancelledBeforeFirstMove = s.moveCount === 0 && (action.type === 'leave' || action.type === 'skip');
+      const shortResign = !cancelledBeforeFirstMove && next.moveCount < FAIR_PLAY_CONFIG.shortMatchMaxTurns && action.type === 'leave';
+
+      let multiplier = 1;
+      if (r.mode === 2 && profile?.opponentHistory) {
+        const oppUid = r.playerIds.find((u) => u !== user.uid);
+        const prior = profile.opponentHistory[`${dayKeyLocal()}:${oppUid}`] || 0;
+        multiplier = getSameOpponentMultiplier(prior, FAIR_PLAY_CONFIG);
+      }
+
+      const activeSeats = r.playerIds.map((_, i) => i);
+      const iqBySeat = computeMatchIQ(r.mode, moves, activeSeats);
+      const finishingOrder = r.mode === 2
+        ? [next.winner, next.winner === 0 ? 1 : 0]
+        : rankMultiplayerFinish(next, leaveOrder);
+
+      let eloByUid = {};
+      if (r.mode === 2 && r.players.length === 2) {
+        const res = calc1v1Elo(r.players[0], r.players[1], next.winner === 0 ? 0 : 1, {
+          cancelledBeforeFirstMove,
+          shortResign,
+          totalTurns: next.moveCount,
+          multiplier,
+        }, ratingCfg, FAIR_PLAY_CONFIG);
+        eloByUid = {
+          [r.playerIds[0]]: { before: r.players[0].rating ?? ratingCfg.startRating, after: res.newA, delta: res.deltaA, k: res.kA, cancelled: !!res.cancelled },
+          [r.playerIds[1]]: { before: r.players[1].rating ?? ratingCfg.startRating, after: res.newB, delta: res.deltaB, k: res.kB, cancelled: !!res.cancelled },
+        };
+      } else {
+        const resList = calcMultiplayerElo(r.players, finishingOrder, {
+          cancelledBeforeFirstMove,
+          shortResign,
+          totalTurns: next.moveCount,
+          multiplier,
+        }, ratingCfg, FAIR_PLAY_CONFIG);
+        r.playerIds.forEach((uid, idx) => { eloByUid[uid] = { ...resList[idx], cancelled: cancelledBeforeFirstMove }; });
+      }
+
       upd.status = 'done';
       upd.winnerUid = r.playerIds[next.winner];
-      if (r.mode === 2 && r.players.length === 2) {
-        const r0 = typeof r.players[0].rating === 'number' ? r.players[0].rating : 1000;
-        const r1 = typeof r.players[1].rating === 'number' ? r.players[1].rating : 1000;
-        const elo = calcElo(r0, r1, next.winner === 0 ? 1 : 0, 32);
-        upd.elo = {
-          [r.playerIds[0]]: { before: r0, after: elo.newA, delta: elo.deltaA },
-          [r.playerIds[1]]: { before: r1, after: elo.newB, delta: elo.deltaB },
-        };
-      }
+      upd.elo = eloByUid;
+      upd.iq = iqBySeat;
+      upd.finishingOrder = finishingOrder;
+      upd.endReason = cancelledBeforeFirstMove ? 'cancelled' : (endReason || 'goal');
       if (t) advanceBracket(tx, tRef, t, r.match, upd.winnerUid);
     }
     tx.update(ref, upd);
@@ -128,7 +200,7 @@ export async function rematch(user, c) {
   const ref = docRef('rooms', c);
   const r = (await fb.fs.getDoc(ref)).data();
   if (r.rematch) return joinRoom(user, r.rematch);
-  const n = await createRoom(user, r.mode);
+  const n = await createRoom(user, r.mode, r.roomType || 'friend');
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const cur = (await tx.get(ref)).data();
     if (!cur.rematch) tx.update(ref, { rematch: n });
@@ -137,11 +209,96 @@ export async function rematch(user, c) {
   return fresh.rematch === n ? n : joinRoom(user, fresh.rematch);
 }
 
+// ---------------- Quick Matchmaking (1v1, +-150 widening +50 every 10s up to +-400) ----------------
+export function startMatchmaking(user, profile, onStatus, onMatched, onError) {
+  if ((profile?.leaveBlockedUntil || 0) > now()) {
+    const mins = Math.ceil((profile.leaveBlockedUntil - now()) / 60000);
+    onError?.(`Matchmaking paused for ${mins}m due to repeated leaves.`);
+    return () => {};
+  }
+
+  let stopped = false;
+  const startedAt = now();
+  const myRating = typeof profile?.rating === 'number' ? profile.rating : RATING_CONFIG.startRating;
+  const myRef = docRef('matchmaking', user.uid);
+  const queueCol = fb.fs.collection(fb.db, 'matchmaking');
+
+  fb.fs.setDoc(myRef, {
+    uid: user.uid,
+    name: user.name,
+    photo: user.photo || '',
+    rating: myRating,
+    createdAt: startedAt,
+    roomCode: null,
+  }).catch((e) => onError?.(e.message));
+
+  const unsub = fb.fs.onSnapshot(myRef, async (snap) => {
+    if (stopped || !snap.exists()) return;
+    const d = snap.data();
+    if (d.roomCode) {
+      stopped = true;
+      unsub();
+      clearInterval(timer);
+      try { await fb.fs.deleteDoc(myRef); } catch {}
+      onMatched?.(d.roomCode);
+    }
+  });
+
+  const timer = setInterval(async () => {
+    if (stopped) return;
+    const elapsedSec = (now() - startedAt) / 1000;
+    const steps = Math.floor(elapsedSec / FAIR_PLAY_CONFIG.matchmakingWidenSeconds);
+    const range = Math.min(
+      FAIR_PLAY_CONFIG.matchmakingMaxRange,
+      FAIR_PLAY_CONFIG.matchmakingStartRange + steps * FAIR_PLAY_CONFIG.matchmakingWidenStep,
+    );
+    onStatus?.({ elapsedSec: Math.floor(elapsedSec), range });
+
+    try {
+      const qSnap = await fb.fs.getDocs(fb.fs.query(queueCol, fb.fs.limit(20)));
+      const candidates = [];
+      qSnap.forEach((doc) => {
+        const d = doc.data();
+        if (d.uid !== user.uid && !d.roomCode && now() - (d.createdAt || 0) < 120000) {
+          if (Math.abs((d.rating ?? myRating) - myRating) <= range) candidates.push(d);
+        }
+      });
+      if (!candidates.length) return;
+      candidates.sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
+      const partner = candidates[0];
+      // Deterministic host: lower UID creates room
+      if (user.uid < partner.uid) {
+        const roomCode = await createRoom(user, 2, 'matchmaking');
+        await Promise.all([
+          fb.fs.setDoc(docRef('matchmaking', partner.uid), { roomCode }, { merge: true }),
+          fb.fs.setDoc(myRef, { roomCode }, { merge: true }),
+        ]);
+      }
+    } catch {}
+  }, 2000);
+
+  return async () => {
+    if (stopped) return;
+    stopped = true;
+    unsub();
+    clearInterval(timer);
+    try { await fb.fs.deleteDoc(myRef); } catch {}
+  };
+}
+
 // ---------------- tournaments ----------------
 const offset = (size, round) => { let o = 0; for (let k = 0; k < round; k++) o += size / 2 ** (k + 1); return o; };
 
+function checkTournamentEligibility(snap) {
+  const finished = Math.max(snap?.ratedGames || 0, snap?.games || 0);
+  if (finished < FAIR_PLAY_CONFIG.tournamentMinMatches) {
+    throw new Error(`Finish ${FAIR_PLAY_CONFIG.tournamentMinMatches - finished} more match${FAIR_PLAY_CONFIG.tournamentMinMatches - finished === 1 ? '' : 'es'} before entering tournaments.`);
+  }
+}
+
 export async function createTournament(user, name, cap) {
-  const rating = await getUserRating(user.uid);
+  const uSnap = await getUserSnapshot(user.uid);
+  checkTournamentEligibility(uSnap);
   for (let tries = 0; tries < 5; tries++) {
     const c = code(6);
     const ref = docRef('tournaments', c);
@@ -149,7 +306,7 @@ export async function createTournament(user, name, cap) {
       if ((await tx.get(ref)).exists()) return false;
       tx.set(ref, {
         code: c, name: name || 'Rage Cup', cap, host: user.uid, status: 'lobby',
-        players: [me(user, rating)], playerIds: [user.uid], matches: [], size: 0, rounds: 0,
+        players: [me(user, uSnap)], playerIds: [user.uid], matches: [], size: 0, rounds: 0,
         champion: null, createdAt: now(),
       });
       return true;
@@ -161,7 +318,8 @@ export async function createTournament(user, name, cap) {
 
 export async function joinTournament(user, c) {
   c = c.trim().toUpperCase();
-  const rating = await getUserRating(user.uid);
+  const uSnap = await getUserSnapshot(user.uid);
+  checkTournamentEligibility(uSnap);
   const ref = docRef('tournaments', c);
   await fb.fs.runTransaction(fb.db, async (tx) => {
     const snap = await tx.get(ref);
@@ -170,7 +328,7 @@ export async function joinTournament(user, c) {
     if (t.playerIds.includes(user.uid)) return;
     if (t.status !== 'lobby') throw new Error('Tournament already started.');
     if (t.players.length >= t.cap) throw new Error('Tournament is full.');
-    tx.update(ref, { players: [...t.players, me(user, rating)], playerIds: [...t.playerIds, user.uid] });
+    tx.update(ref, { players: [...t.players, me(user, uSnap)], playerIds: [...t.playerIds, user.uid] });
   });
   return c;
 }
@@ -218,9 +376,9 @@ function createMatchRoom(tx, t, idx) {
   m.room = id;
   const players = [m.a, m.b].map((u) => t.players.find((p) => p.uid === u));
   tx.set(docRef('rooms', id), {
-    code: id, mode: 2, status: 'playing', host: m.a, players, playerIds: [m.a, m.b],
-    state: createGame(2), turnStartedAt: now(), createdAt: now(),
-    tournament: t.code, match: idx, winnerUid: null, rematch: null, elo: null,
+    code: id, mode: 2, roomType: 'tournament', status: 'playing', host: m.a, players, playerIds: [m.a, m.b],
+    state: createGame(2), moves: [], leaveOrder: [], turnStartedAt: now(), createdAt: now(),
+    tournament: t.code, match: idx, winnerUid: null, rematch: null, elo: null, iq: null, finishingOrder: null, endReason: null,
   });
 }
 
