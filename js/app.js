@@ -33,7 +33,7 @@ import {
 import { playStreakAnimation } from './streakanim.js';
 import { playTitleUnlockAnimation, showSeasonRecapModal } from './titleanim.js';
 import { createVoiceSession } from './voice.js';
-import { icon } from './icons.js';
+import { icon, brandMark, brandHeroLogo } from './icons.js';
 import * as online from './online.js';
 
 const app = document.getElementById('app');
@@ -119,7 +119,20 @@ function unfinishedDailyCount() {
   return t.daily.filter((x) => !x.done).length;
 }
 
-const logo = (big) => `<div class="logo${big ? ' big' : ''}"><span class="rage">RAGE</span><span class="btw">Beat&nbsp;the&nbsp;Wall</span></div>`;
+const logo = (big) => big
+  ? `<div class="logo big">${brandHeroLogo()}</div>`
+  : `<div class="logo compact">${brandMark(34)}<div class="logo-txt"><span class="rage">RAGE</span><span class="btw">Beat&nbsp;the&nbsp;Wall</span></div></div>`;
+
+function socialFooterHTML(compact = false) {
+  const siteUrl = GAME.shareUrl || 'https://www.ragebeat.space';
+  const siteLbl = GAME.displayUrl || 'www.ragebeat.space';
+  const igUrl = GAME.instagramUrl || 'https://www.instagram.com/ragebeat.space?gwpx=MW52dmYyZmVobGxpeA==';
+  const igLbl = GAME.instagramHandle || '@ragebeat.space';
+  return `<div class="brand-links${compact ? ' compact' : ''}">
+    <a class="brand-link" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer">${icon('globe', 14)} <span>${esc(siteLbl)}</span></a>
+    <a class="brand-link ig" href="${esc(igUrl)}" target="_blank" rel="noopener noreferrer">${icon('instagram', 14)} <span>${esc(igLbl)}</span></a>
+  </div>`;
+}
 
 function topbar(back = true, title = '', extra = '') {
   const st = streaks(profile?.days || {});
@@ -160,6 +173,7 @@ function loginScreen() {
     <p class="lead">Race your pawn across the grid. Drop walls. Climb the seasonal ladder.</p>
     <button class="btn google" data-act="google"><svg viewBox="0 0 48 48" width="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>
     <p class="fine">We only use your name and photo for the scoreboard.</p>
+    ${socialFooterHTML(true)}
   </div>`;
 }
 
@@ -279,6 +293,7 @@ function homeScreen() {
       </div>
     </section>
     <button class="link" data-act="rules">How to play</button>
+    ${socialFooterHTML(false)}
   </main>`;
 
   app.querySelectorAll('[data-task-tab]').forEach((btn) => {
@@ -783,6 +798,7 @@ function resultOverlay({
       ${buttons}
       <button class="btn ghost" data-x="home">Home</button>
     </div>
+    ${socialFooterHTML(true)}
     <button class="link" data-x="close">View board</button>
   </div>`;
 
@@ -809,7 +825,7 @@ function resultOverlay({
   m.addEventListener('click', async (e) => {
     const x = e.target.closest('[data-x]')?.dataset.x;
     if (x === 'share') {
-      const r = await shareCanvas(cv, `${names[seat]} just beat the wall in RAGE! Can you?${GAME.shareUrl ? ' ' + GAME.shareUrl : ''}`);
+      const r = await shareCanvas(cv, `${names[seat]} just beat the wall in RAGE! Play at ${GAME.displayUrl || GAME.shareUrl} · Follow ${GAME.instagramHandle || '@ragebeat.space'}`);
       if (r === 'downloaded') toast('Card saved to your device');
     } else if (x === 'home') { m.remove(); go('#/'); }
     else if (x === 'close') m.remove();
@@ -1365,7 +1381,7 @@ function cupScreen(code) {
         wornTitle: findTitle(profile?.wornTitle)?.name || '',
         rating: myRating(),
       });
-      const r = await shareCanvas(cv, `I won ${t.name} in RAGE – Beat the Wall!`);
+      const r = await shareCanvas(cv, `I won ${t.name} in RAGE – Beat the Wall! ${GAME.displayUrl || GAME.shareUrl} · ${GAME.instagramHandle || '@ragebeat.space'}`);
       if (r === 'downloaded') toast('Card saved to your device');
     };
   }, (err) => toast(err.message, true));

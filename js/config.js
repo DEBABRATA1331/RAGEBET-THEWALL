@@ -15,7 +15,10 @@ export const firebaseConfig = {
 export const GAME = {
   name: 'RAGE',
   tagline: 'Beat the Wall',
-  shareUrl: 'https://ragebet.vercel.app', // your hosted URL, shown on share cards
+  shareUrl: 'https://www.ragebeat.space', // your hosted URL, shown on share cards
+  displayUrl: 'www.ragebeat.space',
+  instagramUrl: 'https://www.instagram.com/ragebeat.space?gwpx=MW52dmYyZmVobGxpeA==',
+  instagramHandle: '@ragebeat.space',
   turnSeconds: 45, // online turn timer
   graceSeconds: 15, // extra time before others can skip an AFK player
   useCloudFunctions: false, // flip to true after running `firebase deploy --only functions`

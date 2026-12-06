@@ -64,6 +64,10 @@ export function showSeasonRecapModal({ recap, user, theme = 'dark', onShareToast
       <button type="button" class="btn" data-x="share">${icon('share', 16)} Share recap</button>
       <button type="button" class="btn ghost" data-x="close">Continue</button>
     </div>
+    <div class="brand-links compact">
+      <a class="brand-link" href="${GAME.shareUrl}" target="_blank" rel="noopener noreferrer">${icon('globe', 14)} <span>${GAME.displayUrl || 'www.ragebeat.space'}</span></a>
+      <a class="brand-link ig" href="${GAME.instagramUrl}" target="_blank" rel="noopener noreferrer">${icon('instagram', 14)} <span>${GAME.instagramHandle || '@ragebeat.space'}</span></a>
+    </div>
   </div>`;
 
   const cv = makeSeasonRecapCard({ recap, user, theme });
@@ -72,7 +76,7 @@ export function showSeasonRecapModal({ recap, user, theme = 'dark', onShareToast
   m.addEventListener('click', async (e) => {
     const x = e.target.closest('[data-x]')?.dataset.x;
     if (x === 'share') {
-      const r = await shareCanvas(cv, `My Season ${recap.seasonNumber} (${recap.seasonName}) recap in RAGE!${GAME.shareUrl ? ' ' + GAME.shareUrl : ''}`);
+      const r = await shareCanvas(cv, `My Season ${recap.seasonNumber} (${recap.seasonName}) recap in RAGE! ${GAME.displayUrl || GAME.shareUrl} · ${GAME.instagramHandle || '@ragebeat.space'}`);
       if (r === 'downloaded') onShareToast?.('Recap card saved');
     } else if (x === 'close' || e.target === m) {
       onAcknowledge?.();

@@ -32,9 +32,54 @@ const PATHS = {
   arrowDown: '<path d="m6 9 6 6 6-6"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  instagram: '<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
 };
 
 export function icon(name, size = 18, cls = '') {
   const body = PATHS[name] || '';
   return `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+// Cracked-R squircle app mark matching the uploaded brand sheet.
+export function brandMark(size = 34) {
+  return `<svg class="brand-mark-svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="#eb4a3f"/>
+    <path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/>
+    <path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/>
+  </svg>`;
+}
+
+// Full stacked hero logo: cracked RAGE wordmark + 2-row masonry wall with popping brick + BEAT THE WALL.
+export function brandHeroLogo() {
+  return `<svg class="brand-hero-svg" viewBox="0 0 360 218" role="img" aria-label="RAGE – Beat the Wall">
+    <defs>
+      <clipPath id="rage-left-clip"><rect x="0" y="0" width="184" height="122"/></clipPath>
+      <clipPath id="rage-right-clip"><rect x="172" y="0" width="188" height="122"/></clipPath>
+    </defs>
+    <g clip-path="url(#rage-left-clip)">
+      <text x="178" y="106" text-anchor="middle" font-family="'Bebas Neue', Impact, 'Arial Black', sans-serif" font-size="112" font-weight="900" letter-spacing="4" fill="#eb4a3f">RAGE</text>
+    </g>
+    <g clip-path="url(#rage-right-clip)" transform="translate(3,-1.5) rotate(1.6 250 62)">
+      <text x="180" y="106" text-anchor="middle" font-family="'Bebas Neue', Impact, 'Arial Black', sans-serif" font-size="112" font-weight="900" letter-spacing="4" fill="#eb4a3f">RAGE</text>
+    </g>
+    <polygon points="186,10 176,34 198,58 171,86 184,112 168,112 178,84 164,58 182,34 176,10" fill="var(--bg)"/>
+    <polygon points="175,44 195,58 174,73" fill="#eb4a3f"/>
+    <g transform="translate(0, 6)">
+      <rect x="44" y="122" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="94" y="122" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="144" y="122" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <g class="logo-pop-brick">
+        <rect x="196" y="108" width="44" height="16" rx="3.5" transform="rotate(-17 218 116)"/>
+      </g>
+      <rect x="246" y="122" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="296" y="122" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="68" y="143" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="118" y="143" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="168" y="143" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="218" y="143" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+      <rect x="268" y="143" width="44" height="16" rx="3.5" fill="#eb4a3f"/>
+    </g>
+    <text x="182" y="198" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800" letter-spacing="7.5" fill="var(--text)">BEAT THE WALL</text>
+  </svg>`;
 }

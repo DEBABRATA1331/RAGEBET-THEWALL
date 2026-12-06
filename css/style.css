@@ -1,11 +1,11 @@
 :root {
-  --bg: #0b0c14;
+  --bg: #0d0e17;
   --bg2: #141625;
   --card: #1a1c2e;
   --line: #2a2d45;
   --text: #f3f4ff;
   --muted: #9a9cb8;
-  --red: #ff3b3b;
+  --red: #eb4a3f;
   --blue: #2f8bff;
   --green: #2fd67a;
   --yellow: #ffc21a;
@@ -15,7 +15,7 @@
   --sq-bg: #1d2036;
   --sq-stroke: #ffffff0a;
   --dot: #ffffffcc;
-  --btn-shadow: #9e1d1d;
+  --btn-shadow: #9b261e;
   --ghost-shadow: #07080e;
   --radius: 16px;
   --font: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -29,7 +29,7 @@
   --line: #dfd2be;
   --text: #2c241b;
   --muted: #7c6e5d;
-  --red: #e53935;
+  --red: #e04136;
   --blue: #2f8bff;
   --green: #2fb364;
   --yellow: #f2b01e;
@@ -129,10 +129,34 @@ code { background: #8883; padding: 1px 6px; border-radius: 6px; }
 
 /* ---------- logo ---------- */
 .logo { display: flex; flex-direction: column; line-height: .85; flex: none; }
-.logo .rage { font-family: var(--display); font-size: 30px; color: var(--red); letter-spacing: 2px; text-shadow: 0 0 18px #ff3b3b55; }
-.logo .btw { font-size: 9px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--text); }
-.logo.big .rage { font-size: clamp(72px, 22vw, 120px); letter-spacing: clamp(3px, 1.5vw, 6px); animation: shake 4s infinite; }
-.logo.big .btw { font-size: clamp(12px, 3.6vw, 18px); letter-spacing: clamp(4px, 2vw, 8px); }
+.logo.compact { flex-direction: row; align-items: center; gap: 8px; }
+.logo-txt { display: flex; flex-direction: column; line-height: .84; }
+.brand-mark-svg { display: block; flex: none; border-radius: 9px; box-shadow: 0 3px 12px color-mix(in srgb, var(--red) 35%, transparent); }
+.logo .rage { font-family: var(--display); font-size: 28px; color: var(--red); letter-spacing: 2px; text-shadow: 0 0 18px color-mix(in srgb, var(--red) 35%, transparent); }
+.logo .btw { font-size: 8.5px; font-weight: 800; letter-spacing: 2.8px; text-transform: uppercase; color: var(--text); }
+.logo.big { align-items: center; width: 100%; }
+.brand-hero-svg { width: clamp(230px, 68vw, 330px); height: auto; display: block; filter: drop-shadow(0 12px 26px color-mix(in srgb, var(--red) 20%, transparent)); }
+.logo-pop-brick { fill: #f4f3ef; animation: brickPop 4.5s ease-in-out infinite; transform-origin: 218px 116px; }
+:root[data-theme="light"] .logo-pop-brick { fill: #ffffff; stroke: #2c241b26; stroke-width: 1.5; }
+@keyframes brickPop { 0%, 84%, 100% { transform: translate(0, 0); } 90% { transform: translate(2px, -4px); } 95% { transform: translate(-1px, 1px); } }
+
+/* ---------- brand links footer (website & instagram) ---------- */
+.brand-links {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 14px;
+}
+.brand-links.compact { margin-top: 4px; gap: 6px; }
+.brand-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line);
+  color: var(--text); text-decoration: none; font-size: 12px; font-weight: 700;
+  transition: transform .12s, border-color .15s, color .15s;
+}
+.brand-link:hover { border-color: var(--red); transform: translateY(-1px); }
+.brand-link:active { transform: scale(.96); }
+.brand-link.ig { color: var(--red); border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+.brand-link.ig:hover { background: color-mix(in srgb, var(--red) 12%, var(--card)); }
 
 /* ---------- buttons ---------- */
 .btn {
