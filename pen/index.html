@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0c14">
+<title>RAGE Pen – Beat the Pen</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Patrick+Hand&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, last-bench nostalgia with RAGE bite
+   IDEA: a scratched wooden school desk you flick pens across
+   PICTURE: the desk itself, full screen, pens with coloured caps
+   COLOUR and TYPE: desk brown, notebook cream, RAGE red #e8322f; Anton + Patrick Hand
+   LAYOUT: game fills the screen; menus are notebook pages on top */
+:root{color-scheme:light dark;--red:#e8322f;--ink:#1d2433;--paper:#fbf7ea;--line:#c9d8ef;--margin:#e9908a;--floor:#1a1512}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--floor);font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);touch-action:none}
+button{font:inherit;cursor:pointer;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;z-index:2}
+.hud>*{pointer-events:auto}
+#top{top:0;padding-top:max(10px,env(safe-area-inset-top))}
+#bottom{bottom:0;justify-content:center;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;font-size:20px;flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.home-logo-btn{padding:6px;background:#0d0e17b8;border:1px solid #ffffff2b}
+.home-logo-btn svg{width:28px;height:28px;display:block}
+.rb-home-pill{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:#0d0e17;color:#fbf7ea;text-decoration:none;font:700 12px Inter,sans-serif;padding:5px 10px;border-radius:999px;border:1.5px solid #1d2433}
+.rb-home-pill svg{width:18px;height:18px;display:block}
+.rb-streak-note{margin:8px 0 12px;padding:9px 12px;border-radius:10px;border:2px dashed #1d243344;background:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rb-streak-note.saved{border-color:#16a34a;background:#e8f8ee;color:#0c5c2a}
+.rb-signin-btn{background:#e8322f;color:#fff;border:0;border-radius:8px;padding:6px 11px;font:800 12px Inter,sans-serif;text-decoration:none;cursor:pointer}
+#chips{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;background:#00000066;color:#fff;border-radius:999px;padding:5px 10px 5px 6px;font-weight:700;font-size:13px;border:2px solid transparent;transition:transform .2s}
+.chip i{width:14px;height:14px;border-radius:50%;flex:none}
+.chip.turn{border-color:#fff;transform:scale(1.06)}
+.chip.out{opacity:.35;text-decoration:line-through}
+.chip b{font-family:Anton,sans-serif;font-weight:400;letter-spacing:1px;opacity:.9}
+#msg{font-family:'Patrick Hand',cursive;font-size:22px;color:#fff;text-shadow:0 2px 6px #000a;text-align:center;min-height:28px}
+#power{width:min(320px,70vw);height:10px;border-radius:6px;background:#ffffff26;overflow:hidden;visibility:hidden}
+#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd17a,#ffd23f,#ff3b2f)}
+</style>
+<canvas id="cv" aria-label="Pen fight desk"></canvas>
+<div class="hud" id="top" hidden>
+  <a class="iconbtn home-logo-btn" href="/" aria-label="Back to RageBeat Home" title="Back to RageBeat Home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eb4a3f"/><path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/><path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/></svg>
+  </a>
+  <button class="iconbtn" id="quit" aria-label="Back to menu">&#x2715;</button>
+  <div id="chips"></div>
+  <button class="iconbtn" id="mute" aria-label="Sound on or off">&#x266A;</button>
+</div>
+<div class="hud" id="bottom" hidden><div id="msg"></div><div id="power"><i></i></div></div>
+
+<style>
+#screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:#120d0bcc;overflow:auto}
+#screen[hidden]{display:none}
+.page{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:6px 14px 14px 6px;box-shadow:0 18px 50px #000b,inset 6px 0 0 #00000010;padding:26px 22px 24px 54px;position:relative;
+  background-image:linear-gradient(90deg,transparent 40px,var(--margin) 40px,var(--margin) 42px,transparent 42px),repeating-linear-gradient(var(--paper) 0 31px,var(--line) 31px 32px)}
+.page::before{content:'';position:absolute;left:14px;top:20px;bottom:20px;width:12px;background:radial-gradient(circle,#120d0b 5px,transparent 6px) 0 0/12px 46px repeat-y;opacity:.85}
+.logo{font-family:Anton,Impact,sans-serif;line-height:.9;margin:0 0 4px}
+.logo .r{color:var(--red);font-size:64px;letter-spacing:3px}
+.logo .p{color:var(--ink);font-size:64px;letter-spacing:3px;margin-left:8px}
+.tag{font-family:'Patrick Hand',cursive;font-size:24px;color:#2a4cc0;margin:0 0 18px;transform:rotate(-2deg);display:inline-block}
+h2{font-family:Anton,sans-serif;font-weight:400;font-size:34px;letter-spacing:1px;margin:0 0 10px;line-height:1.1}
+.hand{font-family:'Patrick Hand',cursive;font-size:20px;line-height:32px;margin:0 0 8px}
+.btn{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border:2.5px solid var(--ink);background:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:800;font-size:17px;text-align:left;box-shadow:3px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn small{display:block;font-weight:500;font-size:13px;color:#5b6274}
+.btn.primary{background:var(--red);color:#fff;border-color:#7a1210;box-shadow:3px 4px 0 #7a1210;justify-content:center;font-size:19px}
+.btn.ghost{background:transparent;box-shadow:none;border-style:dashed;justify-content:center}
+.btn svg{flex:none}
+.seg{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border:2px solid var(--ink);background:#fff;border-radius:10px;font-weight:700;font-size:14px;padding:6px 8px}
+.seg button.on{background:var(--ink);color:#fff}
+.lbl{font-weight:800;font-size:13px;margin:4px 0 6px;color:#5b6274}
+.seat{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.seat i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+.seat input{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:600 16px Inter,sans-serif;background:#fff}
+.seat button{min-height:44px;min-width:74px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-weight:800;font-size:13px}
+.seat button.bot{background:#ffe9a8}
+.foot{font-family:'Patrick Hand',cursive;font-size:17px;color:#7a6f5c;text-align:center;margin-top:6px}
+.big{font-family:Anton,sans-serif;font-size:60px;line-height:1;margin:6px 0;letter-spacing:2px}
+.score{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.score span{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
+.score i{width:12px;height:12px;border-radius:50%}
+.bracket{display:flex;gap:10px;overflow-x:auto;padding:4px 0 12px;margin:0 0 8px}
+.round{display:flex;flex-direction:column;justify-content:space-around;gap:8px;min-width:130px}
+.round h4{margin:0;font:800 12px Inter,sans-serif;color:#5b6274}
+.match{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 8px;font-weight:700;font-size:14px}
+.match div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.match .w{color:#c0251f}.match .l{opacity:.4;text-decoration:line-through}
+.match.next{box-shadow:0 0 0 3px #ffd23f}
+ol.rules{padding-left:20px;margin:0 0 12px;font-family:'Patrick Hand',cursive;font-size:20px;line-height:32px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 24px #0008;transition:opacity .4s}
+</style>
+<style>
+#banner{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;pointer-events:none;color:#fff;text-shadow:0 4px 18px #000c}
+#banner small{display:block;font:800 16px Inter,sans-serif;letter-spacing:4px;text-transform:uppercase;opacity:.85}
+#banner b{display:block;font:400 76px/1 Anton,Impact,sans-serif;letter-spacing:3px;color:var(--red)}
+#banner.go{animation:bn 1.4s ease-out both}
+@keyframes bn{0%{opacity:0;transform:scale(2.2)}18%{opacity:1;transform:scale(.95)}26%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+#intro{position:fixed;inset:0;z-index:20;background:#120d0b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+#intro svg{width:min(70vw,300px);height:auto;animation:fly 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fly{0%{transform:translate(-120vw,-20vh) rotate(-900deg)}70%{transform:translate(0,0) rotate(18deg)}85%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+#intro .w{font:400 clamp(64px,22vw,120px)/.9 Anton,Impact,sans-serif;letter-spacing:4px;display:flex;gap:14px}
+#intro .w span:first-child{color:var(--red);animation:stamp .5s .9s cubic-bezier(.3,1.6,.5,1) both}
+#intro .w span:last-child{color:#fbf7ea;animation:stamp .5s 1.15s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{0%{opacity:0;transform:scale(3) rotate(-8deg)}100%{opacity:1;transform:none}}
+#intro .t{font:400 30px 'Patrick Hand',cursive;color:#7fb0ff;clip-path:inset(0 100% 0 0);animation:write .8s 1.5s steps(14) both}
+@keyframes write{to{clip-path:inset(0 0 0 0)}}
+#intro .s{font:600 13px Inter,sans-serif;color:#ffffff66;margin-top:18px;animation:stamp .4s 2s both}
+.card-img{width:100%;border-radius:10px;border:2.5px solid var(--ink);display:block;margin:4px 0 6px;box-shadow:3px 4px 0 var(--ink)}
+.tip{font-size:12px;color:#6b6f7c;margin:0 0 12px}
+</style>
+<div id="banner"></div>
+<div id="intro" role="button" aria-label="Skip intro">
+  <svg viewBox="0 0 300 40" aria-hidden="true"><rect x="0" y="12" width="260" height="16" rx="8" fill="#f3f5f8"/><rect x="60" y="18.5" width="150" height="3" fill="#e8322f88"/><path d="M256 13 L298 19 L298 21 L256 27 Z" fill="#b4bcc8"/><rect x="-2" y="10" width="72" height="20" rx="10" fill="#e8322f"/><rect x="10" y="5" width="54" height="5" fill="#8f1512"/></svg>
+  <div class="w"><span>RAGE</span><span>PEN</span></div>
+  <div class="t">Beat the Pen &#x270E;</div>
+  <div class="s">Tap to start</div>
+</div>
+<div id="screen"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+{
+const { Engine, Bodies, Body, Composite, Events } = Matter;
+const COLORS = [
+  { name: 'Red', cap: '#e8322f', dark: '#8f1512' },
+  { name: 'Blue', cap: '#2563eb', dark: '#163a8f' },
+  { name: 'Green', cap: '#16a34a', dark: '#0c5c2a' },
+  { name: 'Yellow', cap: '#f2b705', dark: '#8a6800' },
+];
+const PEN_L = 120, PEN_W = 10, MAXDRAG = 150, MAXV = 21, AIR = 0.022;
+const DIFF = { easy: { err: 0.28, pow: 0.62 }, normal: { err: 0.13, pow: 0.78 }, hard: { err: 0.05, pow: 0.95 } };
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+window.__ctx = ctx;
+const $ = (s) => document.querySelector(s);
+const screenEl = $('#screen');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let muted = false;
+try { muted = localStorage.getItem('ragepen.mute') === '1'; } catch (e) {}
+
+// ---------- sound ----------
+let ac = null;
+function tone(freq, dur, vol, type = 'square', slide = 0) {
+  if (muted) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), ac.currentTime + dur);
+    g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
+}
+const sfx = {
+  hit: (v) => tone(380 + Math.random() * 120, 0.06, Math.min(0.25, v * 0.03), 'square'),
+  flick: () => tone(200, 0.08, 0.15, 'triangle', 300),
+  fall: () => tone(420, 0.45, 0.2, 'sawtooth', -360),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 0.18, 'square'), i * 110)),
+  bell: () => [880, 880].forEach((f, i) => setTimeout(() => tone(f, 0.12, 0.12, 'square'), i * 160)),
+};
+
+// ---------- desk shapes ----------
+function layout(n) {
+  let poly, seatEdges;
+  if (n === 2) { poly = [[0, 0], [430, 0], [430, 660], [0, 660]]; seatEdges = [2, 0]; }
+  else if (n === 3) { poly = [[310, 0], [620, 537], [0, 537]]; seatEdges = [1, 2, 0]; }
+  else { poly = [[0, 0], [580, 0], [580, 580], [0, 580]]; seatEdges = [2, 3, 0, 1]; }
+  const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
+  const seats = seatEdges.map((e) => {
+    const a = poly[e], b = poly[(e + 1) % poly.length];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const k = n === 3 ? 0.36 : 0.3;
+    return { x: mx + (cx - mx) * k, y: my + (cy - my) * k, angle: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  });
+  return { poly, seats, cx, cy };
+}
+function inPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function edgeInfo(x, y, poly) { // distance to nearest edge + outward normal
+  let best = { d: Infinity, nx: 0, ny: 0 };
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ex = b[0] - a[0], ey = b[1] - a[1], len = Math.hypot(ex, ey);
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (len * len)));
+    const px = a[0] + ex * t, py = a[1] + ey * t, d = Math.hypot(x - px, y - py);
+    if (d < best.d) best = { d, nx: (px - x) / (d || 1), ny: (py - y) / (d || 1) };
+  }
+  return best;
+}
+
+// ---------- desk texture (cached per shape) ----------
+let deskCache = null;
+function buildDesk(poly) {
+  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const w = Math.max(...xs) + 40, h = Math.max(...ys) + 40, c = document.createElement('canvas');
+  c.width = w * 2; c.height = h * 2;
+  const g = c.getContext('2d'); g.scale(2, 2); g.translate(20, 20);
+  g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+  g.save(); g.shadowColor = '#000c'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = '#9b6a3c'; g.fill(); g.restore();
+  g.save(); g.clip();
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c08a55'); gr.addColorStop(1, '#94612f'); g.fillStyle = gr; g.fillRect(-20, -20, w, h);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 70; i++) { // grain
+    const y0 = rnd() * h, amp = 2 + rnd() * 6, f = 0.004 + rnd() * 0.01;
+    g.strokeStyle = `rgba(${rnd() < 0.5 ? '70,40,15' : '230,190,140'},${0.08 + rnd() * 0.12})`; g.lineWidth = 0.6 + rnd() * 1.6;
+    g.beginPath(); for (let x = -20; x < w; x += 8) g.lineTo(x, y0 + Math.sin(x * f + i) * amp); g.stroke();
+  }
+  g.globalAlpha = 0.16; g.fillStyle = '#2a1608'; g.textAlign = 'center';
+  const cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length;
+  g.save(); g.translate(cx, cy); g.rotate(-0.12); g.font = '64px Anton, Impact, sans-serif'; g.fillText('RAGE PEN', 0, 20);
+  g.font = '22px "Patrick Hand", cursive'; g.fillText('last bench forever', 0, 52); g.restore();
+  g.font = '20px "Patrick Hand", cursive'; g.fillText('R + P', cx - 120, cy - 110); g.fillText('9th B ✗', cx + 110, cy + 120);
+  g.restore();
+  g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+  g.lineWidth = 7; g.strokeStyle = '#5c3a1c'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#e2b585aa'; g.stroke();
+  return { canvas: c, w, h };
+}
+
+// ---------- game ----------
+let game = null;
+class Game {
+  constructor(players, opts) {
+    this.players = players.map((p, i) => ({ ...p, color: p.color ?? i, wins: 0 }));
+    this.opts = opts; // {winsNeeded, diff, onEnd, title}
+    this.n = this.players.length;
+    this.L = layout(this.n);
+    deskCache = buildDesk(this.L.poly);
+    this.round = 0; this.starter = 0;
+    this.reportedEnd = false;
+    this.newRound();
+  }
+  newRound() {
+    this.round++;
+    this.engine = Engine.create({ gravity: { x: 0, y: 0, scale: 0 } });
+    this.engine.positionIterations = 8; this.engine.velocityIterations = 6;
+    this.pens = this.L.seats.map((s, i) => {
+      const b = Bodies.rectangle(s.x, s.y, PEN_L, PEN_W, { chamfer: { radius: 4.5 }, frictionAir: AIR, friction: 0.03, restitution: 0.6, density: 0.0026, label: 'pen' + i });
+      Body.setInertia(b, b.inertia * 0.45); // lighter to rotate: pens twirl on hits
+      Body.setAngle(b, s.angle + (Math.random() - 0.5) * 0.3);
+      b.owner = i; b.alive = true;
+      return b;
+    });
+    Composite.add(this.engine.world, this.pens);
+    Events.on(this.engine, 'collisionStart', (e) => {
+      for (const p of e.pairs) {
+        const a = p.bodyA, b = p.bodyB;
+        const v = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+        if (v > 1.2) { sfx.hit(v); if (v > 6 && navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} }
+      }
+    });
+    this.falling = [];
+    this.turn = this.starter % this.n;
+    this.starter++;
+    this.state = 'idle';
+    this.roundWinner = -1;
+    this.state = 'intro'; this.introT = performance.now();
+    renderChips(); setMsg('');
+    banner(`Round ${this.round}`, 'FLICK!');
+    sfx.bell();
+    setTimeout(() => { if (game === this && this.state === 'intro') this.beginTurn(); }, 1500);
+  }
+  alivePlayers() { return this.pens.filter((p) => p.alive).map((p) => p.owner); }
+  beginTurn() {
+    const p = this.players[this.turn];
+    if (p.bot) { this.state = 'bot'; setMsg(`${p.name} is aiming…`); setTimeout(() => this.botShot(), 650); }
+    else { this.state = 'aim'; setMsg(`${p.name === 'You' ? 'Your' : p.name + "'s"} turn: pull back from your pen and let go`); }
+    renderChips();
+  }
+  flick(pen, gx, gy, dx, dy, power) {
+    Body.setVelocity(pen, { x: dx * power * MAXV, y: dy * power * MAXV });
+    const rx = gx - pen.position.x, ry = gy - pen.position.y;
+    const lever = (rx * dy - ry * dx) / (PEN_L / 2); // -1..1: where along the pen you hit
+    Body.setAngularVelocity(pen, (lever * 0.42 + (Math.random() - 0.5) * 0.06) * power);
+    sfx.flick();
+    this.state = 'moving'; this.moveStart = performance.now(); this.calmFrames = 0;
+    setMsg('');
+  }
+  botShot() {
+    if (game !== this || this.state !== 'bot') return;
+    const me = this.pens[this.turn], D = DIFF[this.opts.diff] || DIFF.normal;
+    const poly = this.L.poly;
+    let best = null;
+    for (const t of this.pens) {
+      if (!t.alive || t === me) continue;
+      const dx = t.position.x - me.position.x, dy = t.position.y - me.position.y, dist = Math.hypot(dx, dy);
+      const ux = dx / dist, uy = dy / dist, edge = edgeInfo(t.position.x, t.position.y, poly);
+      const push = ux * edge.nx + uy * edge.ny; // 1 = shoving it straight off
+      // own safety: how close am I to an edge along the shot line after the hit
+      const after = edgeInfo(t.position.x + ux * 40, t.position.y + uy * 40, poly);
+      const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < 60 ? 0.6 : 0) + Math.random() * 0.3;
+      if (!best || score > best.score) best = { t, ux, uy, dist, score, edgeD: edge.d };
+    }
+    if (!best) return;
+    const err = (Math.random() - 0.5) * 2 * D.err;
+    const ang = Math.atan2(best.uy, best.ux) + err;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const travel = best.dist + 120 + Math.min(220, best.edgeD);
+    const power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
+    const off = (Math.random() - 0.5) * PEN_L * 0.7;
+    const gx = me.position.x + Math.cos(me.angle) * off, gy = me.position.y + Math.sin(me.angle) * off;
+    this.botAim = { gx, gy, dx, dy, power, t: performance.now() };
+    setTimeout(() => { if (game === this && this.state === 'bot') { this.botAim = null; this.flick(me, gx, gy, dx, dy, power); } }, 520);
+  }
+  step(dt) {
+    this.acc = (this.acc || 0) + Math.min(dt, 100);
+    let n = 0;
+    while (this.acc >= 1000 / 60 && n < 6) { Engine.update(this.engine, 1000 / 60); this.acc -= 1000 / 60; n++; this.checkFalls(); }
+    const now = performance.now();
+    this.falling = this.falling.filter((f) => now - f.t0 < 650);
+    if (this.state === 'moving') {
+      const calm = this.pens.every((p) => !p.alive || (p.speed < 0.08 && Math.abs(p.angularVelocity) < 0.003));
+      this.calmFrames = calm ? this.calmFrames + 1 : 0;
+      if ((this.calmFrames > 8 && now - this.moveStart > 300 && !this.falling.length) || now - this.moveStart > 9000) this.settle();
+    }
+  }
+  checkFalls() {
+    for (const p of this.pens) {
+      if (!p.alive) continue;
+      if (!inPoly(p.position.x, p.position.y, this.L.poly)) {
+        p.alive = false;
+        Composite.remove(this.engine.world, p);
+        this.falling.push({ pen: p, t0: performance.now(), x: p.position.x, y: p.position.y, a: p.angle, vx: p.velocity.x, vy: p.velocity.y, va: p.angularVelocity });
+        sfx.fall();
+        renderChips();
+      }
+    }
+  }
+  settle() {
+    this.state = 'idle';
+    const alive = this.alivePlayers();
+    if (alive.length === 1) return this.endRound(alive[0]);
+    if (alive.length === 0) { toast('Everyone fell off. Replay!'); this.round--; this.starter--; return setTimeout(() => this.newRound(), 900); }
+    let t = this.turn;
+    do { t = (t + 1) % this.n; } while (!this.pens[t].alive);
+    this.turn = t;
+    this.beginTurn();
+  }
+  endRound(w) {
+    this.state = 'over';
+    const P = this.players[w];
+    P.wins++;
+    sfx.win();
+    renderChips();
+    const done = P.wins >= this.opts.winsNeeded;
+    setTimeout(() => {
+      if (game !== this) return;
+      if (done) return this.opts.onEnd(w, this);
+      showPage(`<h2 style="color:${COLORS[P.color].cap}">${esc(P.name)} beat the pen!</h2>
+        <p class="hand">Round ${this.round} goes to ${esc(P.name)}. First to ${this.opts.winsNeeded} wins the match.</p>
+        ${scoreHTML(this.players)}
+        <button class="btn primary" id="nextRound">Next round</button>`);
+      $('#nextRound').onclick = () => { hideScreen(); this.newRound(); };
+    }, 900);
+  }
+}
+
+// ---------- rendering ----------
+let cam = { s: 1, ox: 0, oy: 0 }, W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+}
+addEventListener('resize', resize); resize();
+function updateCam() {
+  const poly = game.L.poly, xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const bw = Math.max(...xs), bh = Math.max(...ys);
+  const top = 70, bottom = 86, availH = H - top - bottom;
+  const s = Math.min((W - 24) / (bw + 70), availH / (bh + 70));
+  cam = { s, ox: (W - bw * s) / 2, oy: top + (availH - bh * s) / 2 };
+}
+const toWorld = (px, py) => ({ x: (px - cam.ox) / cam.s, y: (py - cam.oy) / cam.s });
+
+function drawPen(x, y, a, color, scale = 1, alpha = 1, glow = false, c2 = ctx) {
+  const ctx = c2;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
+  const L = PEN_L, w = PEN_W, c = COLORS[color], r = (x, y, ww, hh, rad) => rr(x, y, ww, hh, rad, ctx);
+  ctx.fillStyle = '#0000004d'; r(-L / 2 + 3, -w / 2 + 5, L, w, w / 2); ctx.fill(); // shadow
+  if (glow) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 14 + Math.sin(performance.now() / 180) * 6; }
+  ctx.fillStyle = '#f3f5f8'; r(-L / 2, -w / 2, L - 14, w, w / 2); ctx.fill(); ctx.shadowBlur = 0; // barrel
+  ctx.fillStyle = c.cap + '66'; ctx.fillRect(-L / 2 + 30, -1.3, L - 60, 2.6); // ink refill
+  ctx.fillStyle = '#b4bcc8'; ctx.beginPath(); ctx.moveTo(L / 2 - 16, -w / 2 + 0.5); ctx.lineTo(L / 2, -1); ctx.lineTo(L / 2, 1); ctx.lineTo(L / 2 - 16, w / 2 - 0.5); ctx.fill(); // tip cone
+  ctx.fillStyle = '#222'; ctx.fillRect(L / 2 - 1, -0.9, 3, 1.8);
+  ctx.fillStyle = c.cap; r(-L / 2 - 2, -w / 2 - 1, 34, w + 2, (w + 2) / 2); ctx.fill(); // cap
+  ctx.fillStyle = c.dark; ctx.fillRect(-L / 2 + 5, -w / 2 - 3, 24, 2.6); // clip
+  ctx.fillStyle = '#ffffff66'; ctx.fillRect(-L / 2 + 34, -w / 2 + 1.5, L - 56, 1.6); // shine
+  ctx.restore();
+}
+function rr(x, y, w, h, r, ctx = window.__ctx) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+let drag = null;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = t - (frame.last || t); frame.last = t;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#1a1512'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff07';
+  for (let i = -H; i < W; i += 46) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 18, 0); ctx.lineTo(i + 18 + H, H); ctx.lineTo(i + H, H); ctx.fill(); }
+  if (!game) return;
+  game.step(dt);
+  updateCam();
+  ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy);
+  ctx.drawImage(deskCache.canvas, -20, -20, deskCache.w, deskCache.h);
+  const now = performance.now();
+  for (const f of game.falling) { // falling pens drift and shrink
+    const k = (now - f.t0) / 650;
+    drawPen(f.x + f.vx * k * 18, f.y + f.vy * k * 18, f.a + f.va * k * 20, game.players[f.pen.owner].color, 1 - k * 0.65, 1 - k);
+  }
+  const introK = game.state === 'intro' ? Math.min(1, (now - game.introT) / 700) : 1;
+  game.pens.forEach((p) => {
+    if (!p.alive) return;
+    const col = game.players[p.owner].color;
+    if (introK < 1) { // pens slide in from their own edge, spinning
+      const e = 1 - Math.pow(1 - introK, 3), dx = p.position.x - game.L.cx, dy = p.position.y - game.L.cy, d = Math.hypot(dx, dy) || 1;
+      drawPen(p.position.x + (dx / d) * 260 * (1 - e), p.position.y + (dy / d) * 260 * (1 - e), p.angle + (1 - e) * 9, col, 1, e);
+      return;
+    }
+    const av = p.angularVelocity;
+    if (Math.abs(av) > 0.04) for (let k = 3; k >= 1; k--) drawPen(p.position.x - p.velocity.x * k * 0.8, p.position.y - p.velocity.y * k * 0.8, p.angle - av * k * 1.6, col, 1, 0.12 + 0.05 * (3 - k)); // twirl blur
+    const active = game.state === 'aim' && p.owner === game.turn;
+    drawPen(p.position.x, p.position.y, p.angle, col, 1, 1, active);
+  });
+  const aim = drag || (game.botAim && { gx: game.botAim.gx, gy: game.botAim.gy, dx: game.botAim.dx, dy: game.botAim.dy, power: game.botAim.power });
+  if (aim && aim.power > 0.02) {
+    const len = 40 + aim.power * 190;
+    ctx.save(); ctx.lineCap = 'round';
+    if (drag) { ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 3 / cam.s; ctx.setLineDash([6 / cam.s, 6 / cam.s]); ctx.beginPath(); ctx.moveTo(drag.gx, drag.gy); ctx.lineTo(drag.wx, drag.wy); ctx.stroke(); }
+    const col = aim.power < 0.45 ? '#3fd17a' : aim.power < 0.8 ? '#ffd23f' : '#ff3b2f';
+    ctx.setLineDash([]); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 6;
+    const ex = aim.gx + aim.dx * len, ey = aim.gy + aim.dy * len;
+    ctx.beginPath(); ctx.moveTo(aim.gx, aim.gy); ctx.lineTo(ex, ey); ctx.stroke();
+    const an = Math.atan2(aim.dy, aim.dx);
+    ctx.beginPath(); ctx.moveTo(ex + Math.cos(an) * 14, ey + Math.sin(an) * 14); ctx.lineTo(ex + Math.cos(an + 2.5) * 14, ey + Math.sin(an + 2.5) * 14); ctx.lineTo(ex + Math.cos(an - 2.5) * 14, ey + Math.sin(an - 2.5) * 14); ctx.fill();
+    ctx.beginPath(); ctx.arc(aim.gx, aim.gy, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.restore();
+  }
+}
+requestAnimationFrame(frame);
+
+// ---------- input ----------
+function penHit(pen, wx, wy) {
+  const c = Math.cos(pen.angle), s = Math.sin(pen.angle);
+  const rx = wx - pen.position.x, ry = wy - pen.position.y;
+  const along = rx * c + ry * s, across = -rx * s + ry * c;
+  const t = Math.max(-PEN_L / 2, Math.min(PEN_L / 2, along));
+  return { ok: Math.abs(along) < PEN_L / 2 + 26 && Math.abs(across) < PEN_W / 2 + 30, gx: pen.position.x + c * t, gy: pen.position.y + s * t };
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (!game || game.state !== 'aim') return;
+  const w = toWorld(e.clientX, e.clientY), pen = game.pens[game.turn];
+  const h = penHit(pen, w.x, w.y);
+  if (!h.ok) { setMsg(`Grab your ${COLORS[game.players[game.turn].color].name.toLowerCase()} pen first`); return; }
+  cv.setPointerCapture(e.pointerId);
+  drag = { gx: h.gx, gy: h.gy, wx: w.x, wy: w.y, dx: 0, dy: 0, power: 0 };
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const w = toWorld(e.clientX, e.clientY);
+  const px = drag.gx - w.x, py = drag.gy - w.y, d = Math.hypot(px, py);
+  drag.wx = w.x; drag.wy = w.y;
+  drag.power = Math.min(1, (d * cam.s) / MAXDRAG);
+  if (d > 0) { drag.dx = px / d; drag.dy = py / d; }
+  $('#power').style.visibility = 'visible'; $('#power i').style.width = drag.power * 100 + '%';
+});
+const endDrag = () => {
+  if (!drag) return;
+  const d = drag; drag = null; $('#power').style.visibility = 'hidden';
+  if (d.power < 0.06) { setMsg('Pull back further for more power'); return; }
+  game.flick(game.pens[game.turn], d.gx, d.gy, d.dx, d.dy, d.power);
+};
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', () => { drag = null; $('#power').style.visibility = 'hidden'; });
+
+// ---------- HUD ----------
+function setMsg(t) { $('#msg').textContent = t; }
+function banner(small, big) {
+  const b = $('#banner'); b.className = ''; b.innerHTML = `<small>${esc(small)}</small><b>${esc(big)}</b>`;
+  void b.offsetWidth; b.className = 'go';
+}
+// ---------- share card (1080x1350) ----------
+function makeCard(g, w, title, sub) {
+  const C = document.createElement('canvas'); C.width = 1080; C.height = 1350;
+  const x = C.getContext('2d'), P = g.players[w], col = COLORS[P.color];
+  x.fillStyle = '#16110e'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#ffffff08'; for (let i = -1350; i < 1080; i += 70) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 26, 0); x.lineTo(i + 26 + 1350, 1350); x.lineTo(i + 1350, 1350); x.fill(); }
+  const glow = x.createRadialGradient(540, 300, 20, 540, 300, 520); glow.addColorStop(0, col.cap + '55'); glow.addColorStop(1, 'transparent'); x.fillStyle = glow; x.fillRect(0, 0, 1080, 1350);
+  x.textAlign = 'center';
+  x.font = '400 92px Anton, Impact, sans-serif'; { const w1 = x.measureText('RAGE').width, w2 = x.measureText('PEN').width, gap = 22, sx = 540 - (w1 + gap + w2) / 2; x.textAlign = 'left'; x.fillStyle = '#e8322f'; x.fillText('RAGE', sx, 120); x.fillStyle = '#fbf7ea'; x.fillText('PEN', sx + w1 + gap, 120); x.textAlign = 'center'; }
+  x.font = '30px "Patrick Hand", cursive'; x.fillStyle = '#7fb0ff'; x.fillText('Beat the Pen', 540, 168);
+  x.font = '800 30px Inter, sans-serif'; x.fillStyle = '#ffffffaa'; x.fillText(title.toUpperCase(), 540, 262);
+  x.font = '400 150px Anton, Impact, sans-serif'; x.fillStyle = col.cap;
+  let fs = 150; while (x.measureText(P.name.toUpperCase()).width > 960 && fs > 60) { fs -= 8; x.font = `400 ${fs}px Anton, Impact, sans-serif`; }
+  x.fillText(P.name.toUpperCase(), 540, 410);
+  x.font = '600 32px Inter, sans-serif'; x.fillStyle = '#ffffffcc'; x.fillText(sub, 540, 470);
+  // mini desk with the final position
+  const poly = g.L.poly, xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), bw = Math.max(...xs), bh = Math.max(...ys);
+  const sc = Math.min(760 / bw, 560 / bh), ox = 540 - (bw * sc) / 2, oy = 520 + (580 - bh * sc) / 2;
+  x.save(); x.translate(ox, oy); x.scale(sc, sc);
+  x.drawImage(deskCache.canvas, -20, -20, deskCache.w, deskCache.h);
+  g.pens.forEach((p) => { if (p.alive) drawPen(p.position.x, p.position.y, p.angle, g.players[p.owner].color, 1, 1, false, x); });
+  x.restore();
+  // score chips
+  const items = g.players.map((p) => [p.name, p.wins, COLORS[p.color].cap]);
+  x.font = '800 30px Inter, sans-serif';
+  const widths = items.map(([n, v]) => x.measureText(`${n}  ${v}`).width + 70);
+  let cx = 540 - (widths.reduce((a, b) => a + b, 0) + (items.length - 1) * 16) / 2;
+  items.forEach(([n, v, c], i) => {
+    const wd = widths[i]; x.fillStyle = '#ffffff14'; rr(cx, 1150, wd, 64, 32, x); x.fill();
+    x.fillStyle = c; x.beginPath(); x.arc(cx + 34, 1182, 11, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(`${n}  ${v}`, cx + 54, 1193); cx += wd + 16;
+  });
+  x.textAlign = 'center'; x.font = '600 26px Inter, sans-serif'; x.fillStyle = '#ffffff66';
+  x.fillText('Last Bench  ·  www.ragebeat.space', 540, 1300);
+  return C;
+}
+async function shareCard(C, text) {
+  try {
+    const blob = await new Promise((r) => C.toBlob(r, 'image/png'));
+    const file = new File([blob], 'rage-pen-winner.png', { type: 'image/png' });
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+    if (dl) { // inside Claude's artifact viewer
+      try { await dl.save({ filename: file.name, data: blob }); toast('Card saved'); }
+      catch (er) { toast(er && er.code === 'declined' ? 'Save cancelled' : 'Long-press the card to save it'); }
+      return;
+    }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    toast('Saving the card… if nothing happens, long-press it');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Long-press the card to save it'); }
+}
+function recordPenMatchOnce(g, w) {
+  if (!g || g.reportedEnd) return;
+  const hasHuman = g.players.some((p) => !p.bot);
+  if (!hasHuman) return;
+  g.reportedEnd = true;
+  const humanWon = !g.players[w].bot;
+  if (window.__ragebeatPen && typeof window.__ragebeatPen.onMatchEnd === 'function') {
+    window.__ragebeatPen.onMatchEnd(humanWon);
+  }
+}
+function resultPage(g, w, title, sub, buttons, onBind) {
+  recordPenMatchOnce(g, w);
+  const C = makeCard(g, w, title, sub), P = g.players[w];
+  showPage(`<div class="lbl">${esc(title)}</div>
+    <img class="card-img" alt="Result card: ${esc(P.name)} wins" src="${C.toDataURL('image/png')}">
+    <div id="rbStreakNote" class="rb-streak-note">Checking streak status…</div>
+    <p class="tip">Tip: long-press (phone) or right-click (computer) the card to save it.</p>
+    <button class="btn primary" id="share">Share result card</button>${buttons}`);
+  $('#share').onclick = () => shareCard(C, `${P.name} beat the pen in RAGE Pen ✎ Can you? www.ragebeat.space`);
+  onBind();
+  if (window.__ragebeatPen && typeof window.__ragebeatPen.renderNote === 'function') {
+    window.__ragebeatPen.renderNote();
+  }
+}
+function renderChips() {
+  if (!game) return;
+  $('#chips').innerHTML = game.players.map((p, i) => {
+    const pen = game.pens[i];
+    const pips = game.opts.winsNeeded > 1 ? ' ' + '●'.repeat(p.wins) + '○'.repeat(Math.max(0, game.opts.winsNeeded - p.wins)) : '';
+    return `<div class="chip${game.turn === i && game.state !== 'over' ? ' turn' : ''}${pen && !pen.alive ? ' out' : ''}"><i style="background:${COLORS[p.color].cap}"></i>${esc(p.name)}${p.bot ? ' · bot' : ''}<b>${pips}</b></div>`;
+  }).join('');
+}
+function toast(t) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
+  setTimeout(() => (el.style.opacity = 0), 1800); setTimeout(() => el.remove(), 2300);
+}
+$('#quit').onclick = () => { game = null; showMenu(); };
+const setMuteLabel = () => { $('#mute').style.opacity = muted ? 0.4 : 1; };
+$('#mute').onclick = () => { muted = !muted; try { localStorage.setItem('ragepen.mute', muted ? '1' : '0'); } catch (e) {} setMuteLabel(); };
+setMuteLabel();
+
+// ---------- screens ----------
+function showPage(html) { screenEl.innerHTML = `<div class="page">${html}</div>`; screenEl.hidden = false; screenEl.scrollTop = 0; }
+function hideScreen() { screenEl.hidden = true; }
+function hud(on) { $('#top').hidden = !on; $('#bottom').hidden = !on; }
+const scoreHTML = (ps) => `<div class="score">${ps.map((p) => `<span><i style="background:${COLORS[p.color].cap}"></i>${esc(p.name)} ${p.wins}</span>`).join('')}</div>`;
+const shapeIcon = (n) => {
+  const path = n === 2 ? 'M8 4h20v28H8z' : n === 3 ? 'M18 4l15 27H3z' : 'M4 4h28v28H4z';
+  return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="${path}" fill="#c08a55" stroke="#1d2433" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+};
+let settings = { diff: 'normal', wins: 2 };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('ragepen.settings') || '{}')); } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem('ragepen.settings', JSON.stringify(settings)); } catch (e) {} };
+function segHTML(name, opts, cur) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
+function bindSegs(onChange) {
+  screenEl.querySelectorAll('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    onChange(seg.dataset.seg, b.dataset.v);
+  }));
+}
+
+function showMenu() {
+  hud(false);
+  showPage(`<a class="rb-home-pill" href="/" title="Back to RageBeat Home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eb4a3f"/><path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/><path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/></svg><span>RageBeat</span></a>
+    <h1 class="logo"><span class="r">RAGE</span><span class="p">PEN</span></h1>
+    <div class="tag">Beat the Pen &#x270E;</div>
+    <button class="btn" id="mBot"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="10" width="24" height="18" rx="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><circle cx="14" cy="19" r="2.6" fill="#1d2433"/><circle cx="22" cy="19" r="2.6" fill="#1d2433"/><path d="M18 10V5" stroke="#1d2433" stroke-width="2.5"/></svg><span>vs Bot<small>Quick 1 v 1 on the desk</small></span></button>
+    <button class="btn" id="mFriends">${shapeIcon(3)}<span>Play with friends<small>2 rectangle · 3 triangle · 4 square</small></span></button>
+    <button class="btn" id="mCup"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 5h16v8a8 8 0 01-16 0z" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><path d="M18 21v6M12 31h12" stroke="#1d2433" stroke-width="2.5"/></svg><span>Tournament<small>4 or 8 players, knockout</small></span></button>
+    <button class="btn ghost" id="mRules">How to play</button>
+    <div class="foot">Last Bench · RageBeat</div>`);
+  $('#mBot').onclick = botSetup;
+  $('#mFriends').onclick = () => friendsSetup(2);
+  $('#mCup').onclick = () => cupSetup(4);
+  $('#mRules').onclick = rules;
+}
+function rules() {
+  showPage(`<h2>How to play</h2>
+    <ol class="rules">
+      <li>Every player has one pen on the desk.</li>
+      <li>On your turn, press on your pen, pull back like a catapult and let go.</li>
+      <li>Pull further for more power. Grab near the end of the pen to make it spin.</li>
+      <li>Knock rival pens off the desk. If your own pen falls off, you're out.</li>
+      <li>Last pen on the desk wins the round. Win enough rounds to win the match.</li>
+    </ol>
+    <button class="btn primary" id="back">Got it</button>`);
+  $('#back').onclick = showMenu;
+}
+function botSetup() {
+  showPage(`<h2>vs Bot</h2>
+    <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
+    <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
+  bindSegs((k, v) => { settings[k] = k === 'wins' ? +v : v; saveSettings(); });
+  $('#go').onclick = () => startMatch([{ name: 'You', bot: false }, { name: 'Bot', bot: true }], { title: 'vs Bot' });
+  $('#back').onclick = showMenu;
+}
+function seatsHTML(seats) {
+  return seats.map((s, i) => `<div class="seat"><i style="background:${COLORS[i % 4].cap}"></i><input data-i="${i}" maxlength="12" value="${esc(s.name)}" aria-label="Player ${i + 1} name"><button data-t="${i}" class="${s.bot ? 'bot' : ''}">${s.bot ? 'Bot' : 'Human'}</button></div>`).join('');
+}
+function bindSeats(seats) {
+  screenEl.querySelectorAll('.seat input').forEach((inp) => (inp.oninput = () => (seats[+inp.dataset.i].name = inp.value.trim() || `Player ${+inp.dataset.i + 1}`)));
+  screenEl.querySelectorAll('.seat button').forEach((b) => (b.onclick = () => { const s = seats[+b.dataset.t]; s.bot = !s.bot; b.classList.toggle('bot', s.bot); b.textContent = s.bot ? 'Bot' : 'Human'; }));
+}
+let friendSeats = [{ name: 'Player 1', bot: false }, { name: 'Player 2', bot: false }, { name: 'Player 3', bot: false }, { name: 'Player 4', bot: false }];
+function friendsSetup(n) {
+  const seats = friendSeats.slice(0, n);
+  showPage(`<h2>Play with friends</h2>
+    <p class="hand">Pass the phone around. Tap Human to swap any seat for a bot.</p>
+    <div class="lbl">Players and desk</div>${segHTML('n', [[2, '2 · Rectangle'], [3, '3 · Triangle'], [4, '4 · Square']], n)}
+    <div style="display:flex;justify-content:center;margin:-4px 0 8px">${shapeIcon(n)}</div>
+    ${seatsHTML(seats)}
+    <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <div class="lbl">Bot level (if any)</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
+    <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
+  bindSeats(friendSeats);
+  bindSegs((k, v) => { if (k === 'n') return friendsSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
+  $('#go').onclick = () => startMatch(friendSeats.slice(0, n).map((s) => ({ ...s })), { title: `${n} players` });
+  $('#back').onclick = showMenu;
+}
+function startMatch(players, extra = {}) {
+  hideScreen(); hud(true);
+  game = new Game(players, {
+    winsNeeded: extra.winsNeeded || settings.wins, diff: settings.diff, title: extra.title,
+    onEnd: extra.onEnd || ((w, g) => {
+      const P = g.players[w];
+      const mode = g.n === 2 ? (g.players.some((p) => p.bot) && g.players.some((p) => !p.bot) ? `vs Bot · ${settings.diff}` : '1 v 1 · Rectangle desk') : g.n === 3 ? '3 players · Triangle desk' : '4 players · Square desk';
+      resultPage(g, w, P.bot ? 'The bot beat the pen' : 'Match winner', mode,
+        `<button class="btn" id="again" style="justify-content:center">Rematch</button><button class="btn ghost" id="menu">Menu</button>`,
+        () => {
+          $('#again').onclick = () => startMatch(g.players.map((p) => ({ name: p.name, bot: p.bot })), extra);
+          $('#menu').onclick = () => { game = null; showMenu(); };
+        });
+    }),
+  });
+}
+
+// ---------- tournament ----------
+let cup = null;
+let cupSeats = Array.from({ length: 8 }, (_, i) => ({ name: i === 0 ? 'You' : `Player ${i + 1}`, bot: i >= 2 }));
+function cupSetup(size) {
+  const seats = cupSeats.slice(0, size);
+  showPage(`<h2>Tournament</h2>
+    <p class="hand">Knockout 1 v 1 on the rectangle desk. Bot vs bot matches finish instantly.</p>
+    <div class="lbl">Players</div>${segHTML('size', [[4, '4 players'], [8, '8 players']], size)}
+    ${seatsHTML(seats)}
+    <div class="lbl">Rounds to win each match</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
+    <button class="btn primary" id="go">Draw the bracket</button><button class="btn ghost" id="back">Back</button>`);
+  bindSeats(cupSeats);
+  bindSegs((k, v) => { if (k === 'size') return cupSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
+  $('#go').onclick = () => {
+    const ps = cupSeats.slice(0, size).map((s, i) => ({ ...s, id: i }));
+    for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
+    const first = []; for (let i = 0; i < ps.length; i += 2) first.push({ a: ps[i], b: ps[i + 1], w: null });
+    cup = { rounds: [first], size };
+    bracket();
+  };
+  $('#back').onclick = showMenu;
+}
+const roundName = (r, total) => (r === total - 1 ? 'Final' : r === total - 2 ? 'Semi-finals' : 'Quarter-finals');
+function nextMatch() {
+  const r = cup.rounds[cup.rounds.length - 1];
+  const m = r.find((x) => !x.w);
+  if (m) return m;
+  if (r.length === 1) return null;
+  const nr = []; for (let i = 0; i < r.length; i += 2) nr.push({ a: r[i].w, b: r[i + 1].w, w: null });
+  cup.rounds.push(nr);
+  return nr[0];
+}
+function bracket() {
+  game = null; hud(false);
+  let m = nextMatch();
+  while (m && m.a.bot && m.b.bot) { m.w = Math.random() < 0.5 ? m.a : m.b; m.auto = true; m = nextMatch(); }
+  const total = Math.log2(cup.size);
+  const cols = [];
+  for (let r = 0; r < total; r++) {
+    const ms = cup.rounds[r] || Array.from({ length: cup.size / 2 ** (r + 1) }, () => ({}));
+    cols.push(`<div class="round"><h4>${roundName(r, total)}</h4>${ms.map((x) => {
+      const line = (p) => (p ? `<div class="${x.w ? (x.w === p ? 'w' : 'l') : ''}"><span>${esc(p.name)}</span>${p.bot ? '<small>bot</small>' : ''}</div>` : '<div style="opacity:.4">TBD</div>');
+      return `<div class="match${x === m ? ' next' : ''}">${line(x.a)}${line(x.b)}${x.auto ? '<div style="font-size:11px;opacity:.6">auto</div>' : ''}</div>`;
+    }).join('')}</div>`);
+  }
+  if (!m) {
+    const champ = cup.rounds[cup.rounds.length - 1][0].w;
+    sfx.win();
+    const fin = cup.rounds[cup.rounds.length - 1][0];
+    const g = cup.lastGame && cup.lastGame.players.some((p) => p.name === champ.name) ? cup.lastGame : null;
+    const btns = `<div class="bracket">${cols.join('')}</div><button class="btn" id="again" style="justify-content:center">New tournament</button><button class="btn ghost" id="menu">Menu</button>`;
+    const bind = () => { $('#again').onclick = () => cupSetup(cup.size); $('#menu').onclick = showMenu; };
+    if (g) resultPage(g, cup.lastW, 'Tournament champion', `${cup.size}-player cup · beat ${fin.a === champ ? fin.b.name : fin.a.name} in the final`, btns, bind);
+    else { showPage(`<div class="lbl">Tournament champion</div><div class="big" style="color:var(--red)">${esc(champ.name)}</div><p class="hand">${champ.bot ? 'A bot took the cup. Time for revenge.' : 'King of the last bench!'}</p>${btns}`); bind(); }
+    return;
+  }
+  showPage(`<h2>Bracket</h2><div class="bracket">${cols.join('')}</div>
+    <p class="hand">Next up: <b>${esc(m.a.name)}</b> vs <b>${esc(m.b.name)}</b></p>
+    <button class="btn primary" id="play">Play match</button><button class="btn ghost" id="menu">Quit tournament</button>`);
+  $('#play').onclick = () => startMatch([{ name: m.a.name, bot: m.a.bot, color: 0 }, { name: m.b.name, bot: m.b.bot, color: 1 }], {
+    title: 'Tournament',
+    onEnd: (w, g) => {
+      recordPenMatchOnce(g, w);
+      m.w = w === 0 ? m.a : m.b; cup.lastGame = g; cup.lastW = w; toast(`${m.w.name} goes through!`); bracket();
+    },
+  });
+  $('#menu').onclick = () => { cup = null; showMenu(); };
+}
+
+// test hook for automated checks
+window.__ragepen = { get game() { return game; }, startMatch, layout, inPoly, settings };
+showMenu();
+const intro = $('#intro');
+const endIntro = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); };
+intro.addEventListener('click', endIntro);
+setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
+}
+</script>
+<script type="module">
+  import { initFirebase, signInWithGoogle, isConfigured } from '/js/firebase.js';
+  import { recordSideGameResult } from '/js/sidegames.js';
+
+  let currentUser = null;
+  let lastResultStatus = null;
+
+  function renderNote() {
+    const el = document.getElementById('rbStreakNote');
+    if (!el) return;
+    if (!lastResultStatus) {
+      el.className = 'rb-streak-note';
+      el.innerHTML = currentUser
+        ? '<span>Saving to your daily streak…</span>'
+        : '<span>Sign in to save this to your streak</span>' + (isConfigured ? '<button type="button" class="rb-signin-btn" id="rbSignIn">Sign in</button>' : '<a class="rb-signin-btn" href="/">Home</a>');
+    } else if (lastResultStatus.saved) {
+      el.className = 'rb-streak-note saved';
+      el.innerHTML = `<span>Streak kept alive (${lastResultStatus.streak?.current || 1}d) · ${lastResultStatus.stats?.played || 1} played / ${lastResultStatus.stats?.wins || 0} wins</span>`;
+    } else {
+      el.className = 'rb-streak-note';
+      el.innerHTML = '<span>Sign in to save this to your streak</span>' + (isConfigured ? '<button type="button" class="rb-signin-btn" id="rbSignIn">Sign in</button>' : '<a class="rb-signin-btn" href="/">Home</a>');
+    }
+    const btn = document.getElementById('rbSignIn');
+    if (btn) btn.onclick = () => signInWithGoogle().catch(() => {});
+  }
+
+  window.__ragebeatPen = {
+    async onMatchEnd(humanWon) {
+      lastResultStatus = null;
+      renderNote();
+      if (!currentUser) {
+        lastResultStatus = { saved: false };
+        renderNote();
+        return;
+      }
+      lastResultStatus = await recordSideGameResult(currentUser, { gameId: 'pen', won: !!humanWon });
+      renderNote();
+    },
+    renderNote,
+  };
+
+  initFirebase((u) => {
+    currentUser = u;
+    renderNote();
+  }).catch(() => {});
+</script>
+</body>
+</html>

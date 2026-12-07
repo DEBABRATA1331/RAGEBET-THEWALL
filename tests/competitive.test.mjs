@@ -10,7 +10,13 @@ import {
   removePlayer,
 } from '../js/engine.js';
 import { botStep } from '../js/bot.js';
-import { RATING_CONFIG, TITLE_REGISTRY } from '../js/competitive-config.js';
+import { RATING_CONFIG, TITLE_REGISTRY, TASK_CONFIG } from '../js/competitive-config.js';
+import {
+  LAST_BENCH_BANNERS,
+  SIDE_GAMES,
+  isBannerNew,
+} from '../js/sidegames-config.js';
+import { evaluateSideGameBadges } from '../js/sidegames.js';
 import {
   calc1v1Elo,
   rankMultiplayerFinish,
@@ -236,4 +242,45 @@ test('Step 7: Task bar & Monthly Season soft reset (1200->975, 800->675, 500->45
   assert.equal(season.number, 1);
   assert.equal(season.name, 'Firewall');
   assert.equal(season.showCountdown, true);
+});
+
+test('Step 8: Last Bench config, NEW expiry, daily task isolation, Firestore sideGames rule, and badges', () => {
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.ok(rules.includes('match /sideGames/{uid}/games/{gameId}'));
+  assert.ok(rules.includes("'notify'"));
+
+  const banner = LAST_BENCH_BANNERS[0];
+  assert.equal(isBannerNew(banner, new Date('2026-12-07T12:00:00')), true);
+  assert.equal(isBannerNew(banner, new Date('2026-12-20T12:00:00')), true);
+  assert.equal(isBannerNew(banner, new Date('2026-12-21T12:00:00')), false);
+
+  assert.equal(SIDE_GAMES.length, 5);
+  assert.equal(SIDE_GAMES.find((g) => g.id === 'pen')?.route, '/pen');
+  for (const g of SIDE_GAMES) {
+    assert.ok(g.tags.includes('Just for fun'), `${g.id} must show Just for fun`);
+  }
+
+  const sideTasksInPool = TASK_CONFIG.dailyPool.filter((t) => t.conditionType === 'side_game_played');
+  assert.equal(sideTasksInPool.length, 1);
+  assert.equal(sideTasksInPool[0].text, 'Play a Last Bench game');
+
+  const forcedDaily = {
+    dailyDate: new Date().toLocaleDateString('en-CA'),
+    daily: [
+      { id: 'd_play_1', progress: 0, done: false },
+      { id: 'd_lastbench_1', progress: 0, done: false },
+    ],
+    weeklyDate: '2026-12-07',
+    weekly: [],
+  };
+  const stepRes = applyMatchToTasks(forcedDaily, { sideGame: true }, new Date(), TASK_CONFIG);
+  assert.equal(stepRes.userTasks.daily.find((t) => t.id === 'd_lastbench_1').done, true);
+  assert.equal(stepRes.userTasks.daily.find((t) => t.id === 'd_play_1').progress, 0);
+
+  const b1 = evaluateSideGameBadges({ pen: { played: 3, wins: 2 } });
+  assert.equal(b1.find((b) => b.id === 'desk_flicker').unlocked, true);
+  assert.equal(b1.find((b) => b.id === 'pen_master').unlocked, false);
+
+  const b2 = evaluateSideGameBadges({ pen: { played: 12, wins: 10 } });
+  assert.equal(b2.find((b) => b.id === 'pen_master').unlocked, true);
 });

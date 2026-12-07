@@ -34,6 +34,9 @@ import { playStreakAnimation } from './streakanim.js';
 import { playTitleUnlockAnimation, showSeasonRecapModal } from './titleanim.js';
 import { createVoiceSession } from './voice.js';
 import { icon, brandMark, brandHeroLogo } from './icons.js';
+import { LAST_BENCH_BANNERS, SIDE_GAMES } from './sidegames-config.js';
+import { renderLastBenchBanner, renderLastBenchSection, howToStripHTML } from './lastbench.js';
+import { loadSideGameStats, evaluateSideGameBadges, toggleNotifyGame } from './sidegames.js';
 import * as online from './online.js';
 
 const app = document.getElementById('app');
@@ -131,6 +134,7 @@ function socialFooterHTML(compact = false) {
   return `<div class="brand-links${compact ? ' compact' : ''}">
     <a class="brand-link" href="${esc(siteUrl)}" target="_blank" rel="noopener noreferrer">${icon('globe', 14)} <span>${esc(siteLbl)}</span></a>
     <a class="brand-link ig" href="${esc(igUrl)}" target="_blank" rel="noopener noreferrer">${icon('instagram', 14)} <span>${esc(igLbl)}</span></a>
+    <a class="brand-link" href="/privacy"><span>Privacy</span></a>
   </div>`;
 }
 
@@ -170,9 +174,12 @@ function check7pmReminder() {
 function loginScreen() {
   app.innerHTML = `<div class="screen center login">
     ${logo(true)}
-    <p class="lead">Race your pawn across the grid. Drop walls. Climb the seasonal ladder.</p>
+    <p class="lead">Race your pawn across the grid. Drop walls. 1v1, 4-player and 5-player Pentagon.</p>
     <button class="btn google" data-act="google"><svg viewBox="0 0 48 48" width="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>
-    <p class="fine">We only use your name and photo for the scoreboard.</p>
+    <button class="btn ghost try-bot-btn" data-act="trybot">${icon('bot', 18)} Try vs Bot</button>
+    <p class="fine">We only use your name and photo for the scoreboard. &middot; <a class="fine-link" href="/privacy">Privacy</a></p>
+    ${howToStripHTML()}
+    <p class="lb-landing-note">Also on RageBeat: <a href="/pen">RAGE Pen</a>, the pen fight game. More nostalgia games coming soon.</p>
     ${socialFooterHTML(true)}
   </div>`;
 }
@@ -276,6 +283,18 @@ function homeScreen() {
 
     ${taskBarHTML(profile)}
 
+    ${renderLastBenchBanner(LAST_BENCH_BANNERS[0])}
+
+    <section class="card lb-preview" id="homeLbPreview">
+      <div class="task-head">
+        <h3>Leaderboard</h3>
+        <button type="button" class="link tiny" data-go="#/leaderboard">View full &rsaquo;</button>
+      </div>
+      <div class="lb-prev-rows"><span class="muted small">Loading seasonal top 3…</span></div>
+    </section>
+
+    ${renderLastBenchSection(SIDE_GAMES, profile?.notify || [])}
+
     <section class="quick-nav">
       <button class="btn ghost" data-go="#/leaderboard">${icon('barChart', 16)} Leaderboard</button>
       <button class="btn ghost" data-go="#/profile">${icon('user', 16)} Profile &amp; Titles</button>
@@ -303,6 +322,50 @@ function homeScreen() {
       app.querySelectorAll('[data-task-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.taskPane !== tab));
     });
   });
+
+  app.querySelectorAll('[data-notify-game]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const gid = btn.dataset.notifyGame;
+      await toggleNotifyGame(user, profile, gid);
+      btn.textContent = "We'll tell you";
+      btn.classList.add('done');
+      toast("We'll notify you when it drops!");
+    });
+  });
+
+  // Populate top-3 + user rank preview asynchronously without blocking first paint
+  (async () => {
+    const host = document.getElementById('homeLbPreview');
+    if (!host) return;
+    try {
+      const { users, prevRanks } = await loadLeaderboardData(profile);
+      const rows = buildLeaderboard(users, 'season', { prevRanks }, LEADERBOARD_CONFIG);
+      const top3 = rows.slice(0, 3);
+      const myRow = rows.find((r) => r.uid === user?.uid);
+      const rowsHost = host.querySelector('.lb-prev-rows');
+      if (!rowsHost) return;
+      if (!top3.length) {
+        rowsHost.innerHTML = `<span class="muted small">Play 10 rated matches this season to qualify for Top 3.</span>`;
+        return;
+      }
+      rowsHost.innerHTML = top3.map((r) => `<div class="lb-prev-row${r.uid === user?.uid ? ' me' : ''}">
+        <b class="lb-prev-rk">#${r.rank}</b>
+        <span class="lb-prev-name">${esc(r.name)}</span>
+        <span class="lb-prev-rat">${icon('star', 12, 'ico-star')} ${r.metric}</span>
+      </div>`).join('') + (myRow && myRow.rank > 3
+        ? `<div class="lb-prev-row me">
+            <b class="lb-prev-rk">#${myRow.rank}</b>
+            <span class="lb-prev-name">You (${esc(myRow.name)})</span>
+            <span class="lb-prev-rat">${icon('star', 12, 'ico-star')} ${myRow.metric}</span>
+          </div>`
+        : !myRow
+          ? `<div class="muted small" style="margin-top:4px;">Play ${Math.max(0, LEADERBOARD_CONFIG.seasonMinMatches - (profile?.seasonGames || 0))} more rated matches to rank.</div>`
+          : '');
+    } catch {
+      const rowsHost = host.querySelector('.lb-prev-rows');
+      if (rowsHost) rowsHost.innerHTML = `<span class="muted small">Open Leaderboard to view seasonal rankings.</span>`;
+    }
+  })();
 
   if (profile?.pendingSeasonRecap && profile.seenSeasonRecap !== profile.pendingSeasonRecap.seasonNumber) {
     showSeasonRecapModal({
@@ -552,6 +615,11 @@ function profileScreen() {
       </div>
     </section>
 
+    <section class="card lastbench-prof-card" id="profLastBench">
+      <div class="task-head"><h3>Last Bench</h3><small class="muted">Just for fun · No rating</small></div>
+      <div class="lb-prof-body"><span class="muted small">Loading Last Bench stats…</span></div>
+    </section>
+
     ${(profile?.seasonHistory || []).length ? `<section class="card">
       <h3>Season History</h3>
       ${profile.seasonHistory.map((sh) => `<div class="sh-row"><b>S${sh.season}: ${esc(sh.name)}</b><span>Peak ${sh.peakRating} · Final ${sh.finalRating}${sh.finalRank ? ` · #${sh.finalRank}` : ''}</span></div>`).join('')}
@@ -559,6 +627,24 @@ function profileScreen() {
 
     ${user ? '<button class="btn ghost danger" data-act="logout">Sign out</button>' : ''}
   </main>`;
+
+  (async () => {
+    const box = document.getElementById('profLastBench');
+    if (!box) return;
+    const stats = await loadSideGameStats(user);
+    const liveGames = SIDE_GAMES.filter((g) => g.status === 'live');
+    const badges = evaluateSideGameBadges(stats);
+    const statRows = liveGames.map((g) => {
+      const st = stats[g.id] || { played: 0, wins: 0 };
+      return `<div class="lb-stat-row">
+        <b>${esc(g.name)}</b>
+        <span>${st.played} played &middot; ${st.wins} wins</span>
+      </div>`;
+    }).join('');
+    const badgeHTML = badges.map((b) => `<span class="badge-pill${b.unlocked ? '' : ' locked'}">${icon(b.unlocked ? 'award' : 'lock', 13)} ${esc(b.name)}: ${esc(b.description)} (${b.progress}/${b.target})</span>`).join('');
+    const bodyEl = box.querySelector('.lb-prof-body');
+    if (bodyEl) bodyEl.innerHTML = `${statRows}<div class="row lb-badge-row">${badgeHTML}</div>`;
+  })();
 
   app.querySelector('#profLoc')?.addEventListener('change', async (e) => {
     profile.location = e.target.value;
@@ -750,6 +836,7 @@ function resultOverlay({
   eloInfo = null,
   iqInfo = null,
   completedTasks = [],
+  guestNote = '',
   buttons = '',
 }) {
   const seat = state.winner;
@@ -785,6 +872,13 @@ function resultOverlay({
     ? `<div class="task-done-list">${completedTasks.map((t) => `<div class="task-burst">${icon('check', 15)} <span>${esc(t.text)}</span> <b>+${t.xp} XP</b></div>`).join('')}</div>`
     : '';
 
+  const guestBlock = guestNote
+    ? `<div class="guest-cta">
+        <p>${esc(guestNote)}</p>
+        <button class="btn google small" data-act="google">Sign in with Google</button>
+      </div>`
+    : '';
+
   const m = document.createElement('div');
   m.className = 'modal result';
   m.innerHTML = `<div class="sheet">
@@ -792,6 +886,7 @@ function resultOverlay({
     ${eloBlock}
     ${iqBlock}
     ${taskBlock}
+    ${guestBlock}
     ${showCard ? '<div class="card-preview"></div>' : `<p class="lose-msg">${icon('shieldAlert', 20)} The wall beat you this time. Rage harder.</p>`}
     <div class="row">
       ${showCard ? `<button class="btn" data-x="share">${icon('share', 16)} Share card</button>` : ''}
@@ -860,17 +955,18 @@ async function afterGame(summary) {
 }
 
 // ---------------- local & bot ----------------
-function localGame(kind, mode) {
+function localGame(kind, mode, opts = {}) {
+  const isGuest = !!opts.guest;
   const vsBot = kind === 'bot';
   let state = createGame(mode);
   const human = vsBot ? [0] : [...Array(mode).keys()];
   const cNames = colorNames();
   const names = cNames.slice(0, mode).map((c, i) => (vsBot ? (i === 0 ? (user?.name?.split(' ')[0] || 'You') : `Bot ${c}`) : c));
   const photos = vsBot ? [user?.photo || ''] : [];
-  const ratings = vsBot ? [myRating(), 450, 400, 500, 420].slice(0, mode) : [];
-  const titles = vsBot ? [profile?.wornTitle || null] : [];
+  const ratings = vsBot && !isGuest ? [myRating(), 450, 400, 500, 420].slice(0, mode) : [];
+  const titles = vsBot && !isGuest ? [profile?.wornTitle || null] : [];
   const ui = gameScreen({
-    title: vsBot ? (mode === 2 ? 'vs Bot' : mode === 5 ? 'vs 4 Bots · Pentagon' : 'vs 3 Bots') : `Pass & Play ${mode}P`,
+    title: isGuest ? 'Try vs Bot' : vsBot ? (mode === 2 ? 'vs Bot' : mode === 5 ? 'vs 4 Bots · Pentagon' : 'vs 3 Bots') : `Pass & Play ${mode}P`,
     names, photos, ratings, titles, seatsMine: human, canUndo: vsBot,
   });
   const gameId = 'local-' + Date.now();
@@ -923,31 +1019,34 @@ function localGame(kind, mode) {
       finished = true;
       updateToolbar();
       (async () => {
-        // Compute Match IQ for vs-bot matches (Pass & Play does not count for IQ)
+        // Guest games are unrated and record nothing.
         let iqInfo = null;
-        let serverRes = null;
-        if (vsBot) {
-          if (GAME.useCloudFunctions && fb.ready && user) {
-            try {
-              serverRes = await callFn('reportBotMatch', {
-                mode, moves: movesLog, won: state.winner === 0, wallsLeft: state.wallsLeft[0] ?? 0,
-              });
-              iqInfo = serverRes?.iq || null;
-            } catch {}
+        let out = { streakBump: null, newlyUnlocked: [], newlyCompletedTasks: [] };
+        if (!isGuest) {
+          let serverRes = null;
+          if (vsBot) {
+            if (GAME.useCloudFunctions && fb.ready && user) {
+              try {
+                serverRes = await callFn('reportBotMatch', {
+                  mode, moves: movesLog, won: state.winner === 0, wallsLeft: state.wallsLeft[0] ?? 0,
+                });
+                iqInfo = serverRes?.iq || null;
+              } catch {}
+            }
+            if (!iqInfo) iqInfo = computeMatchIQ(mode, movesLog)[0];
           }
-          if (!iqInfo) iqInfo = computeMatchIQ(mode, movesLog)[0];
-        }
 
-        const out = await afterGame({
-          once: gameId,
-          won: vsBot ? state.winner === 0 : false,
-          rated: false,
-          iqObj: iqInfo,
-          mode,
-          wallsLeft: state.wallsLeft[0] ?? 0,
-          serverApplied: !!serverRes,
-          ...(serverRes || {}),
-        });
+          out = await afterGame({
+            once: gameId,
+            won: vsBot ? state.winner === 0 : false,
+            rated: false,
+            iqObj: iqInfo,
+            mode,
+            wallsLeft: state.wallsLeft[0] ?? 0,
+            serverApplied: !!serverRes,
+            ...(serverRes || {}),
+          });
+        }
 
         await new Promise((r) => setTimeout(r, out.streakBump ? 500 : 700));
         if (cancelled) return;
@@ -965,9 +1064,10 @@ function localGame(kind, mode) {
           showCard: !vsBot || state.winner === 0,
           iqInfo,
           completedTasks: out.newlyCompletedTasks,
-          subtitle: vsBot ? 'vs Bot (Unrated)' : 'Pass & Play',
+          guestNote: isGuest ? 'Sign in to save your rating and streak' : '',
+          subtitle: isGuest ? 'Guest match (Unrated)' : vsBot ? 'vs Bot (Unrated)' : 'Pass & Play',
           buttons: `<button class="btn ghost" data-x="again">Play again</button>`,
-        }).addEventListener('click', (e) => { if (e.target.closest('[data-x="again"]')) { clean(); localGame(kind, mode); } });
+        }).addEventListener('click', (e) => { if (e.target.closest('[data-x="again"]')) { clean(); localGame(kind, mode, opts); } });
       })();
       return;
     }
@@ -1396,6 +1496,10 @@ async function route() {
   const h = location.hash.replace(/^#\/?/, '');
   const parts = h.split('/').filter(Boolean);
   const needsOnline = ['room', 'cup', 't'].includes(parts[0]);
+  if (parts[0] === 'guest') {
+    window.scrollTo(0, 0);
+    return localGame('bot', 2, { guest: true });
+  }
   if (isConfigured && !user) { sessionStorage.setItem('rage.after', location.hash); return loginScreen(); }
   if (needsOnline && !isConfigured) { toast('Online play needs Firebase config', true); return homeScreen(); }
   window.scrollTo(0, 0);
@@ -1420,6 +1524,9 @@ document.addEventListener('click', async (e) => {
   switch (a.dataset.act) {
     case 'google':
       try { await signInWithGoogle(); } catch (er) { toast(er.message, true); }
+      break;
+    case 'trybot':
+      go('#/guest/bot');
       break;
     case 'theme':
       applyTheme(theme === 'light' ? 'dark' : 'light');

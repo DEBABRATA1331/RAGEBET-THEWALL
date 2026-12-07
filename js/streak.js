@@ -66,6 +66,7 @@ export function emptyProfile(u) {
     pendingSeasonRecap: null,
     seenSeasonRecap: 0,
     userTasks: null,
+    notify: [],
   };
 }
 
@@ -176,7 +177,7 @@ export async function ensureProfile(user) {
 
 export async function saveUserPrefs(user, patch) {
   const allowed = {};
-  for (const k of ['name', 'photo', 'location', 'wornTitle', 'seenSeasonRecap', 'lastSeen']) {
+  for (const k of ['name', 'photo', 'location', 'wornTitle', 'seenSeasonRecap', 'lastSeen', 'notify']) {
     if (patch[k] !== undefined) allowed[k] = patch[k];
   }
   if (fb.ready && user) {
@@ -193,10 +194,15 @@ export async function saveUserPrefs(user, patch) {
   }
 }
 
-function bumpStreak(profile, won) {
+function bumpStreak(profile, won, source = 'main') {
   const k = dayKey();
   const day = profile.days[k] || { g: 0, w: 0 };
-  profile.days[k] = { g: day.g + 1, w: day.w + (won ? 1 : 0) };
+  const prevSources = day.sources && typeof day.sources === 'object' ? day.sources : {};
+  profile.days[k] = {
+    g: day.g + 1,
+    w: day.w + (won ? 1 : 0),
+    sources: { ...prevSources, [source]: (prevSources[source] || 0) + 1 },
+  };
   profile.games = (profile.games || 0) + 1;
   profile.best = Math.max(profile.best || 0, streaks(profile.days).current);
   return profile;

@@ -423,6 +423,7 @@ export function applyMatchToTasks(existing, matchSummary = {}, now = new Date(),
         case 'daily_streak': setMax = matchSummary.dailyStreak || 0; break;
         case 'tournaments_played': delta = matchSummary.tournament ? 1 : 0; break;
         case 'walls_left_finish': setMax = matchSummary.wallsLeft || 0; break;
+        case 'side_game_played': delta = matchSummary.sideGame ? 1 : 0; break;
         default: break;
       }
       if (setMax !== null) {

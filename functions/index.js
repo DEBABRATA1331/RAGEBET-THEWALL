@@ -315,6 +315,10 @@ export const submitMove = onCall(async (req) => {
 
 export const reportBotMatch = onCall(async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in required.');
+  // Last Bench side games never affect rating, Match IQ, titles, leaderboards, or seasons.
+  if (req.data?.sideGame || req.data?.source === 'sideGames') {
+    throw new HttpsError('invalid-argument', 'Side games cannot affect competitive stats.');
+  }
   const { mode = 2, moves = [], won = false, wallsLeft = 0 } = req.data || {};
   const { titleRegistry, taskCfg } = await loadRegistryAndConfig();
   const season = getSeasonInfo(new Date(), SEASONS_CONFIG);

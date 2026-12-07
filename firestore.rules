@@ -18,8 +18,13 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'photo', 'location', 'wornTitle', 'seenSeasonRecap', 'lastSeen', 'days']);
+          .hasOnly(['name', 'photo', 'location', 'wornTitle', 'seenSeasonRecap', 'lastSeen', 'days', 'notify']);
       allow delete: if false;
+    }
+
+    // Last Bench side-game stats (strictly separate from competitive fields).
+    match /sideGames/{uid}/games/{gameId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
     // Server-managed competitive collections: clients can read, never write directly.

@@ -120,6 +120,7 @@ export const TASK_CONFIG = {
     { id: 'd_iq_60', text: 'Score 60+ Match IQ', conditionType: 'match_iq', target: 60, xp: 20 },
     { id: 'd_friend_1', text: 'Play a friend-room match', conditionType: 'friend_matches', target: 1, xp: 20 },
     { id: 'd_4p_1', text: 'Play a 4-player match', conditionType: 'four_player_matches', target: 1, xp: 20 },
+    { id: 'd_lastbench_1', text: 'Play a Last Bench game', conditionType: 'side_game_played', target: 1, xp: 20 },
   ],
   weeklyPool: [
     { id: 'w_win_5', text: 'Win 5 rated matches', conditionType: 'rated_wins', target: 5, xp: 75 },
