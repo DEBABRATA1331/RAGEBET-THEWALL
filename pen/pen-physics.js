@@ -1,5 +1,6 @@
 // Pure physics helpers, desk layouts, free placement validation, and tournament bracket builders
 // Shared by RAGE Pen online rooms, replays, and unit tests.
+import { buildMapSpec, isPointClearOfHazards } from './pen-maps.js';
 
 export const PEN_COLORS = [
   { name: 'Red', cap: '#e8322f', dark: '#8f1512' },
@@ -112,7 +113,7 @@ export function seatZonePoly(seatIdx, n) {
   return [a, b, [ix(b), iy(b)], [ix(a), iy(a)]];
 }
 
-export function isPlacementValid(x, y, a, seatIdx, n) {
+export function isPlacementValid(x, y, a, seatIdx, n, mapId = 'classic') {
   const L = penLayout(n);
   const zone = seatZonePoly(seatIdx, n);
   if (!inPoly(x, y, L.poly) || !inPoly(x, y, zone)) return false;
@@ -123,10 +124,12 @@ export function isPlacementValid(x, y, a, seatIdx, n) {
   const hy = Math.sin(a) * (PEN_L / 2 - 4);
   if (!inPoly(x + hx, y + hy, L.poly) || !inPoly(x - hx, y - hy, L.poly)) return false;
   if (edgeInfo(x + hx, y + hy, L.poly).d < 10 || edgeInfo(x - hx, y - hy, L.poly).d < 10) return false;
+  const mapSpec = buildMapSpec(n, mapId);
+  if (!isPointClearOfHazards(x, y, a, mapSpec)) return false;
   return true;
 }
 
-export function sanitizePlacement(p, seatIdx, n) {
+export function sanitizePlacement(p, seatIdx, n, mapId = 'classic') {
   const def = defaultPensForLayout(n)[seatIdx];
   if (!p || typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.a !== 'number') {
     return { x: def.x, y: def.y, a: def.a };
@@ -134,7 +137,7 @@ export function sanitizePlacement(p, seatIdx, n) {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.a)) {
     return { x: def.x, y: def.y, a: def.a };
   }
-  if (!isPlacementValid(p.x, p.y, p.a, seatIdx, n)) {
+  if (!isPlacementValid(p.x, p.y, p.a, seatIdx, n, mapId)) {
     return { x: def.x, y: def.y, a: def.a };
   }
   return {

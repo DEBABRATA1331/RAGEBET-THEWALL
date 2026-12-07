@@ -12,6 +12,13 @@ import {
   nextAliveSeat,
   buildCupMatches,
 } from '../pen/pen-physics.js';
+import {
+  DESK_MAP_LIST,
+  resolveRoundMap,
+  buildMapSpec,
+  checkPenHazard,
+  chooseBotShot,
+} from '../pen/pen-maps.js';
 
 test('Pen Online Step 1: firestore.rules enforces penRooms, secret placements, penCups, and 24h cleanup', () => {
   const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
@@ -87,4 +94,64 @@ test('Pen Online Step 5: makeCard handles online desk fallback safely without nu
   const penHtml = fs.readFileSync(new URL('../pen/index.html', import.meta.url), 'utf8');
   assert.ok(penHtml.includes('g.desk || deskCache || buildDesk(g.L.poly)'));
   assert.ok(penHtml.includes('user-select:none'));
+});
+
+test('Pen Maps Step 6: All 5 desk maps are fair for every seat, hazards detect inkwell/corner/crack speed, and Hard bot aims bank shots', () => {
+  assert.equal(DESK_MAP_LIST.length, 5);
+
+  for (const map of DESK_MAP_LIST) {
+    for (const n of [2, 3, 4]) {
+      const spec = buildMapSpec(n, map.id);
+      assert.equal(spec.id, map.id);
+      const defs = defaultPensForLayout(n);
+      defs.forEach((p, idx) => {
+        assert.equal(
+          isPlacementValid(p.x, p.y, p.a, idx, n, map.id),
+          true,
+          `Default seat ${idx} on ${n}P map ${map.id} must stay clear of hazards`
+        );
+      });
+    }
+  }
+
+  // Inkwell hole in center
+  const ink = buildMapSpec(2, 'inkwell');
+  const inkHit = checkPenHazard({ position: { x: ink.cx, y: ink.cy }, speed: 2 }, ink);
+  assert.equal(inkHit.out, true);
+  assert.equal(inkHit.reason, 'inkwell');
+  assert.equal(inkHit.shout, 'Inkwell mein gaya!');
+  // Placement right in the center inkwell must be rejected
+  assert.equal(isPlacementValid(ink.cx, ink.cy, 0, 0, 2, 'inkwell'), false);
+
+  // Broken corner + speed-dependent plank gap on Broken Bench
+  const broken = buildMapSpec(2, 'broken');
+  const cornerHit = checkPenHazard({ position: { x: 10, y: 10 }, speed: 3 }, broken);
+  assert.equal(cornerHit.out, true);
+  assert.equal(cornerHit.reason, 'corner');
+  assert.equal(cornerHit.shout, 'Corner se uda diya!');
+
+  const slowCrack = checkPenHazard({ position: { x: broken.cx, y: broken.cy }, speed: 2 }, broken);
+  assert.equal(slowCrack.out, true);
+  assert.equal(slowCrack.reason, 'crack');
+  assert.equal(slowCrack.shout, 'Crack mein phas gaya!');
+
+  const fastJump = checkPenHazard({ position: { x: broken.cx, y: broken.cy }, speed: 12 }, broken);
+  assert.equal(fastJump.out, false);
+
+  // Random resolver avoids repeating previous map
+  for (let i = 0; i < 10; i++) {
+    const picked = resolveRoundMap('random', 2, () => i / 10, 'inkwell');
+    assert.notEqual(picked, 'inkwell');
+  }
+  assert.equal(resolveRoundMap('exam', 1), 'exam');
+
+  // Map-aware bot shot planner returns normalized direction and power across maps + Hard rails
+  const railed = buildMapSpec(2, 'railed');
+  const pens = [
+    { position: { x: 215, y: 462 }, angle: 0, alive: true },
+    { position: { x: 215, y: 198 }, angle: 0, alive: true },
+  ];
+  const hardShot = chooseBotShot(pens[0], pens, railed, 'hard', () => 0.5);
+  assert.ok(hardShot && Math.abs(Math.hypot(hardShot.dx, hardShot.dy) - 1) < 1e-6);
+  assert.ok(hardShot.power >= 0.25 && hardShot.power <= 1);
 });

@@ -17,6 +17,13 @@ import {
   isPlacementValid,
   calcFlickAngularVelocity,
 } from './pen-physics.js';
+import {
+  DESK_MAP_LIST,
+  buildMapSpec,
+  checkPenHazard,
+  addMapBodiesToWorld,
+  chooseBotShot,
+} from './pen-maps.js';
 import * as net from './pen-online.js';
 
 const BOT_DIFF = {
@@ -48,9 +55,10 @@ export function initOnlineController(host) {
   const { Engine, Bodies, Body, Composite, Events } = Matter;
 
   let currentUser = null;
-  let setupPrefs = { maxPlayers: 2, winsNeeded: 2, place: 'free', botLevel: 'normal', cupSize: 4 };
+  let setupPrefs = { maxPlayers: 2, winsNeeded: 2, place: 'free', botLevel: 'normal', cupSize: 4, deskMap: 'random' };
   try { Object.assign(setupPrefs, JSON.parse(localStorage.getItem('ragepen.onlinePrefs') || '{}')); } catch {}
   const savePrefs = () => { try { localStorage.setItem('ragepen.onlinePrefs', JSON.stringify(setupPrefs)); } catch {} };
+  const DESK_MAP_OPTS = [['random', 'Random'], ...DESK_MAP_LIST.map((m) => [m.id, m.name.replace(' Bench', '').replace(' Hall', '')])];
 
   // Active online session state
   let roomCode = null;
@@ -70,6 +78,7 @@ export function initOnlineController(host) {
   let activePens = [];
   let activePoly = [];
   let activeLayout = null;
+  let activeMapSpec = null;
   let simDesk = null;
   let simState = 'idle'; // 'idle' | 'placing' | 'aim' | 'moving'
   let simMoveStart = 0;
@@ -181,7 +190,9 @@ export function initOnlineController(host) {
       <div class="lbl">Match start</div>
       ${segHTML('place', [['quick', 'Quick start'], ['free', 'Free placement']], setupPrefs.place)}
       <div class="lbl">Bot difficulty (if added)</div>
-      ${segHTML('botLevel', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], setupPrefs.botLevel)}
+      ${segHTML('botLevel', [['easy', 'Easy'], [ 'normal', 'Normal' ], ['hard', 'Hard']], setupPrefs.botLevel)}
+      <div class="lbl">Desk map</div>
+      ${segHTML('deskMap', DESK_MAP_OPTS, setupPrefs.deskMap || 'random')}
       <button class="btn primary" id="olCreateRoom">Create friend room</button>
       <div class="ol-join-row">
         <input id="olCodeInput" maxlength="8" placeholder="Room or cup code" autocomplete="off">
@@ -224,6 +235,7 @@ export function initOnlineController(host) {
           winsNeeded: setupPrefs.winsNeeded,
           place: setupPrefs.place,
           botLevel: setupPrefs.botLevel,
+          deskMap: setupPrefs.deskMap || 'random',
         });
         history.replaceState(null, '', `/pen?cup=${code}`);
         enterCup(code);
@@ -281,13 +293,15 @@ export function initOnlineController(host) {
     else onExitToMenu();
   }
 
-  function rebuildPhysicsForLayout(n, pensArr) {
+  function rebuildPhysicsForLayout(n, pensArr, mapId = 'classic') {
     activeLayout = penLayout(n);
     activePoly = activeLayout.poly;
-    simDesk = buildDesk(activePoly);
+    activeMapSpec = buildMapSpec(n, mapId);
+    simDesk = buildDesk(activePoly, activeMapSpec);
     activeEngine = Engine.create({ gravity: { x: 0, y: 0, scale: 0 } });
     activeEngine.positionIterations = 8;
     activeEngine.velocityIterations = 6;
+    addMapBodiesToWorld(Matter, activeEngine.world, activeMapSpec);
     activePens = pensArr.map((p, i) => {
       const b = Bodies.rectangle(p.x, p.y, PEN_L, PEN_W, {
         chamfer: { radius: 4.5 },
@@ -354,8 +368,9 @@ export function initOnlineController(host) {
     }
 
     const n = (r.seats || []).length;
-    if (!activeLayout || activePens.length !== n) {
-      rebuildPhysicsForLayout(n, r.pens?.length === n ? r.pens : defaultPensForLayout(n));
+    const mapId = r.activeMap || 'classic';
+    if (!activeLayout || activePens.length !== n || activeMapSpec?.id !== mapId) {
+      rebuildPhysicsForLayout(n, r.pens?.length === n ? r.pens : defaultPensForLayout(n), mapId);
     }
 
     renderOnlineChips(r);
@@ -408,7 +423,8 @@ export function initOnlineController(host) {
       }
       if (lastStatusSeen.startsWith('lobby') || lastStatusSeen.startsWith('roundOver') || lastStatusSeen.startsWith('toss')) {
         hideScreen();
-        banner(`Round ${r.round}`, 'FLICK!');
+        const mLabel = activeMapSpec && activeMapSpec.id !== 'classic' ? ` · ${activeMapSpec.name}` : '';
+        banner(`Round ${r.round}${mLabel}`, 'FLICK!');
         sfx.bell();
       }
       lastStatusSeen = `playing_${r.version}`;
@@ -418,6 +434,7 @@ export function initOnlineController(host) {
         lastCommittedVersion = r.version;
         appliedFlickKey = '';
         snapToTruth(r.pens, false);
+        if (Array.isArray(r.fallShouts) && r.fallShouts.length) toast(r.fallShouts[0]);
       }
 
       // Trigger incoming shot replay when room.flick arrives for current version
@@ -589,11 +606,11 @@ export function initOnlineController(host) {
     if (!myPlacement || !roomData || myPlaceReady) return;
     const n = roomData.seats.length;
     const nextA = myPlacement.a + delta;
-    if (isPlacementValid(myPlacement.x, myPlacement.y, nextA, mySeat, n)) {
+    if (isPlacementValid(myPlacement.x, myPlacement.y, nextA, mySeat, n, roomData.activeMap || 'classic')) {
       myPlacement.a = nextA;
       net.submitPlacement(currentUser, roomData.code, { ...myPlacement, ready: false });
     } else {
-      toast('Keep your pen inside your desk zone');
+      toast('Keep your pen inside your zone & clear of hazards');
     }
   }
 
@@ -642,11 +659,14 @@ export function initOnlineController(host) {
     snapAnim = instant ? null : { start: performance.now(), dur: TIMERS.snapMs, from, to };
   }
 
+  let currentShotShouts = [];
+
   function playFlick(flick) {
     const r = roomData;
     if (!r || !activePens[flick.seat]) return;
     clearTimeout(hostShotFallbackTimer);
     snapAnim = null;
+    currentShotShouts = [];
 
     // Reset all pens cleanly to agreed start state before replaying flick identically
     r.pens.forEach((tp, i) => {
@@ -698,36 +718,18 @@ export function initOnlineController(host) {
     }));
     const fellSeats = nextPens.map((p, i) => (prevAlive[i] && !p.alive ? i : -1)).filter((i) => i >= 0);
     lastCommittedVersion = expectedVersion;
-    net.commitShotResult(currentUser, r.code, expectedVersion, { pens: nextPens, fellSeats, isHostFallback });
+    net.commitShotResult(currentUser, r.code, expectedVersion, { pens: nextPens, fellSeats, fallShouts: currentShotShouts, isHostFallback });
   }
 
   function runOnlineBotShot(r) {
     if (!roomData || roomData.version !== r.version || roomData.status !== 'playing' || roomData.flick) return;
     const me = activePens[r.turn];
-    const D = BOT_DIFF[r.settings?.botLevel || 'normal'] || BOT_DIFF.normal;
+    const diff = r.settings?.botLevel || 'normal';
     if (!me || !me.alive) return;
-
-    let best = null;
-    for (const t of activePens) {
-      if (!t.alive || t === me) continue;
-      const dx = t.position.x - me.position.x, dy = t.position.y - me.position.y, dist = Math.hypot(dx, dy) || 1;
-      const ux = dx / dist, uy = dy / dist, edge = edgeInfo(t.position.x, t.position.y, activePoly);
-      const push = ux * edge.nx + uy * edge.ny;
-      const after = edgeInfo(t.position.x + ux * 40, t.position.y + uy * 40, activePoly);
-      const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < 60 ? 0.6 : 0) + Math.random() * 0.3;
-      if (!best || score > best.score) best = { t, ux, uy, dist, score, edgeD: edge.d };
-    }
-    if (!best) return;
-    const err = (Math.random() - 0.5) * 2 * D.err;
-    const ang = Math.atan2(best.uy, best.ux) + err;
-    const dx = Math.cos(ang), dy = Math.sin(ang);
-    const travel = best.dist + 120 + Math.min(220, best.edgeD);
-    const power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
-    const off = (Math.random() - 0.5) * PEN_L * 0.7;
-    const gx = me.position.x + Math.cos(me.angle) * off;
-    const gy = me.position.y + Math.sin(me.angle) * off;
+    const shot = chooseBotShot(me, activePens, activeMapSpec || buildMapSpec(r.seats.length, r.activeMap || 'classic'), diff, Math.random);
+    if (!shot) return;
     const spinJitter = (Math.random() - 0.5) * 0.06;
-    net.sendFlick(currentUser, r.code, r.version, { seat: r.turn, gx, gy, dx, dy, power, spinJitter }).catch(() => {});
+    net.sendFlick(currentUser, r.code, r.version, { seat: r.turn, gx: shot.gx, gy: shot.gy, dx: shot.dx, dy: shot.dy, power: shot.power, spinJitter }).catch(() => {});
   }
 
   function onTimerTick() {
@@ -922,11 +924,17 @@ export function initOnlineController(host) {
         simAcc -= 1000 / 60;
         n++;
         for (const p of activePens) {
-          if (p.alive && !inPoly(p.position.x, p.position.y, activePoly)) {
+          if (!p.alive) continue;
+          const hz = checkPenHazard(p, activeMapSpec);
+          if (hz.out) {
             p.alive = false;
             Composite.remove(activeEngine.world, p);
             fallingPens.push({ owner: p.owner, t0: performance.now(), x: p.position.x, y: p.position.y, a: p.angle, vx: p.velocity.x, vy: p.velocity.y, va: p.angularVelocity });
             sfx.fall();
+            if (hz.shout) {
+              currentShotShouts.push(hz.shout);
+              toast(hz.shout);
+            }
           }
         }
       }
@@ -1070,7 +1078,7 @@ export function initOnlineController(host) {
   function handlePointerMove(wx, wy, cam) {
     if (placeDrag && myPlacement && roomData?.status === 'placing') {
       const nx = wx - placeDrag.ox, ny = wy - placeDrag.oy;
-      if (isPlacementValid(nx, ny, myPlacement.a, mySeat, roomData.seats.length)) {
+      if (isPlacementValid(nx, ny, myPlacement.a, mySeat, roomData.seats.length, roomData.activeMap || 'classic')) {
         myPlacement.x = nx;
         myPlacement.y = ny;
       }

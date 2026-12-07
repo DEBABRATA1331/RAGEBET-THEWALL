@@ -8,6 +8,7 @@ import {
   buildCupMatches,
   TIMERS,
 } from './pen-physics.js';
+import { DESK_MAP_LIST, resolveRoundMap } from './pen-maps.js';
 
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const makeCode = (n = 5) => Array.from({ length: n }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
@@ -33,6 +34,7 @@ export async function createPenRoom(user, opts = {}) {
   const winsNeeded = [1, 2, 3].includes(opts.winsNeeded) ? opts.winsNeeded : 2;
   const place = opts.place === 'free' ? 'free' : 'quick';
   const botLevel = ['easy', 'normal', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'normal';
+  const deskMap = opts.deskMap && (opts.deskMap === 'random' || DESK_MAP_LIST.some((m) => m.id === opts.deskMap)) ? opts.deskMap : 'random';
 
   for (let tries = 0; tries < 6; tries++) {
     const c = makeCode(5);
@@ -46,7 +48,8 @@ export async function createPenRoom(user, opts = {}) {
         status: 'lobby',
         seats: [makeSeat(user, 0, false)],
         playerIds: [user.uid],
-        settings: { maxPlayers, winsNeeded, place, botLevel },
+        settings: { maxPlayers, winsNeeded, place, botLevel, deskMap },
+        activeMap: resolveRoundMap(deskMap, 1),
         matchNumber: 1,
         round: 1,
         wins: { [user.uid]: 0 },
@@ -57,6 +60,7 @@ export async function createPenRoom(user, opts = {}) {
         placeStartedAt: 0,
         aim: null,
         flick: null,
+        fallShouts: [],
         tossWinner: 0,
         nextFirst: 0,
         firstOut: null,
@@ -202,10 +206,12 @@ export async function startPenRoom(user, code) {
     const tossWinner = Math.floor(Math.random() * n);
     const wins = Object.fromEntries(r.seats.map((s) => [s.uid, 0]));
     const isFree = r.settings?.place === 'free';
+    const activeMap = resolveRoundMap(r.settings?.deskMap || 'random', 1);
 
     tx.update(ref, {
       status: isFree ? 'placing' : 'toss',
       round: 1,
+      activeMap,
       wins,
       pens,
       tossWinner,
@@ -216,6 +222,7 @@ export async function startPenRoom(user, code) {
       winner: null,
       aim: null,
       flick: null,
+      fallShouts: [],
       rematch: [],
       placeStartedAt: isFree ? now() : 0,
       turnStartedAt: now(),
@@ -251,7 +258,7 @@ export async function revealPlacements(user, code, expectedVersion, placementsMa
         return { x: def.x, y: def.y, a: def.a, alive: true };
       }
       const raw = placementsMap[s.uid];
-      const safe = sanitizePlacement(raw, idx, n);
+      const safe = sanitizePlacement(raw, idx, n, r.activeMap || 'classic');
       return { ...safe, alive: true };
     });
     seatUids = r.seats.filter((s) => !s.bot).map((s) => s.uid);
@@ -335,7 +342,7 @@ export async function sendFlick(user, code, expectedVersion, { seat, gx, gy, dx,
   });
 }
 
-export async function commitShotResult(user, code, expectedVersion, { pens, fellSeats = [], isHostFallback = false }) {
+export async function commitShotResult(user, code, expectedVersion, { pens, fellSeats = [], fallShouts = [], isHostFallback = false }) {
   const ref = docRef('penRooms', code);
   let matchResult = null;
   await fb.fs.runTransaction(fb.db, async (tx) => {
@@ -391,6 +398,7 @@ export async function commitShotResult(user, code, expectedVersion, { pens, fell
         wins,
         flick: null,
         aim: null,
+        fallShouts,
         firstOut: null,
         nextFirst,
         lastRoundWinner: wIdx,
@@ -411,6 +419,7 @@ export async function commitShotResult(user, code, expectedVersion, { pens, fell
       pens: cleanPens,
       flick: null,
       aim: null,
+      fallShouts,
       firstOut,
       turn: nextTurn,
       turnStartedAt: now(),
@@ -434,15 +443,19 @@ export async function startNextRound(user, code, expectedVersion) {
     const pens = defaultPensForLayout(n);
     const isFree = r.settings?.place === 'free';
     const nextStarter = r.nextFirst ?? 0;
+    const nextRound = (r.round || 1) + 1;
+    const activeMap = resolveRoundMap(r.settings?.deskMap || 'random', nextRound, Math.random, r.activeMap);
 
     tx.update(ref, {
-      round: (r.round || 1) + 1,
+      round: nextRound,
+      activeMap,
       pens,
       status: isFree ? 'placing' : 'playing',
       turn: nextStarter,
       firstOut: null,
       aim: null,
       flick: null,
+      fallShouts: [],
       placeStartedAt: isFree ? now() : 0,
       turnStartedAt: now(),
       version: r.version + 1,
@@ -550,9 +563,11 @@ export async function voteRematch(user, code) {
       const tossWinner = Math.floor(Math.random() * n);
       const wins = Object.fromEntries(r.seats.map((s) => [s.uid, 0]));
       const isFree = r.settings?.place === 'free';
+      const activeMap = resolveRoundMap(r.settings?.deskMap || 'random', 1, Math.random, r.activeMap);
       tx.update(ref, {
         matchNumber: (r.matchNumber || 1) + 1,
         round: 1,
+        activeMap,
         wins,
         pens,
         tossWinner,
@@ -565,6 +580,7 @@ export async function voteRematch(user, code) {
         rematch: [],
         aim: null,
         flick: null,
+        fallShouts: [],
         placeStartedAt: isFree ? now() : 0,
         turnStartedAt: now(),
         version: (r.version || 0) + 1,
@@ -582,6 +598,7 @@ export async function createPenCup(user, opts = {}) {
   const winsNeeded = [1, 2, 3].includes(opts.winsNeeded) ? opts.winsNeeded : 2;
   const place = opts.place === 'free' ? 'free' : 'quick';
   const botLevel = ['easy', 'normal', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'normal';
+  const deskMap = opts.deskMap && (opts.deskMap === 'random' || DESK_MAP_LIST.some((m) => m.id === opts.deskMap)) ? opts.deskMap : 'random';
 
   for (let tries = 0; tries < 6; tries++) {
     const c = makeCode(6);
@@ -594,7 +611,7 @@ export async function createPenCup(user, opts = {}) {
         size,
         status: 'lobby',
         createdAt: now(),
-        settings: { winsNeeded, place, botLevel },
+        settings: { winsNeeded, place, botLevel, deskMap },
         players: [{
           uid: user.uid,
           name: user.name?.split(' ')[0] || user.name || 'Player',
@@ -674,7 +691,9 @@ async function ensureCupRoom(cup, match, creatorUid) {
         winsNeeded: cup.settings?.winsNeeded || 2,
         place: cup.settings?.place || 'quick',
         botLevel: cup.settings?.botLevel || 'normal',
+        deskMap: cup.settings?.deskMap || 'random',
       },
+      activeMap: resolveRoundMap(cup.settings?.deskMap || 'random', 1),
       matchNumber: 1,
       round: 1,
       wins: { [match.a.uid]: 0, [match.b.uid]: 0 },
@@ -687,6 +706,7 @@ async function ensureCupRoom(cup, match, creatorUid) {
       winner: null,
       aim: null,
       flick: null,
+      fallShouts: [],
       rematch: [],
       placeStartedAt: isFree ? now() : 0,
       turnStartedAt: now(),

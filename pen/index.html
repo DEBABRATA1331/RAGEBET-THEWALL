@@ -254,16 +254,41 @@ function edgeInfo(x, y, poly) { // distance to nearest edge + outward normal
   return best;
 }
 
-// ---------- desk texture (cached per shape) ----------
+// ---------- desk texture (cached per shape + mapSpec) ----------
 let deskCache = null;
-function buildDesk(poly) {
+function tracePoly(g, poly) {
+  g.beginPath();
+  poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+}
+function tracePolyReverse(g, poly) {
+  for (let i = poly.length - 1; i >= 0; i--) {
+    const [x, y] = poly[i];
+    if (i === poly.length - 1) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  }
+  g.closePath();
+}
+function buildDesk(poly, mapSpec = null) {
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   const w = Math.max(...xs) + 40, h = Math.max(...ys) + 40, c = document.createElement('canvas');
   c.width = w * 2; c.height = h * 2;
   const g = c.getContext('2d'); g.scale(2, 2); g.translate(20, 20);
-  g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
-  g.save(); g.shadowColor = '#000c'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = '#9b6a3c'; g.fill(); g.restore();
-  g.save(); g.clip();
+  const cuts = mapSpec?.brokenCorners || [];
+
+  // Desk outer silhouette (minus broken corners via nonzero/evenodd path)
+  const traceDeskShape = () => {
+    g.beginPath();
+    poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    for (const tri of cuts) tracePolyReverse(g, tri);
+  };
+
+  traceDeskShape();
+  g.save(); g.shadowColor = '#000c'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = '#9b6a3c'; g.fill('evenodd'); g.restore();
+  g.save();
+  traceDeskShape();
+  g.clip('evenodd');
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c08a55'); gr.addColorStop(1, '#94612f'); g.fillStyle = gr; g.fillRect(-20, -20, w, h);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 70; i++) { // grain
@@ -274,11 +299,102 @@ function buildDesk(poly) {
   g.globalAlpha = 0.16; g.fillStyle = '#2a1608'; g.textAlign = 'center';
   const cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length;
   g.save(); g.translate(cx, cy); g.rotate(-0.12); g.font = '64px Anton, Impact, sans-serif'; g.fillText('RAGE PEN', 0, 20);
-  g.font = '22px "Patrick Hand", cursive'; g.fillText('last bench forever', 0, 52); g.restore();
+  g.font = '22px "Patrick Hand", cursive'; g.fillText(mapSpec && mapSpec.id !== 'classic' ? mapSpec.name.toUpperCase() : 'last bench forever', 0, 52); g.restore();
   g.font = '20px "Patrick Hand", cursive'; g.fillText('R + P', cx - 120, cy - 110); g.fillText('9th B ✗', cx + 110, cy + 120);
+  g.globalAlpha = 1;
+
+  // Plank gap crack across midline (jumpable at speed)
+  for (const gap of mapSpec?.plankGaps || []) {
+    g.save();
+    g.lineCap = 'round';
+    g.strokeStyle = '#3b200d'; g.lineWidth = gap.halfW * 2 + 6;
+    g.beginPath(); g.moveTo(gap.x1, gap.y1); g.lineTo(gap.x2, gap.y2); g.stroke();
+    g.strokeStyle = '#120c09'; g.lineWidth = gap.halfW * 2;
+    g.beginPath(); g.moveTo(gap.x1, gap.y1); g.lineTo(gap.x2, gap.y2); g.stroke();
+    g.strokeStyle = '#e2b58566'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(gap.x1, gap.y1 - gap.halfW - 1.5); g.lineTo(gap.x2, gap.y2 - gap.halfW - 1.5); g.stroke();
+    g.restore();
+  }
+
+  // Inkwell hole in center
+  for (const h of mapSpec?.holes || []) {
+    g.save();
+    const rim = g.createRadialGradient(h.x, h.y, h.r * 0.4, h.x, h.y, h.r + 10);
+    rim.addColorStop(0, '#090910'); rim.addColorStop(0.75, '#11162a'); rim.addColorStop(0.92, '#2d1a0b'); rim.addColorStop(1, '#5c3a1c');
+    g.fillStyle = rim;
+    g.beginPath(); g.arc(h.x, h.y, h.r + 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#07080e';
+    g.beginPath(); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#6b84c244'; g.lineWidth = 3;
+    g.beginPath(); g.arc(h.x - 4, h.y - 4, h.r * 0.68, -0.8, 0.9); g.stroke();
+    g.strokeStyle = '#3d220e'; g.lineWidth = 3.5;
+    g.beginPath(); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+
+  // Static cover objects (eraser, sharpener, geometry box)
+  for (const obj of mapSpec?.objects || []) {
+    g.save();
+    g.translate(obj.x, obj.y);
+    g.rotate(obj.a);
+    g.fillStyle = '#00000055';
+    rr(-obj.w / 2 + 3, -obj.h / 2 + 5, obj.w, obj.h, 4, g); g.fill();
+    if (obj.kind === 'sharpener') {
+      g.fillStyle = '#1f6feb';
+      rr(-obj.w / 2, -obj.h / 2, obj.w, obj.h, 4, g); g.fill();
+      g.fillStyle = '#cbd5e1';
+      g.fillRect(-obj.w * 0.35, -3, obj.w * 0.7, 6);
+      g.fillStyle = '#334155';
+      g.beginPath(); g.arc(0, 0, 2.2, 0, Math.PI * 2); g.fill();
+    } else if (obj.kind === 'geometry') {
+      g.fillStyle = '#334155';
+      rr(-obj.w / 2, -obj.h / 2, obj.w, obj.h, 4, g); g.fill();
+      g.fillStyle = '#cbd5e1';
+      rr(-obj.w / 2 + 3, -obj.h / 2 + 2.5, obj.w - 6, obj.h - 5, 2.5, g); g.fill();
+      g.fillStyle = '#e8322f';
+      g.fillRect(-16, -2, 32, 4);
+    } else { // eraser
+      g.fillStyle = '#f5f4ef';
+      rr(-obj.w / 2, -obj.h / 2, obj.w, obj.h, 4, g); g.fill();
+      g.fillStyle = '#2563eb';
+      g.fillRect(-obj.w * 0.16, -obj.h / 2, obj.w * 0.56, obj.h);
+      g.strokeStyle = '#1d2433aa'; g.lineWidth = 1.5;
+      rr(-obj.w / 2, -obj.h / 2, obj.w, obj.h, 4, g); g.stroke();
+    }
+    g.restore();
+  }
+
   g.restore();
-  g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
-  g.lineWidth = 7; g.strokeStyle = '#5c3a1c'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#e2b585aa'; g.stroke();
+
+  // Desk outer border + broken corner cut edges
+  tracePoly(g, poly);
+  g.lineWidth = 7; g.strokeStyle = '#5c3a1c'; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#e2b585aa'; g.stroke();
+  for (const tri of cuts) {
+    g.save();
+    g.strokeStyle = '#3a1f0b'; g.lineWidth = 6; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(tri[1][0], tri[1][1]); g.lineTo(tri[2][0], tri[2][1]); g.stroke();
+    g.strokeStyle = '#e2b585bb'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(tri[1][0], tri[1][1]); g.lineTo(tri[2][0], tri[2][1]); g.stroke();
+    g.restore();
+  }
+
+  // Raised wooden rails (drawn above border with cast shadow & highlight bevel)
+  for (const rail of mapSpec?.rails || []) {
+    g.save();
+    g.translate(rail.x, rail.y);
+    g.rotate(rail.a);
+    g.fillStyle = '#00000066';
+    rr(-rail.w / 2 + 2, -rail.h / 2 + 5, rail.w, rail.h, 5, g); g.fill();
+    g.fillStyle = '#5a3216';
+    rr(-rail.w / 2, -rail.h / 2, rail.w, rail.h, 5, g); g.fill();
+    g.strokeStyle = '#2a1608'; g.lineWidth = 2;
+    rr(-rail.w / 2, -rail.h / 2, rail.w, rail.h, 5, g); g.stroke();
+    g.fillStyle = '#e5ba8999';
+    g.fillRect(-rail.w / 2 + 5, -rail.h / 2 + 2.2, rail.w - 10, 2.5);
+    g.restore();
+  }
+
   return { canvas: c, w, h };
 }
 
@@ -287,9 +403,12 @@ let game = null;
 class Game {
   constructor(players, opts) {
     this.players = players.map((p, i) => ({ ...p, color: p.color ?? i, wins: 0 }));
-    this.opts = opts; // {winsNeeded, diff, onEnd, title}
+    this.opts = opts; // {winsNeeded, diff, onEnd, title, deskMap}
     this.n = this.players.length;
     this.L = layout(this.n);
+    this.deskMapChoice = opts.deskMap || settings.deskMap || 'random';
+    this.activeMapId = null;
+    this.mapSpec = null;
     deskCache = buildDesk(this.L.poly);
     this.round = 0; this.starter = 0;
     this.reportedEnd = false;
@@ -297,8 +416,14 @@ class Game {
   }
   newRound() {
     this.round++;
+    const mapsApi = window.__penMaps;
+    this.activeMapId = mapsApi ? mapsApi.resolveRoundMap(this.deskMapChoice, this.round, Math.random, this.activeMapId) : 'classic';
+    this.mapSpec = mapsApi ? mapsApi.buildMapSpec(this.n, this.activeMapId) : { id: 'classic', name: 'Classic', poly: this.L.poly };
+    deskCache = buildDesk(this.L.poly, this.mapSpec);
+
     this.engine = Engine.create({ gravity: { x: 0, y: 0, scale: 0 } });
     this.engine.positionIterations = 8; this.engine.velocityIterations = 6;
+    if (mapsApi) mapsApi.addMapBodiesToWorld(Matter, this.engine.world, this.mapSpec);
     this.pens = this.L.seats.map((s, i) => {
       const b = Bodies.rectangle(s.x, s.y, PEN_L, PEN_W, { chamfer: { radius: 4.5 }, frictionAir: AIR, friction: 0.03, restitution: 0.6, density: 0.0026, label: 'pen' + i });
       Body.setInertia(b, b.inertia * 0.45); // lighter to rotate: pens twirl on hits
@@ -321,7 +446,8 @@ class Game {
     this.roundWinner = -1;
     this.state = 'intro'; this.introT = performance.now();
     renderChips(); setMsg('');
-    banner(`Round ${this.round}`, 'FLICK!');
+    const mapLabel = this.mapSpec && this.mapSpec.id !== 'classic' ? ` · ${this.mapSpec.name}` : '';
+    banner(`Round ${this.round}${mapLabel}`, 'FLICK!');
     sfx.bell();
     setTimeout(() => { if (game === this && this.state === 'intro') this.beginTurn(); }, 1500);
   }
@@ -344,29 +470,33 @@ class Game {
   }
   botShot() {
     if (game !== this || this.state !== 'bot') return;
-    const me = this.pens[this.turn], D = DIFF[this.opts.diff] || DIFF.normal;
-    const poly = this.L.poly;
-    let best = null;
-    for (const t of this.pens) {
-      if (!t.alive || t === me) continue;
-      const dx = t.position.x - me.position.x, dy = t.position.y - me.position.y, dist = Math.hypot(dx, dy);
-      const ux = dx / dist, uy = dy / dist, edge = edgeInfo(t.position.x, t.position.y, poly);
-      const push = ux * edge.nx + uy * edge.ny; // 1 = shoving it straight off
-      // own safety: how close am I to an edge along the shot line after the hit
-      const after = edgeInfo(t.position.x + ux * 40, t.position.y + uy * 40, poly);
-      const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < 60 ? 0.6 : 0) + Math.random() * 0.3;
-      if (!best || score > best.score) best = { t, ux, uy, dist, score, edgeD: edge.d };
+    const me = this.pens[this.turn];
+    const mapsApi = window.__penMaps;
+    let shot = mapsApi ? mapsApi.chooseBotShot(me, this.pens, this.mapSpec, this.opts.diff || 'normal', Math.random) : null;
+    if (!shot) {
+      const D = DIFF[this.opts.diff] || DIFF.normal;
+      const poly = this.L.poly;
+      let best = null;
+      for (const t of this.pens) {
+        if (!t.alive || t === me) continue;
+        const dx = t.position.x - me.position.x, dy = t.position.y - me.position.y, dist = Math.hypot(dx, dy);
+        const ux = dx / dist, uy = dy / dist, edge = edgeInfo(t.position.x, t.position.y, poly);
+        const push = ux * edge.nx + uy * edge.ny;
+        const after = edgeInfo(t.position.x + ux * 40, t.position.y + uy * 40, poly);
+        const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < 60 ? 0.6 : 0) + Math.random() * 0.3;
+        if (!best || score > best.score) best = { t, ux, uy, dist, score, edgeD: edge.d };
+      }
+      if (!best) return;
+      const err = (Math.random() - 0.5) * 2 * D.err;
+      const ang = Math.atan2(best.uy, best.ux) + err;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const travel = best.dist + 120 + Math.min(220, best.edgeD);
+      const power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
+      const off = (Math.random() - 0.5) * PEN_L * 0.7;
+      shot = { gx: me.position.x + Math.cos(me.angle) * off, gy: me.position.y + Math.sin(me.angle) * off, dx, dy, power };
     }
-    if (!best) return;
-    const err = (Math.random() - 0.5) * 2 * D.err;
-    const ang = Math.atan2(best.uy, best.ux) + err;
-    const dx = Math.cos(ang), dy = Math.sin(ang);
-    const travel = best.dist + 120 + Math.min(220, best.edgeD);
-    const power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
-    const off = (Math.random() - 0.5) * PEN_L * 0.7;
-    const gx = me.position.x + Math.cos(me.angle) * off, gy = me.position.y + Math.sin(me.angle) * off;
-    this.botAim = { gx, gy, dx, dy, power, t: performance.now() };
-    setTimeout(() => { if (game === this && this.state === 'bot') { this.botAim = null; this.flick(me, gx, gy, dx, dy, power); } }, 520);
+    this.botAim = { gx: shot.gx, gy: shot.gy, dx: shot.dx, dy: shot.dy, power: shot.power, t: performance.now() };
+    setTimeout(() => { if (game === this && this.state === 'bot') { this.botAim = null; this.flick(me, shot.gx, shot.gy, shot.dx, shot.dy, shot.power); } }, 520);
   }
   step(dt) {
     this.acc = (this.acc || 0) + Math.min(dt, 100);
@@ -381,13 +511,16 @@ class Game {
     }
   }
   checkFalls() {
+    const mapsApi = window.__penMaps;
     for (const p of this.pens) {
       if (!p.alive) continue;
-      if (!inPoly(p.position.x, p.position.y, this.L.poly)) {
+      const hz = mapsApi ? mapsApi.checkPenHazard(p, this.mapSpec) : { out: !inPoly(p.position.x, p.position.y, this.L.poly), reason: 'edge', shout: '' };
+      if (hz.out) {
         p.alive = false;
         Composite.remove(this.engine.world, p);
         this.falling.push({ pen: p, t0: performance.now(), x: p.position.x, y: p.position.y, a: p.angle, vx: p.velocity.x, vy: p.velocity.y, va: p.angularVelocity });
         sfx.fall();
+        if (hz.shout) toast(hz.shout);
         renderChips();
       }
     }
@@ -680,9 +813,10 @@ const shapeIcon = (n) => {
   const path = n === 2 ? 'M8 4h20v28H8z' : n === 3 ? 'M18 4l15 27H3z' : 'M4 4h28v28H4z';
   return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="${path}" fill="#c08a55" stroke="#1d2433" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 };
-let settings = { diff: 'normal', wins: 2 };
+let settings = { diff: 'normal', wins: 2, deskMap: 'random' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('ragepen.settings') || '{}')); } catch (e) {}
 const saveSettings = () => { try { localStorage.setItem('ragepen.settings', JSON.stringify(settings)); } catch (e) {} };
+const DESK_OPTS = [['random', 'Random'], ['classic', 'Classic'], ['railed', 'Railed'], ['inkwell', 'Inkwell'], ['broken', 'Broken'], ['exam', 'Exam Hall']];
 function segHTML(name, opts, cur) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 function bindSegs(onChange) {
   screenEl.querySelectorAll('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => {
@@ -728,9 +862,10 @@ function botSetup() {
   showPage(`<h2>vs Bot</h2>
     <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
     <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
     <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
   bindSegs((k, v) => { settings[k] = k === 'wins' ? +v : v; saveSettings(); });
-  $('#go').onclick = () => startMatch([{ name: 'You', bot: false }, { name: 'Bot', bot: true }], { title: 'vs Bot' });
+  $('#go').onclick = () => startMatch([{ name: 'You', bot: false }, { name: 'Bot', bot: true }], { title: 'vs Bot', deskMap: settings.deskMap });
   $('#back').onclick = showMenu;
 }
 function seatsHTML(seats) {
@@ -750,16 +885,17 @@ function friendsSetup(n) {
     ${seatsHTML(seats)}
     <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
     <div class="lbl">Bot level (if any)</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
+    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
     <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
   bindSeats(friendSeats);
   bindSegs((k, v) => { if (k === 'n') return friendsSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
-  $('#go').onclick = () => startMatch(friendSeats.slice(0, n).map((s) => ({ ...s })), { title: `${n} players` });
+  $('#go').onclick = () => startMatch(friendSeats.slice(0, n).map((s) => ({ ...s })), { title: `${n} players`, deskMap: settings.deskMap });
   $('#back').onclick = showMenu;
 }
 function startMatch(players, extra = {}) {
   hideScreen(); hud(true);
   game = new Game(players, {
-    winsNeeded: extra.winsNeeded || settings.wins, diff: settings.diff, title: extra.title,
+    winsNeeded: extra.winsNeeded || settings.wins, diff: settings.diff, title: extra.title, deskMap: extra.deskMap || settings.deskMap,
     onEnd: extra.onEnd || ((w, g) => {
       const P = g.players[w];
       const mode = g.n === 2 ? (g.players.some((p) => p.bot) && g.players.some((p) => !p.bot) ? `vs Bot · ${settings.diff}` : '1 v 1 · Rectangle desk') : g.n === 3 ? '3 players · Triangle desk' : '4 players · Square desk';
@@ -784,6 +920,7 @@ function cupSetup(size) {
     ${seatsHTML(seats)}
     <div class="lbl">Rounds to win each match</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
     <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
+    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
     <button class="btn primary" id="go">Draw the bracket</button><button class="btn ghost" id="back">Back</button>`);
   bindSeats(cupSeats);
   bindSegs((k, v) => { if (k === 'size') return cupSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
@@ -864,7 +1001,10 @@ else {
 <script type="module">
   import { initFirebase, signInWithGoogle, isConfigured } from '/js/firebase.js';
   import { recordSideGameResult } from '/js/sidegames.js';
+  import * as penMaps from '/pen/pen-maps.js';
   import { initOnlineController } from '/pen/pen-online-ui.js';
+
+  window.__penMaps = penMaps;
 
   let currentUser = null;
   let lastResultStatus = null;
