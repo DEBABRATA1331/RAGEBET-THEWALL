@@ -766,50 +766,68 @@ export function initOnlineController(host) {
   }
 
   // ---------------- End Screen & Side-Game Stats ----------------
-  async function renderOnlineResult(r) {
+  function renderOnlineResult(r) {
     const w = r.winner ?? 0;
     const key = `${r.code}_${r.matchNumber}_${r.version}`;
+    const L = penLayout(r.seats.length);
+    const desk = simDesk || buildDesk(L.poly);
     const players = r.seats.map((s) => ({ name: s.name, wins: r.wins?.[s.uid] || 0, color: s.color, bot: s.bot }));
-    const fakeG = { L: { poly: penLayout(r.seats.length).poly }, players, pens: activePens.length ? activePens : [] };
-    const wp = players[w];
+    const pensForCard = activePens.length ? activePens : (r.pens || []);
+    const fakeG = { L: { poly: L.poly }, desk, players, pens: pensForCard };
+    const wp = players[w] || players[0];
 
-    if (endScreenShownKey !== key) {
+    const isNewResult = endScreenShownKey !== key;
+    if (isNewResult) {
       endScreenShownKey = key;
+      lastStreakRes = null;
       sfx.win();
-      if (role === 'player' && currentUser) {
-        const humanWon = r.seats[w]?.uid === currentUser.uid;
-        lastStreakRes = await recordSideGameResult(currentUser, {
-          gameId: 'pen',
-          won: humanWon,
-          once: `pen_${r.code}_${r.matchNumber}`,
-        });
-      }
     }
 
     const activeHumans = r.seats.filter((s) => !s.bot && s.connected !== false).length;
     const votedCount = (r.rematch || []).length;
     const iVoted = (r.rematch || []).includes(currentUser?.uid);
-    const streakText = lastStreakRes?.saved
-      ? `<div class="rb-streak-note saved">Streak kept alive! Saved to your Last Bench stats.</div>`
-      : '';
 
-    const C = makeCard(fakeG, w, wp.bot ? 'Bot won' : 'Online winner', `${r.seats.length} players · ${r.code}`);
+    let C = null;
+    try {
+      C = makeCard(fakeG, w, wp.bot ? 'Bot won' : 'Online winner', `${r.seats.length} players · ${r.code}`);
+    } catch {}
+
+    const streakNoteHTML = lastStreakRes?.saved
+      ? '<div id="olStreakNote" class="rb-streak-note saved">Streak kept alive! Saved to your Last Bench stats.</div>'
+      : '<div id="olStreakNote" class="rb-streak-note">Saving streak…</div>';
     const extraBtns = r.cupCode
       ? `<button class="btn primary" id="olCupBack">Back to bracket</button><button class="btn ghost" id="olLeave">Leave</button>`
       : `${role === 'player' ? `<button class="btn" id="olRematch" style="justify-content:center;">${iVoted ? `Waiting (${votedCount}/${activeHumans})` : `Rematch (${votedCount}/${activeHumans})`}</button>` : ''}<button class="btn ghost" id="olLeave">Leave room</button>`;
 
     showPage(`<div class="lbl">Match Over · ${esc(r.code)}</div>
-      <img class="card-img" alt="Result card: ${esc(wp.name)} wins" src="${C.toDataURL('image/png')}">
-      ${streakText}
-      <button class="btn primary" id="olShareCard">Share result card</button>
+      ${C ? `<img class="card-img" alt="Result card: ${esc(wp.name)} wins" src="${C.toDataURL('image/png')}">` : `<div class="big" style="color:${PEN_COLORS[wp.color % 4].cap}">${esc(wp.name)} wins!</div>`}
+      ${streakNoteHTML}
+      ${C ? '<button class="btn primary" id="olShareCard">Share result card</button>' : ''}
       ${extraBtns}`);
 
-    document.getElementById('olShareCard').onclick = () => shareCard(C, `${wp.name} beat the pen in RAGE Pen! Play with friends: www.ragebeat.space/pen`);
+    const shareBtn = document.getElementById('olShareCard');
+    if (shareBtn && C) shareBtn.onclick = () => shareCard(C, `${wp.name} beat the pen in RAGE Pen! Play with friends: www.ragebeat.space/pen`);
     const remBtn = document.getElementById('olRematch');
     if (remBtn) remBtn.onclick = () => net.voteRematch(currentUser, r.code);
     const cupBack = document.getElementById('olCupBack');
     if (cupBack) cupBack.onclick = () => { const cc = r.cupCode; resetSimState(); enterCup(cc); };
     document.getElementById('olLeave').onclick = leaveToMenu;
+
+    if (isNewResult && role === 'player' && currentUser) {
+      const humanWon = r.seats[w]?.uid === currentUser.uid;
+      recordSideGameResult(currentUser, {
+        gameId: 'pen',
+        won: humanWon,
+        once: `pen_${r.code}_${r.matchNumber}`,
+      }).then((res) => {
+        lastStreakRes = res;
+        const noteEl = document.getElementById('olStreakNote');
+        if (noteEl && res?.saved) {
+          noteEl.className = 'rb-streak-note saved';
+          noteEl.textContent = 'Streak kept alive! Saved to your Last Bench stats.';
+        }
+      }).catch(() => {});
+    }
   }
 
   // ---------------- Online Tournaments ----------------

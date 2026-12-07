@@ -82,3 +82,9 @@ test('Pen Online Step 4: Online knockout bracket builder (4P & 8P)', () => {
   assert.equal(m8.length, 7); // 4 QF + 2 SF + 1 F
   assert.equal(m8.filter((m) => m.round === 0).length, 4);
 });
+
+test('Pen Online Step 5: makeCard handles online desk fallback safely without null deskCache crash', () => {
+  const penHtml = fs.readFileSync(new URL('../pen/index.html', import.meta.url), 'utf8');
+  assert.ok(penHtml.includes('g.desk || deskCache || buildDesk(g.L.poly)'));
+  assert.ok(penHtml.includes('user-select:none'));
+});

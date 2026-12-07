@@ -37,8 +37,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 </head>
 <body>
 <style>
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;z-index:2}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;z-index:2;user-select:none;-webkit-user-select:none}
 .hud>*{pointer-events:auto}
 #top{top:0;padding-top:max(10px,env(safe-area-inset-top))}
 #bottom{bottom:0;justify-content:center;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
@@ -581,11 +581,19 @@ function makeCard(g, w, title, sub) {
   x.fillText(P.name.toUpperCase(), 540, 410);
   x.font = '600 32px Inter, sans-serif'; x.fillStyle = '#ffffffcc'; x.fillText(sub, 540, 470);
   // mini desk with the final position
+  const dc = g.desk || deskCache || buildDesk(g.L.poly);
   const poly = g.L.poly, xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), bw = Math.max(...xs), bh = Math.max(...ys);
   const sc = Math.min(760 / bw, 560 / bh), ox = 540 - (bw * sc) / 2, oy = 520 + (580 - bh * sc) / 2;
   x.save(); x.translate(ox, oy); x.scale(sc, sc);
-  x.drawImage(deskCache.canvas, -20, -20, deskCache.w, deskCache.h);
-  g.pens.forEach((p) => { if (p.alive) drawPen(p.position.x, p.position.y, p.angle, g.players[p.owner].color, 1, 1, false, x); });
+  x.drawImage(dc.canvas, -20, -20, dc.w, dc.h);
+  (g.pens || []).forEach((p, idx) => {
+    if (p.alive === false) return;
+    const px = p.position ? p.position.x : p.x;
+    const py = p.position ? p.position.y : p.y;
+    const pa = p.position ? p.angle : p.a;
+    const colIdx = g.players[p.owner ?? idx]?.color ?? idx;
+    drawPen(px, py, pa, colIdx, 1, 1, false, x);
+  });
   x.restore();
   // score chips
   const items = g.players.map((p) => [p.name, p.wins, COLORS[p.color].cap]);
