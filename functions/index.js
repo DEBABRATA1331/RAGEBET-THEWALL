@@ -460,3 +460,26 @@ export const monthlySeasonSwitch = onSchedule({
     }
   }
 });
+
+// Delete RAGE Pen online rooms older than 24 hours (and finished cups > 24h old).
+export const cleanupOldPenRooms = onSchedule('every 6 hours', async () => {
+  const cutoff = Date.now() - 24 * 3600 * 1000;
+  const oldRooms = await db.collection('penRooms').where('createdAt', '<', cutoff).limit(200).get();
+  for (const docSnap of oldRooms.docs) {
+    const placementsSnap = await docSnap.ref.collection('placements').get();
+    if (!placementsSnap.empty) {
+      const batch = db.batch();
+      placementsSnap.docs.forEach((p) => batch.delete(p.ref));
+      await batch.commit();
+    }
+    await docSnap.ref.delete();
+  }
+
+  const oldCups = await db.collection('penCups').where('createdAt', '<', cutoff).limit(100).get();
+  for (const cSnap of oldCups.docs) {
+    const c = cSnap.data();
+    if (c.status === 'done' || c.createdAt < Date.now() - 72 * 3600 * 1000) {
+      await cSnap.ref.delete();
+    }
+  }
+});

@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b0c14">
 <title>RAGE Pen – Beat the Pen</title>
+<meta name="description" content="Pen fight on the last bench! Flick your pen and knock theirs off the desk with friends online.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RAGE Pen – Beat the Pen">
+<meta property="og:description" content="Pen fight on the last bench! Flick your pen and knock theirs off the desk with friends online.">
+<meta property="og:url" content="https://www.ragebeat.space/pen">
+<meta property="og:image" content="https://www.ragebeat.space/pen/og-pen.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RAGE Pen – Beat the Pen">
+<meta name="twitter:description" content="Pen fight on the last bench! Flick your pen and knock theirs off the desk with friends online.">
+<meta name="twitter:image" content="https://www.ragebeat.space/pen/og-pen.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
@@ -38,6 +50,33 @@ button{font:inherit;cursor:pointer;color:inherit}
 .rb-streak-note{margin:8px 0 12px;padding:9px 12px;border-radius:10px;border:2px dashed #1d243344;background:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .rb-streak-note.saved{border-color:#16a34a;background:#e8f8ee;color:#0c5c2a}
 .rb-signin-btn{background:#e8322f;color:#fff;border:0;border-radius:8px;padding:6px 11px;font:800 12px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.timer-pill{min-width:48px;height:36px;padding:0 10px;border-radius:999px;background:#00000088;color:#fff;font:800 13px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;border:2px solid #ffffff33;flex:none}
+.timer-pill[hidden]{display:none}
+.timer-pill.warn{border-color:#ff3b2f;color:#ff8078;animation:pulseWarn .7s infinite}
+@keyframes pulseWarn{50%{transform:scale(1.06)}}
+.place-bar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px}
+.place-bar[hidden]{display:none}
+.place-bar button{min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid #1d2433;background:#fbf7ea;color:#1d2433;font:800 13px Inter,sans-serif;box-shadow:2px 3px 0 #1d2433}
+.place-bar button.ready{background:#16a34a;color:#fff;border-color:#0c5c2a;box-shadow:2px 3px 0 #0c5c2a}
+.ol-big-code{font-family:Anton,Impact,sans-serif;font-size:48px;letter-spacing:6px;text-align:center;color:var(--red);margin:2px 0 4px}
+.ol-share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.ol-wa-btn{background:#16a34a;color:#fff;border-color:#0c5c2a;box-shadow:3px 4px 0 #0c5c2a;text-decoration:none}
+.ol-seats{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.ol-seat{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);border-left:5px solid var(--c,#1d2433);border-radius:10px;padding:8px 10px;font-size:14px}
+.ol-seat.empty{opacity:.65;border-style:dashed}
+.ol-seat b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-seat .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.ol-av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.ol-av.init{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
+.ol-mini-btn{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:4px 9px;font:800 12px Inter,sans-serif}
+.ol-mini-btn.danger{color:#c0251f;border-color:#c0251f}
+.ol-join-row{display:flex;gap:8px;margin:2px 0 10px}
+.ol-join-row input{flex:1;min-height:48px;border:2.5px solid var(--ink);border-radius:12px;padding:8px 12px;font:800 16px Inter,sans-serif;text-transform:uppercase;letter-spacing:2px;background:#fff}
+.ol-join-btn{width:auto;min-height:48px;margin:0;padding:8px 16px;justify-content:center}
+.toss-stage{height:140px;display:flex;align-items:center;justify-content:center}
+.toss-spin{width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff;border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:40px;animation:tossFlip 1.1s cubic-bezier(.2,.8,.3,1) forwards}
+.toss-spin.bottle{background:#ffd23f;color:var(--ink)}
+@keyframes tossFlip{0%{transform:rotate(0) scale(.7)}60%{transform:rotate(calc(var(--deg,720deg) * .8)) scale(1.15)}100%{transform:rotate(var(--deg,720deg)) scale(1)}}
 #chips{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
 .chip{display:flex;align-items:center;gap:6px;background:#00000066;color:#fff;border-radius:999px;padding:5px 10px 5px 6px;font-weight:700;font-size:13px;border:2px solid transparent;transition:transform .2s}
 .chip i{width:14px;height:14px;border-radius:50%;flex:none}
@@ -55,9 +94,17 @@ button{font:inherit;cursor:pointer;color:inherit}
   </a>
   <button class="iconbtn" id="quit" aria-label="Back to menu">&#x2715;</button>
   <div id="chips"></div>
+  <span class="timer-pill" id="timerPill" hidden></span>
   <button class="iconbtn" id="mute" aria-label="Sound on or off">&#x266A;</button>
 </div>
-<div class="hud" id="bottom" hidden><div id="msg"></div><div id="power"><i></i></div></div>
+<div class="hud" id="bottom" hidden>
+  <div class="place-bar" id="placeBar" hidden>
+    <button type="button" id="plRotL">&#x21BA; -15&deg;</button>
+    <button type="button" class="ready" id="plReady">Ready!</button>
+    <button type="button" id="plRotR">+15&deg; &#x21BB;</button>
+  </div>
+  <div id="msg"></div><div id="power"><i></i></div>
+</div>
 
 <style>
 #screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:#120d0bcc;overflow:auto}
@@ -285,11 +332,12 @@ class Game {
     else { this.state = 'aim'; setMsg(`${p.name === 'You' ? 'Your' : p.name + "'s"} turn: pull back from your pen and let go`); }
     renderChips();
   }
-  flick(pen, gx, gy, dx, dy, power) {
+  flick(pen, gx, gy, dx, dy, power, spinJitter = null) {
     Body.setVelocity(pen, { x: dx * power * MAXV, y: dy * power * MAXV });
     const rx = gx - pen.position.x, ry = gy - pen.position.y;
     const lever = (rx * dy - ry * dx) / (PEN_L / 2); // -1..1: where along the pen you hit
-    Body.setAngularVelocity(pen, (lever * 0.42 + (Math.random() - 0.5) * 0.06) * power);
+    const jitter = typeof spinJitter === 'number' ? spinJitter : (Math.random() - 0.5) * 0.06;
+    Body.setAngularVelocity(pen, (lever * 0.42 + jitter) * power);
     sfx.flick();
     this.state = 'moving'; this.moveStart = performance.now(); this.calmFrames = 0;
     setMsg('');
@@ -382,7 +430,9 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 function updateCam() {
-  const poly = game.L.poly, xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const onlinePoly = window.__onlinePenCtrl?.isActive() ? window.__onlinePenCtrl.getPoly() : null;
+  const poly = onlinePoly || game.L.poly;
+  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   const bw = Math.max(...xs), bh = Math.max(...ys);
   const top = 70, bottom = 86, availH = H - top - bottom;
   const s = Math.min((W - 24) / (bw + 70), availH / (bh + 70));
@@ -415,6 +465,12 @@ function frame(t) {
   ctx.fillStyle = '#1a1512'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#ffffff07';
   for (let i = -H; i < W; i += 46) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 18, 0); ctx.lineTo(i + 18 + H, H); ctx.lineTo(i + H, H); ctx.fill(); }
+  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
+    updateCam();
+    ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy);
+    window.__onlinePenCtrl.stepAndDraw(dt, ctx, cam);
+    return;
+  }
   if (!game) return;
   game.step(dt);
   updateCam();
@@ -465,16 +521,25 @@ function penHit(pen, wx, wy) {
   return { ok: Math.abs(along) < PEN_L / 2 + 26 && Math.abs(across) < PEN_W / 2 + 30, gx: pen.position.x + c * t, gy: pen.position.y + s * t };
 }
 cv.addEventListener('pointerdown', (e) => {
+  const w = toWorld(e.clientX, e.clientY);
+  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
+    window.__onlinePenCtrl.handlePointerDown(w.x, w.y, e.pointerId, cv);
+    return;
+  }
   if (!game || game.state !== 'aim') return;
-  const w = toWorld(e.clientX, e.clientY), pen = game.pens[game.turn];
+  const pen = game.pens[game.turn];
   const h = penHit(pen, w.x, w.y);
   if (!h.ok) { setMsg(`Grab your ${COLORS[game.players[game.turn].color].name.toLowerCase()} pen first`); return; }
   cv.setPointerCapture(e.pointerId);
   drag = { gx: h.gx, gy: h.gy, wx: w.x, wy: w.y, dx: 0, dy: 0, power: 0 };
 });
 cv.addEventListener('pointermove', (e) => {
-  if (!drag) return;
   const w = toWorld(e.clientX, e.clientY);
+  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
+    window.__onlinePenCtrl.handlePointerMove(w.x, w.y, cam);
+    return;
+  }
+  if (!drag) return;
   const px = drag.gx - w.x, py = drag.gy - w.y, d = Math.hypot(px, py);
   drag.wx = w.x; drag.wy = w.y;
   drag.power = Math.min(1, (d * cam.s) / MAXDRAG);
@@ -482,6 +547,10 @@ cv.addEventListener('pointermove', (e) => {
   $('#power').style.visibility = 'visible'; $('#power i').style.width = drag.power * 100 + '%';
 });
 const endDrag = () => {
+  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
+    window.__onlinePenCtrl.handlePointerUp();
+    return;
+  }
   if (!drag) return;
   const d = drag; drag = null; $('#power').style.visibility = 'hidden';
   if (d.power < 0.06) { setMsg('Pull back further for more power'); return; }
@@ -583,7 +652,13 @@ function toast(t) {
   const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
   setTimeout(() => (el.style.opacity = 0), 1800); setTimeout(() => el.remove(), 2300);
 }
-$('#quit').onclick = () => { game = null; showMenu(); };
+$('#quit').onclick = () => {
+  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
+    window.__onlinePenCtrl.leaveToMenu();
+    return;
+  }
+  game = null; showMenu();
+};
 const setMuteLabel = () => { $('#mute').style.opacity = muted ? 0.4 : 1; };
 $('#mute').onclick = () => { muted = !muted; try { localStorage.setItem('ragepen.mute', muted ? '1' : '0'); } catch (e) {} setMuteLabel(); };
 setMuteLabel();
@@ -614,11 +689,16 @@ function showMenu() {
   showPage(`<a class="rb-home-pill" href="/" title="Back to RageBeat Home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eb4a3f"/><path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/><path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/></svg><span>RageBeat</span></a>
     <h1 class="logo"><span class="r">RAGE</span><span class="p">PEN</span></h1>
     <div class="tag">Beat the Pen &#x270E;</div>
+    <button class="btn" id="mOnline"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12" fill="#e8322f" stroke="#1d2433" stroke-width="2.5"/><path d="M6 18h24M18 6a14 14 0 0 1 0 24M18 6a14 14 0 0 0 0 24" fill="none" stroke="#fbf7ea" stroke-width="2"/></svg><span>Play online with friends<small>Share WhatsApp link · 2–4 phones or Cup</small></span></button>
     <button class="btn" id="mBot"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="10" width="24" height="18" rx="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><circle cx="14" cy="19" r="2.6" fill="#1d2433"/><circle cx="22" cy="19" r="2.6" fill="#1d2433"/><path d="M18 10V5" stroke="#1d2433" stroke-width="2.5"/></svg><span>vs Bot<small>Quick 1 v 1 on the desk</small></span></button>
     <button class="btn" id="mFriends">${shapeIcon(3)}<span>Play with friends<small>2 rectangle · 3 triangle · 4 square</small></span></button>
     <button class="btn" id="mCup"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 5h16v8a8 8 0 01-16 0z" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><path d="M18 21v6M12 31h12" stroke="#1d2433" stroke-width="2.5"/></svg><span>Tournament<small>4 or 8 players, knockout</small></span></button>
     <button class="btn ghost" id="mRules">How to play</button>
     <div class="foot">Last Bench · RageBeat</div>`);
+  $('#mOnline').onclick = () => {
+    if (window.__onlinePenCtrl) window.__onlinePenCtrl.openOnlineMenu();
+    else toast('Online mode loading…');
+  };
   $('#mBot').onclick = botSetup;
   $('#mFriends').onclick = () => friendsSetup(2);
   $('#mCup').onclick = () => cupSetup(4);
@@ -755,21 +835,34 @@ function bracket() {
   $('#menu').onclick = () => { cup = null; showMenu(); };
 }
 
-// test hook for automated checks
+// test & online bridge hooks
+window.__penBridge = {
+  Matter, esc, sfx, toast, banner, setMsg, showPage, hideScreen, hud,
+  segHTML, bindSegs, makeCard, shareCard, buildDesk, drawPen,
+  onExitToMenu: showMenu,
+};
 window.__ragepen = { get game() { return game; }, startMatch, layout, inPoly, settings };
 showMenu();
 const intro = $('#intro');
 const endIntro = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); };
-intro.addEventListener('click', endIntro);
-setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
+const hasDeepLink = /[?&](room|cup)=/i.test(location.search);
+if (hasDeepLink) { intro.remove(); }
+else {
+  intro.addEventListener('click', endIntro);
+  setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
+}
 }
 </script>
 <script type="module">
   import { initFirebase, signInWithGoogle, isConfigured } from '/js/firebase.js';
   import { recordSideGameResult } from '/js/sidegames.js';
+  import { initOnlineController } from '/pen/pen-online-ui.js';
 
   let currentUser = null;
   let lastResultStatus = null;
+
+  const onlineCtrl = initOnlineController(window.__penBridge);
+  window.__onlinePenCtrl = onlineCtrl;
 
   function renderNote() {
     const el = document.getElementById('rbStreakNote');
@@ -807,6 +900,7 @@ setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 30
 
   initFirebase((u) => {
     currentUser = u;
+    onlineCtrl.onUserChange(u);
     renderNote();
   }).catch(() => {});
 </script>

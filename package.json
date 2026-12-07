@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.mjs",
-    "test": "node --test tests/engine.test.mjs tests/competitive.test.mjs && node tests/sim.mjs"
+    "test": "node --test tests/engine.test.mjs tests/competitive.test.mjs tests/pen-online.test.mjs && node tests/sim.mjs"
   }
 }

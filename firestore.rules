@@ -97,5 +97,61 @@ service cloud.firestore {
       );
       allow delete: if false;
     }
+
+    // RAGE Pen online rooms (casual Last Bench side game; shooter-refereed physics).
+    match /penRooms/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.seats.size() <= 4
+        && (
+          (request.resource.data.host == request.auth.uid
+            && request.auth.uid in request.resource.data.playerIds
+            && request.resource.data.status == 'lobby')
+          ||
+          (request.resource.data.cupCode is string
+            && request.auth.uid in get(/databases/$(database)/documents/penCups/$(request.resource.data.cupCode)).data.playerIds)
+        );
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.playerIds ||
+        (resource.data.status == 'lobby'
+          && request.resource.data.seats.size() <= 4
+          && request.resource.data.playerIds.size() == resource.data.playerIds.size() + 1
+          && request.auth.uid in request.resource.data.playerIds
+          && request.resource.data.playerIds.hasAll(resource.data.playerIds)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats', 'playerIds']))
+      );
+      allow delete: if false;
+
+      // Secret placements until host reveals them; host can delete after reveal.
+      match /placements/{uid} {
+        allow read: if signedIn() && (
+          request.auth.uid == uid ||
+          get(/databases/$(database)/documents/penRooms/$(code)).data.host == request.auth.uid ||
+          (request.auth.uid in get(/databases/$(database)/documents/penRooms/$(code)).data.playerIds
+            && get(/databases/$(database)/documents/penRooms/$(code)).data.status != 'placing')
+        );
+        allow create, update: if signedIn() && request.auth.uid == uid;
+        allow delete: if signedIn() && (
+          request.auth.uid == uid ||
+          get(/databases/$(database)/documents/penRooms/$(code)).data.host == request.auth.uid
+        );
+      }
+    }
+
+    // RAGE Pen online knockout tournaments.
+    match /penCups/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.status == 'lobby'
+        && request.auth.uid in request.resource.data.playerIds;
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.playerIds ||
+        (resource.data.status == 'lobby'
+          && request.auth.uid in request.resource.data.playerIds
+          && request.resource.data.players.size() <= resource.data.size)
+      );
+      allow delete: if false;
+    }
   }
 }

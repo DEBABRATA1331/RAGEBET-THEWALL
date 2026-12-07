@@ -60,9 +60,18 @@ export async function recordStreakDay(user, { won = false, source = 'main' } = {
 }
 
 // Record a finished Last Bench side game. Signed-out games return saved: false without writing anything.
-export async function recordSideGameResult(user, { gameId, won = false } = {}) {
+export async function recordSideGameResult(user, { gameId, won = false, once = null } = {}) {
   if (!user || !user.uid || !gameId) {
     return { saved: false, reason: 'signed_out' };
+  }
+  const onceKey = once ? `rage.sg.once.${user.uid}.${once}` : null;
+  if (onceKey) {
+    try {
+      if (localStorage.getItem(onceKey)) {
+        const curStats = readLocalStats(user.uid)[gameId] || { played: 0, wins: 0, lastPlayed: 0 };
+        return { saved: true, duplicate: true, stats: curStats };
+      }
+    } catch {}
   }
 
   const streak = await recordStreakDay(user, { won, source: gameId });
@@ -88,6 +97,7 @@ export async function recordSideGameResult(user, { gameId, won = false } = {}) {
       await fb.fs.setDoc(ref, nextStats, { merge: true });
       localMap[gameId] = nextStats;
       writeLocalStats(user.uid, localMap);
+      if (onceKey) try { localStorage.setItem(onceKey, '1'); } catch {}
       await advanceSideGameDailyTask(user);
       return { saved: true, stats: nextStats, streak };
     } catch {}
@@ -100,6 +110,7 @@ export async function recordSideGameResult(user, { gameId, won = false } = {}) {
   };
   localMap[gameId] = fallbackStats;
   writeLocalStats(user.uid, localMap);
+  if (onceKey) try { localStorage.setItem(onceKey, '1'); } catch {}
   await advanceSideGameDailyTask(user);
   return { saved: true, stats: fallbackStats, streak };
 }
