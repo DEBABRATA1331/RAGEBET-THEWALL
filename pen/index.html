@@ -122,7 +122,7 @@ button{font:inherit;cursor:pointer;color:inherit}
   </a>
   <button class="iconbtn" id="quit" aria-label="Back to menu">&#x2715;</button>
   <div id="chips"></div>
-  <button class="iconbtn" id="rxBtn" aria-label="Stickers, emoji and poke">&#x1F60E;</button>
+  <button class="iconbtn" id="rxBtn" aria-label="Stickers, emoji and poke"><svg class="picon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8"/><rect x="5.5" y="8.8" width="5.5" height="3.8" rx="1.2" fill="#1d2433"/><rect x="13" y="8.8" width="5.5" height="3.8" rx="1.2" fill="#1d2433"/><path d="M11 10.5h2M9 16q3 2 6 0" stroke="#1d2433" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></button>
   <button class="iconbtn" id="mute" aria-label="Sound on or off">&#x266A;</button>
 </div>
 <div id="tray" hidden></div>
@@ -198,7 +198,7 @@ ol.rules{padding-left:20px;margin:0 0 12px;font-family:'Patrick Hand',cursive;fo
 <div id="intro" role="button" aria-label="Skip intro">
   <svg viewBox="0 0 300 40" aria-hidden="true"><rect x="0" y="12" width="260" height="16" rx="8" fill="#f3f5f8"/><rect x="60" y="18.5" width="150" height="3" fill="#e8322f88"/><path d="M256 13 L298 19 L298 21 L256 27 Z" fill="#b4bcc8"/><rect x="-2" y="10" width="72" height="20" rx="10" fill="#e8322f"/><rect x="10" y="5" width="54" height="5" fill="#8f1512"/></svg>
   <div class="w"><span>RAGE</span><span>PEN</span></div>
-  <div class="t">Beat the Pen ✎</div>
+  <div class="t">Beat the Pen <svg class="picon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20l-4.5.5L4 16 16.5 3.5z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#1d2433" stroke-width="1.8"/></svg></div>
   <div class="s">Tap to start</div>
 </div>
 <div id="screen"></div>
@@ -1379,14 +1379,20 @@ async function shareCard(C, text) {
     toast('Saving the card… if nothing happens, long-press it');
   } catch (e) { if (e && e.name !== 'AbortError') toast('Long-press the card to save it'); }
 }
+const uiSVG = (k, sz = 18) => ({
+  flame: `<svg class="picon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5c2 3 4.5 5.2 4.5 9a5 5 0 0 1-10 0c0-2 .8-3.8 2-5.2.3 1.4 1.2 2.2 2 2.4-.3-2.4.5-4.4 1.5-6.2z" fill="#f97316" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 11c1.2 1.5 2 2.6 2 4a2 2 0 0 1-4 0c0-1 .5-2.2 2-4z" fill="#ffd23f"/></svg>`,
+  pencil: `<svg class="picon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20l-4.5.5L4 16 16.5 3.5z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#1d2433" stroke-width="1.8"/></svg>`,
+  cool: `<svg class="picon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8"/><rect x="5.5" y="8.8" width="5.5" height="3.8" rx="1.2" fill="#1d2433"/><rect x="13" y="8.8" width="5.5" height="3.8" rx="1.2" fill="#1d2433"/><path d="M11 10.5h2M9 16q3 2 6 0" stroke="#1d2433" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>`,
+  poke: `<svg class="picon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h10.5c1 0 1.8.8 1.8 1.8 0 .9-.7 1.6-1.6 1.7H19a1.8 1.8 0 0 1 0 3.6h-5.8c-.4 1.4-1.7 2.4-3.2 2.4H6.5C4.6 20.5 3 18.9 3 17v-4.2C3 11.8 3.4 11 4 11z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 7.5V5.2A1.7 1.7 0 0 1 12.7 3.5c1 0 1.8.8 1.8 1.8V11" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+}[k] || '');
 function savePenStreakForMatch(g, w) {
   const mine = g.net ? g.net.mySeat : g.players.findIndex((p) => !p.bot);
   const humanWon = g.net ? (w === mine) : !g.players[w].bot;
   recordPenResult(humanWon, g.matchOnceKey).then((res) => {
     const el = $('#rbStreakNote');
     if (!el) return;
-    if (res && !res.skipped) el.textContent = 'Daily RageBeat streak updated 🔥';
-    else if (getPenUser()) el.textContent = 'Recorded on Last Bench (RAGE Pen) 🔥';
+    if (res && !res.skipped) el.innerHTML = `Daily RageBeat streak updated ${uiSVG('flame', 15)}`;
+    else if (getPenUser()) el.innerHTML = `Recorded on Last Bench (RAGE Pen) ${uiSVG('flame', 15)}`;
   }).catch(() => {});
 }
 function resultPage(g, w, title, sub, buttons, onBind) {
@@ -1397,7 +1403,7 @@ function resultPage(g, w, title, sub, buttons, onBind) {
     <div id="rbStreakNote" class="rb-streak"></div>
     <p class="tip">Tip: long-press (phone) or right-click (computer) the card to save it.</p>
     <button class="btn primary" id="share">Share result card</button>${buttons}`);
-  $('#share').onclick = () => shareCard(C, `${P.name} beat the pen in RAGE Pen ✎ Can you? www.ragebeat.space/pen`);
+  $('#share').onclick = () => shareCard(C, `${P.name} beat the pen in RAGE Pen! Can you? www.ragebeat.space/pen`);
   onBind();
   savePenStreakForMatch(g, w);
 }
@@ -1497,7 +1503,7 @@ function openTray() {
   t.innerHTML = `${locals.length > 1 ? `<h5>Send as</h5><div class="seg">${locals.map((i) => `<button data-as="${i}" class="${i === trayAs ? 'on' : ''}">${esc(g.players[i].name)}</button>`).join('')}</div>` : ''}
     <h5>Stickers</h5><div class="grid">${Object.entries(STK).map(([k, v]) => `<button data-stk="${k}">${v.i} ${esc(v.t)}</button>`).join('')}</div>
     <h5>Emoji</h5><div class="row emo">${EMO.map((e) => `<button data-emo="${e}">${e}</button>`).join('')}</div>
-    <h5>Poke</h5><div class="row">${rivals.map((i) => `<button class="poke" data-poke="${i}">👉 ${esc(g.players[i].name)}</button>`).join('')}</div>`;
+    <h5>Poke</h5><div class="row">${rivals.map((i) => `<button class="poke" data-poke="${i}">${uiSVG('poke', 18)} ${esc(g.players[i].name)}</button>`).join('')}</div>`;
   t.hidden = false;
 }
 $('#rxBtn').onclick = openTray;
@@ -1528,7 +1534,7 @@ function showReaction(from, item, local) {
   if (item.poke !== undefined) {
     const t = chipEl(item.poke); if (!t) return;
     const tr = t.getBoundingClientRect(), f = document.createElement('div');
-    f.className = 'pokefly'; f.textContent = '👉'; f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 'px';
+    f.className = 'pokefly'; f.innerHTML = uiSVG('poke', 34); f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 'px';
     document.body.appendChild(f);
     requestAnimationFrame(() => { f.style.left = tr.left + tr.width / 2 - 20 + 'px'; f.style.top = tr.bottom - 10 + 'px'; });
     setTimeout(() => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); sfx.pop && sfx.pop(); f.style.opacity = 0; }, 560);
@@ -1588,7 +1594,7 @@ function showMenu() {
   hud(false); crowdFx.stop(); $('#placebar').hidden = true; $('#tray').hidden = true;
   showPage(`<a href="/" class="rb-back-link">← RageBeat Home</a>
     <h1 class="logo"><span class="r">RAGE</span><span class="p">PEN</span></h1>
-    <div class="tag">Beat the Pen ✎</div>
+    <div class="tag">Beat the Pen ${uiSVG('pencil', 20)}</div>
     <button class="btn" id="mBot"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="10" width="24" height="18" rx="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><circle cx="14" cy="19" r="2.6" fill="#1d2433"/><circle cx="22" cy="19" r="2.6" fill="#1d2433"/><path d="M18 10V5" stroke="#1d2433" stroke-width="2.5"/></svg><span>vs Bot<small>Quick 1 v 1 on the desk</small></span></button>
     <button class="btn" id="mOnline"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="#7fb0ff" stroke="#1d2433" stroke-width="2.5"/><path d="M5 18h26M18 5c-6 7-6 19 0 26M18 5c6 7 6 19 0 26" stroke="#1d2433" stroke-width="2" fill="none"/></svg><span>Play online<small>Send a link, friends join from their phones</small></span></button>
     <button class="btn" id="mFriends">${shapeIcon(3)}<span>Play with friends<small>2 rectangle · 3 triangle · 4 square</small></span></button>
@@ -1614,7 +1620,7 @@ function rules() {
       <li><b>Foul:</b> if your shot sends your own pen off together with a rival's, nobody is out. Your pen goes back where it was, the rival puts theirs back in their zone and flicks next. Two fouls in one round and you're out.</li>
       <li><b>Powers</b> (each once per match): ${piconSVG('heavy', 18)} Heavy Refill makes your next flick 2× heavy. ${piconSVG('eraser', 18)} Eraser Shield drops a wall in your zone for 2 of your turns. ${piconSVG('gum', 18)} Gum Finger caps a rival's next flick at 75%. Eraser and Gum also work as a reaction in a rival's turn, until they start dragging.</li>
       <li>Fall behind 0–2 or 1–3 and you get one used power back.</li>
-      <li>Tap 😎 for stickers, emoji and pokes. They never change a shot.</li>
+      <li>Tap ${uiSVG('cool', 18)} for stickers, emoji and pokes. They never change a shot.</li>
     </ol>
     <button class="btn primary" id="back">Got it</button>`);
   $('#back').onclick = showMenu;

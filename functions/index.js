@@ -484,4 +484,17 @@ export const cleanupOldPenRooms = onSchedule('every 6 hours', async () => {
       await cSnap.ref.delete();
     }
   }
+
+  const oldChorRooms = await db.collection('chorRooms').where('createdAt', '<', cutoff).limit(200).get();
+  for (const rSnap of oldChorRooms.docs) {
+    for (const sub of ['peers', 'signals']) {
+      const subSnap = await rSnap.ref.collection(sub).get();
+      if (!subSnap.empty) {
+        const batch = db.batch();
+        subSnap.docs.forEach((p) => batch.delete(p.ref));
+        await batch.commit();
+      }
+    }
+    await rSnap.ref.delete();
+  }
 });

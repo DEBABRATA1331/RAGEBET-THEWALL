@@ -14,7 +14,7 @@ export const LAST_BENCH_BANNERS = [
     newBadgeDays: 14,
     cta: 'Play RAGE Pen',
     route: '/pen',
-    footerText: 'More games coming soon: RAGE Page · RAGE Cross · RAGE Box · RAGE Chor',
+    footerText: 'Also live: RAGE Chor · Coming soon: RAGE Page · RAGE Cross · RAGE Box',
   },
 ];
 
@@ -28,6 +28,16 @@ export const SIDE_GAMES = [
     route: '/pen',
     accent: '#e8322f',
     picture: 'pen',
+  },
+  {
+    id: 'chor',
+    name: 'RAGE Chor',
+    tagline: 'Catch the Chor',
+    tags: ['Just for fun', 'Keeps your streak', '4 players'],
+    status: 'live',
+    route: '/chor',
+    accent: '#b55cff',
+    picture: 'chor',
   },
   {
     id: 'page',
@@ -59,16 +69,6 @@ export const SIDE_GAMES = [
     accent: '#f2b705',
     picture: 'box',
   },
-  {
-    id: 'chor',
-    name: 'RAGE Chor',
-    tagline: 'Catch the Chor',
-    tags: ['Just for fun', 'Raja Mantri Chor Sipahi'],
-    status: 'soon',
-    route: null,
-    accent: '#b55cff',
-    picture: 'chor',
-  },
 ];
 
 export const SIDE_GAME_BADGES = [
@@ -87,6 +87,22 @@ export const SIDE_GAME_BADGES = [
     description: '10 RAGE Pen wins',
     metric: 'wins',
     target: 10,
+  },
+  {
+    id: 'sharp_sipahi',
+    gameId: 'chor',
+    name: 'Sharp Sipahi',
+    description: 'Play 3 RAGE Chor matches',
+    metric: 'played',
+    target: 3,
+  },
+  {
+    id: 'bench_raja',
+    gameId: 'chor',
+    name: 'Raja of the Bench',
+    description: '5 RAGE Chor wins',
+    metric: 'wins',
+    target: 5,
   },
 ];
 
