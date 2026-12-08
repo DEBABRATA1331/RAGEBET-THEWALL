@@ -15,10 +15,9 @@ export const DESK_MAP_LIST = [
   { id: 'railed', name: 'Railed', desc: 'Middle side rails · bank shots & defense' },
   { id: 'inkwell', name: 'Inkwell', desc: 'Centre inkwell hole · corner rails' },
   { id: 'broken', name: 'Broken Bench', desc: 'Broken corners · plank crack across middle' },
-  { id: 'exam', name: 'Exam Hall', desc: 'Rails with 2 narrow gaps & desk cover' },
 ];
 
-const RANDOM_ORDER = ['railed', 'inkwell', 'broken', 'exam', 'classic'];
+const RANDOM_ORDER = ['railed', 'inkwell', 'broken', 'classic'];
 
 export function resolveRoundMap(setting = 'random', round = 1, rndFn = Math.random, prevMapId = null) {
   if (setting && setting !== 'random' && DESK_MAP_LIST.some((m) => m.id === setting)) {
@@ -151,25 +150,6 @@ export function buildMapSpec(n, mapId = 'classic') {
       // Small symmetric center seam for 3P/4P
       plankGaps.push({ x1: cx - 80, y1: cy, x2: cx + 80, y2: cy, halfW: 10, jumpSpeed: 5.2 });
     }
-  } else if (meta.id === 'exam') {
-    if (n === 2) {
-      // Full rails along top/bottom ends + side rails leaving two symmetric center knockout gaps
-      rails.push(edgeRail(poly, 0, 0.03, 0.97, cx, cy));
-      rails.push(edgeRail(poly, 2, 0.03, 0.97, cx, cy));
-      rails.push(edgeRail(poly, 1, 0.03, 0.40, cx, cy));
-      rails.push(edgeRail(poly, 1, 0.60, 0.97, cx, cy));
-      rails.push(edgeRail(poly, 3, 0.03, 0.40, cx, cy));
-      rails.push(edgeRail(poly, 3, 0.60, 0.97, cx, cy));
-      // Compact center cover splitting lanes cleanly along y = cy (never inside seat zones)
-      objects.push({ x: cx - 86, y: cy, w: 72, h: 18, a: 0, kind: 'geometry' });
-      objects.push({ x: cx + 86, y: cy, w: 30, h: 24, a: 0, kind: 'sharpener' });
-    } else {
-      for (let i = 0; i < poly.length; i++) {
-        rails.push(edgeRail(poly, i, 0.04, 0.36, cx, cy));
-        rails.push(edgeRail(poly, i, 0.64, 0.96, cx, cy));
-      }
-      objects.push({ x: cx, y: cy, w: 46, h: 22, a: 0, kind: 'eraser' });
-    }
   }
 
   return {
@@ -200,7 +180,7 @@ export function checkPenHazard(pen, mapSpec) {
     return {
       out: true,
       reason: 'edge',
-      shout: mapSpec.id === 'exam' ? 'Gap se bahar!' : 'Desk se baahar!',
+      shout: 'Desk se baahar!',
     };
   }
   for (const tri of mapSpec.brokenCorners || []) {

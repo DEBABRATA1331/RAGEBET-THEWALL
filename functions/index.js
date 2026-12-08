@@ -466,11 +466,13 @@ export const cleanupOldPenRooms = onSchedule('every 6 hours', async () => {
   const cutoff = Date.now() - 24 * 3600 * 1000;
   const oldRooms = await db.collection('penRooms').where('createdAt', '<', cutoff).limit(200).get();
   for (const docSnap of oldRooms.docs) {
-    const placementsSnap = await docSnap.ref.collection('placements').get();
-    if (!placementsSnap.empty) {
-      const batch = db.batch();
-      placementsSnap.docs.forEach((p) => batch.delete(p.ref));
-      await batch.commit();
+    for (const sub of ['placements', 'peers']) {
+      const subSnap = await docSnap.ref.collection(sub).get();
+      if (!subSnap.empty) {
+        const batch = db.batch();
+        subSnap.docs.forEach((p) => batch.delete(p.ref));
+        await batch.commit();
+      }
     }
     await docSnap.ref.delete();
   }

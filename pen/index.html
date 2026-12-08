@@ -24,12 +24,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Patrick+Hand&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful, last-bench nostalgia with RAGE bite
-   IDEA: a scratched wooden school desk you flick pens across
+   IDEA: a scratched wooden school desk with rails, inkwell & gaps you flick pens across
    PICTURE: the desk itself, full screen, pens with coloured caps
    COLOUR and TYPE: desk brown, notebook cream, RAGE red #e8322f; Anton + Patrick Hand
    LAYOUT: game fills the screen; menus are notebook pages on top */
 :root{color-scheme:light dark;--red:#e8322f;--ink:#1d2433;--paper:#fbf7ea;--line:#c9d8ef;--margin:#e9908a;--floor:#1a1512}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--floor);font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);touch-action:none}
 button{font:inherit;cursor:pointer;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,74 +38,97 @@ button{font:inherit;cursor:pointer;color:inherit}
 </head>
 <body>
 <style>
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
-.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;z-index:2;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;z-index:2}
 .hud>*{pointer-events:auto}
 #top{top:0;padding-top:max(10px,env(safe-area-inset-top))}
 #bottom{bottom:0;justify-content:center;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;font-size:20px;flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.home-logo-btn{padding:6px;background:#0d0e17b8;border:1px solid #ffffff2b}
-.home-logo-btn svg{width:28px;height:28px;display:block}
-.rb-home-pill{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:#0d0e17;color:#fbf7ea;text-decoration:none;font:700 12px Inter,sans-serif;padding:5px 10px;border-radius:999px;border:1.5px solid #1d2433}
-.rb-home-pill svg{width:18px;height:18px;display:block}
-.rb-streak-note{margin:8px 0 12px;padding:9px 12px;border-radius:10px;border:2px dashed #1d243344;background:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.rb-streak-note.saved{border-color:#16a34a;background:#e8f8ee;color:#0c5c2a}
-.rb-signin-btn{background:#e8322f;color:#fff;border:0;border-radius:8px;padding:6px 11px;font:800 12px Inter,sans-serif;text-decoration:none;cursor:pointer}
-.timer-pill{min-width:48px;height:36px;padding:0 10px;border-radius:999px;background:#00000088;color:#fff;font:800 13px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;border:2px solid #ffffff33;flex:none}
-.timer-pill[hidden]{display:none}
-.timer-pill.warn{border-color:#ff3b2f;color:#ff8078;animation:pulseWarn .7s infinite}
-@keyframes pulseWarn{50%{transform:scale(1.06)}}
-.place-bar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px}
-.place-bar[hidden]{display:none}
-.place-bar button{min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid #1d2433;background:#fbf7ea;color:#1d2433;font:800 13px Inter,sans-serif;box-shadow:2px 3px 0 #1d2433}
-.place-bar button.ready{background:#16a34a;color:#fff;border-color:#0c5c2a;box-shadow:2px 3px 0 #0c5c2a}
-.ol-big-code{font-family:Anton,Impact,sans-serif;font-size:48px;letter-spacing:6px;text-align:center;color:var(--red);margin:2px 0 4px}
-.ol-share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
-.ol-wa-btn{background:#16a34a;color:#fff;border-color:#0c5c2a;box-shadow:3px 4px 0 #0c5c2a;text-decoration:none}
-.ol-seats{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
-.ol-seat{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);border-left:5px solid var(--c,#1d2433);border-radius:10px;padding:8px 10px;font-size:14px}
-.ol-seat.empty{opacity:.65;border-style:dashed}
-.ol-seat b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ol-seat .dot{width:14px;height:14px;border-radius:50%;flex:none}
-.ol-av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
-.ol-av.init{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
-.ol-mini-btn{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:4px 9px;font:800 12px Inter,sans-serif}
-.ol-mini-btn.danger{color:#c0251f;border-color:#c0251f}
-.ol-join-row{display:flex;gap:8px;margin:2px 0 10px}
-.ol-join-row input{flex:1;min-height:48px;border:2.5px solid var(--ink);border-radius:12px;padding:8px 12px;font:800 16px Inter,sans-serif;text-transform:uppercase;letter-spacing:2px;background:#fff}
-.ol-join-btn{width:auto;min-height:48px;margin:0;padding:8px 16px;justify-content:center}
-.toss-stage{height:140px;display:flex;align-items:center;justify-content:center}
-.toss-spin{width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff;border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:40px;animation:tossFlip 1.1s cubic-bezier(.2,.8,.3,1) forwards}
-.toss-spin.bottle{background:#ffd23f;color:var(--ink)}
-@keyframes tossFlip{0%{transform:rotate(0) scale(.7)}60%{transform:rotate(calc(var(--deg,720deg) * .8)) scale(1.15)}100%{transform:rotate(var(--deg,720deg)) scale(1)}}
+.rb-home-btn{background:#0b0c14cc;border:1px solid #ffffff26;padding:6px}
 #chips{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+#top{flex-wrap:wrap}
+#chips.many{order:3;flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#chips.many .chip{font-size:12px;padding:3px 6px 3px 5px;gap:4px;min-width:0;white-space:nowrap;overflow:hidden}
+#chips.many .chip .pw{margin-left:auto}
 .chip{display:flex;align-items:center;gap:6px;background:#00000066;color:#fff;border-radius:999px;padding:5px 10px 5px 6px;font-weight:700;font-size:13px;border:2px solid transparent;transition:transform .2s}
 .chip i{width:14px;height:14px;border-radius:50%;flex:none}
 .chip.turn{border-color:#fff;transform:scale(1.06)}
 .chip.out{opacity:.35;text-decoration:line-through}
 .chip b{font-family:Anton,sans-serif;font-weight:400;letter-spacing:1px;opacity:.9}
 #msg{font-family:'Patrick Hand',cursive;font-size:22px;color:#fff;text-shadow:0 2px 6px #000a;text-align:center;min-height:28px}
+.shout{position:fixed;z-index:3;font:400 30px 'Patrick Hand',cursive;color:#fff;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000,0 0 12px #000a;pointer-events:none;white-space:nowrap;transform:rotate(var(--r));animation:sh 1.5s ease-out both}
+@keyframes sh{0%{opacity:0;transform:translateY(16px) rotate(var(--r)) scale(.6)}15%{opacity:1;transform:translateY(0) rotate(var(--r)) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-36px) rotate(var(--r))}}
+#placebar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px}
+#placebar[hidden]{display:none}
+#placebar button{min-height:46px;min-width:46px;border-radius:12px;border:0;background:#ffffff26;color:#fff;font-size:20px;font-weight:800}
+#placebar #ready{background:#e8322f;padding:0 22px;font-size:17px}
+#toss{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0009;color:#fff;text-align:center;perspective:700px}
+#toss[hidden]{display:none}
+#toss h3{margin:0;font:400 44px Anton,Impact,sans-serif;letter-spacing:2px}
+#toss p{margin:0;font:400 26px 'Patrick Hand',cursive;min-height:34px}
+.coin{width:150px;height:150px;position:relative;transform-style:preserve-3d}
+.coin.spin{animation:flip 1.8s cubic-bezier(.2,.7,.25,1) forwards}
+.coin div{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 64px Anton,Impact,sans-serif;color:#fff;backface-visibility:hidden;border:8px solid #ffd23f;box-shadow:inset 0 0 0 4px #b98b00}
+.coin div:last-child{transform:rotateY(180deg)}
+@keyframes flip{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-140px) rotateY(calc(var(--end) * .5))}100%{transform:translateY(0) rotateY(var(--end))}}
+#pbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(420px,96vw);pointer-events:auto}
+#pbar:empty{display:none}
+.pcard{display:flex;align-items:center;gap:5px;min-height:46px;min-width:0;padding:4px 6px;border-radius:12px;border:2px solid #fff;background:#fbf7ea;color:#1d2433;font:800 12px/1.15 Inter,sans-serif;text-align:left;box-shadow:2px 3px 0 #0008;transition:transform .15s}
+.pcard span{min-width:0}
+.pcard i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;line-height:1;flex:none}
+.pcard small{display:block;font:600 10px Inter,sans-serif;color:#6b6f7c}
+.pcard:disabled{opacity:.38;box-shadow:none}
+.pcard.on{background:#ffd23f}
+.pcard:not(:disabled):active{transform:translateY(2px)}
+.chip .pw{display:inline-flex;gap:1px;margin-left:2px}
+.chip .pw button{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0 1px;font-size:13px;line-height:1;cursor:pointer;min-width:20px;min-height:24px}
+.chip .pw button.used{opacity:.25;filter:grayscale(1)}
+.chip .pw button:disabled{cursor:default}
+.picon{display:inline-block;vertical-align:-3px;flex:none}
+.chip.shake{animation:shk .5s}
+@keyframes shk{20%,60%{transform:translateX(-6px) rotate(-3deg)}40%,80%{transform:translateX(6px) rotate(3deg)}}
+.gumcap{position:absolute;left:75%;top:-5px;width:14px;height:20px;margin-left:-7px;border-radius:7px;background:#ff7eb6;display:none}
+#power.gum .gumcap{display:block}
+#power{position:relative}
+#tray{position:fixed;left:50%;top:calc(112px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;width:min(420px,94vw);max-height:calc(100vh - 140px);overflow:auto;background:#fbf7ea;border-radius:16px;padding:12px;box-shadow:0 14px 40px #000b;color:#1d2433}
+#tray[hidden]{display:none}
+#tray h5{margin:4px 0 6px;font:800 12px Inter,sans-serif;color:#6b6f7c}
+#tray .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#tray .grid button,#tray .row button{border:2px solid #1d2433;background:#fff;border-radius:10px;min-height:44px;font:400 17px 'Patrick Hand',cursive;display:flex;align-items:center;gap:6px;padding:4px 8px;text-align:left}
+#tray .row{display:flex;gap:6px;flex-wrap:wrap}
+#tray .row.emo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#tray .row button{font-size:22px;justify-content:center;min-width:0;padding:4px}
+#tray .row button.poke{font:800 13px Inter,sans-serif}
+#tray .seg{margin-bottom:6px}
+.rx{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,0);animation:rxin 2s ease-out forwards}
+.rx .stk{background:#fff;border:3px solid #fff;outline:2px dashed #1d243344;border-radius:14px;padding:4px 10px;font:400 20px 'Patrick Hand',cursive;color:#1d2433;box-shadow:0 6px 18px #0009;transform:rotate(-4deg);white-space:nowrap}
+.rx .emo{font-size:40px;filter:drop-shadow(0 4px 8px #0009)}
+@keyframes rxin{0%{opacity:0;transform:translate(-50%,-6px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.1)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,10px)}}
+.pokefly{position:fixed;z-index:6;font-size:38px;pointer-events:none;transition:left .55s cubic-bezier(.3,1.3,.5,1),top .55s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.scoreline{display:flex;align-items:center;justify-content:center;gap:14px;font:400 72px/1 Anton,sans-serif;margin:6px 0 10px;animation:pop .4s}
+.scoreline span{font-size:22px;color:#5b6274}
+@keyframes pop{0%{transform:scale(2);opacity:0}100%{transform:none;opacity:1}}
 #power{width:min(320px,70vw);height:10px;border-radius:6px;background:#ffffff26;overflow:hidden;visibility:hidden}
 #power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd17a,#ffd23f,#ff3b2f)}
 </style>
 <canvas id="cv" aria-label="Pen fight desk"></canvas>
 <div class="hud" id="top" hidden>
-  <a class="iconbtn home-logo-btn" href="/" aria-label="Back to RageBeat Home" title="Back to RageBeat Home">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eb4a3f"/><path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/><path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/></svg>
+  <a class="iconbtn rb-home-btn" id="homeBtn" href="/" aria-label="Back to RageBeat Home" title="RageBeat Home">
+    <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#e8322f"/>
+      <path d="M18 14h19c8 0 13 4.4 13 11.2 0 5.3-3 8.8-8 10.2L51 50H39l-8-13.2h-3V50H18V14zm10 8v7.6h7.4c3 0 4.8-1.4 4.8-3.8s-1.8-3.8-4.8-3.8H28z" fill="#0b0c14"/>
+      <path d="M12 31l13-3 4 4 11-5 12 4" stroke="#0b0c14" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
   </a>
   <button class="iconbtn" id="quit" aria-label="Back to menu">&#x2715;</button>
   <div id="chips"></div>
-  <span class="timer-pill" id="timerPill" hidden></span>
+  <button class="iconbtn" id="rxBtn" aria-label="Stickers, emoji and poke">&#x1F60E;</button>
   <button class="iconbtn" id="mute" aria-label="Sound on or off">&#x266A;</button>
 </div>
-<div class="hud" id="bottom" hidden>
-  <div class="place-bar" id="placeBar" hidden>
-    <button type="button" id="plRotL">&#x21BA; -15&deg;</button>
-    <button type="button" class="ready" id="plReady">Ready!</button>
-    <button type="button" id="plRotR">+15&deg; &#x21BB;</button>
-  </div>
-  <div id="msg"></div><div id="power"><i></i></div>
-</div>
+<div id="tray" hidden></div>
+<div class="hud" id="bottom" hidden><div id="pbar"></div><div id="msg"></div><div id="power"><i></i><span class="gumcap"></span></div>
+  <div id="placebar" hidden><button id="rotL" aria-label="Rotate left">&#x21BA;</button><button id="ready">Ready</button><button id="rotR" aria-label="Rotate right">&#x21BB;</button></div></div>
+<div id="toss" hidden><h3>TOSS!</h3><div class="coin"><div></div><div></div></div><p></p></div>
 
 <style>
 #screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:#120d0bcc;overflow:auto}
@@ -130,10 +154,12 @@ h2{font-family:Anton,sans-serif;font-weight:400;font-size:34px;letter-spacing:1p
 .lbl{font-weight:800;font-size:13px;margin:4px 0 6px;color:#5b6274}
 .seat{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 .seat i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--ink)}
-.seat input{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:600 16px Inter,sans-serif;background:#fff}
+.seat input{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:600 16px Inter,sans-serif;background:#fff;color:var(--ink)}
 .seat button{min-height:44px;min-width:74px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-weight:800;font-size:13px}
 .seat button.bot{background:#ffe9a8}
 .foot{font-family:'Patrick Hand',cursive;font-size:17px;color:#7a6f5c;text-align:center;margin-top:6px}
+.rb-back-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 12px Inter,sans-serif;text-decoration:none;margin-bottom:10px}
+.rb-streak{font:700 13px Inter,sans-serif;color:#16a34a;text-align:center;margin:2px 0 10px}
 .big{font-family:Anton,sans-serif;font-size:60px;line-height:1;margin:6px 0;letter-spacing:2px}
 .score{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 .score span{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
@@ -172,14 +198,31 @@ ol.rules{padding-left:20px;margin:0 0 12px;font-family:'Patrick Hand',cursive;fo
 <div id="intro" role="button" aria-label="Skip intro">
   <svg viewBox="0 0 300 40" aria-hidden="true"><rect x="0" y="12" width="260" height="16" rx="8" fill="#f3f5f8"/><rect x="60" y="18.5" width="150" height="3" fill="#e8322f88"/><path d="M256 13 L298 19 L298 21 L256 27 Z" fill="#b4bcc8"/><rect x="-2" y="10" width="72" height="20" rx="10" fill="#e8322f"/><rect x="10" y="5" width="54" height="5" fill="#8f1512"/></svg>
   <div class="w"><span>RAGE</span><span>PEN</span></div>
-  <div class="t">Beat the Pen &#x270E;</div>
+  <div class="t">Beat the Pen ✎</div>
   <div class="s">Tap to start</div>
 </div>
 <div id="screen"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-<script>
-{
+<script type="module">
+import {
+  DESK_MAP_LIST,
+  resolveRoundMap,
+  buildMapSpec,
+  checkPenHazard,
+  isPointClearOfHazards,
+  addMapBodiesToWorld,
+  chooseBotShot,
+} from '/pen/pen-maps.js';
+import {
+  bootRageBeatPen,
+  getPenUser,
+  ensurePenSignIn,
+  isFirebaseConfigured,
+  createFirestorePeerTransport,
+  recordPenResult,
+} from '/pen/pen-fs-net.js';
+
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 const COLORS = [
   { name: 'Red', cap: '#e8322f', dark: '#8f1512' },
@@ -189,6 +232,7 @@ const COLORS = [
 ];
 const PEN_L = 120, PEN_W = 10, MAXDRAG = 150, MAXV = 21, AIR = 0.022;
 const DIFF = { easy: { err: 0.28, pow: 0.62 }, normal: { err: 0.13, pow: 0.78 }, hard: { err: 0.05, pow: 0.95 } };
+const DESK_OPTS = [['random', 'Random'], ...DESK_MAP_LIST.map((m) => [m.id, m.name === 'Broken Bench' ? 'Broken' : m.name])];
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 window.__ctx = ctx;
@@ -211,12 +255,102 @@ function tone(freq, dur, vol, type = 'square', slide = 0) {
     o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
   } catch (e) {}
 }
+let noiseBuf = null, crowd = null;
+function audio() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function noise() {
+  if (noiseBuf) return noiseBuf;
+  const a = audio(), len = a.sampleRate * 2; noiseBuf = a.createBuffer(1, len, a.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+function noiseBurst(freq, q, vol, attack, dur, when = 0, type = 'bandpass') {
+  const a = audio(), src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + when;
+  src.buffer = noise(); src.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(t, Math.random()); src.stop(t + dur + 0.05);
+}
+function voice(f0, f1, vol, dur, when = 0) { // a classmate's "whoo"
+  const a = audio(), o = a.createOscillator(), v = a.createOscillator(), vg = a.createGain(), g = a.createGain(), t = a.currentTime + when;
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
+  v.frequency.value = 6 + Math.random() * 3; vg.gain.value = f0 * 0.03; v.connect(vg); vg.connect(o.frequency);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); v.start(t); o.stop(t + dur + 0.05); v.stop(t + dur + 0.05);
+}
+const crowdFx = {
+  start() { // low classroom buzz under the whole match
+    if (muted || crowd) return;
+    try {
+      const a = audio(), src = a.createBufferSource(), f = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+      src.buffer = noise(); src.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.9; f2.type = 'lowpass'; f2.frequency.value = 1100;
+      g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.035, a.currentTime + 1.2);
+      lfo.frequency.value = 0.35; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
+      src.connect(f); f.connect(f2); f2.connect(g); g.connect(a.destination); src.start(); lfo.start();
+      crowd = { src, g, lfo };
+    } catch (e) {}
+  },
+  level(v) { if (crowd) try { crowd.g.gain.setTargetAtTime(v, audio().currentTime, 0.25); } catch (e) {} },
+  stop() { if (!crowd) return; try { crowd.g.gain.setTargetAtTime(0.0001, audio().currentTime, 0.2); const c = crowd; setTimeout(() => { try { c.src.stop(); c.lfo.stop(); } catch (e) {} }, 800); } catch (e) {} crowd = null; },
+  ooh() { if (muted) return; try { noiseBurst(650, 1.2, 0.08, 0.06, 0.7); voice(260, 200, 0.035, 0.7); voice(330, 250, 0.03, 0.6, 0.03); } catch (e) {} },
+  cheer(k = 1) {
+    if (muted) return;
+    try {
+      noiseBurst(1400, 0.5, 0.22 * k, 0.07, 1.4 + k * 0.4);
+      noiseBurst(600, 0.7, 0.12 * k, 0.1, 1.6 + k * 0.4);
+      for (let i = 0; i < 4 + k * 3; i++) voice(420 + Math.random() * 260, 700 + Math.random() * 400, 0.025 * k, 0.6 + Math.random() * 0.5, Math.random() * 0.35);
+      for (let i = 0; i < 10 + k * 10; i++) noiseBurst(2200, 0.8, 0.18, 0.003, 0.05, 0.15 + Math.random() * (1 + k * 0.5), 'highpass');
+    } catch (e) {}
+  },
+};
+const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+// Gen Z + Hinglish classmates. Edit these lists freely: one line per string, under 22 characters.
+const SHOUTS = {
+  hit: ['Sheesh!', 'Bro cooked', 'Kya shot hai bhai', 'Aura +100', 'No cap, that hit'],
+  out: ["It's done bro", 'Ghee khatam', 'Gaya bhai gaya', 'Emotional damage', 'Bye bye pen'],
+  inkwell: ['Inkwell dubki!', 'Syahi mein gaya!', 'Black hole bro', 'Inkwell L'],
+  crack: ['Seedha crack mein!', 'Plank gap victim', 'Speed issue bro', 'Gadda check!'],
+  corner: ['Kona toot gaya!', 'Broken bench L', 'Shortcut to zero'],
+  self: ['Skill issue', 'Bro thought he was him', 'Self goal?!', 'Delulu shot'],
+  foul: ['Dono gaye! Foul!', 'Bro played himself', 'Kamikaze mat kar bhai'],
+  near: ['So close', 'Arre yaar', 'Almost had it', 'Mid shot honestly'],
+  heavy: ['Ghee daal diya', 'Heavy driver loading', "Bro's on protein"],
+  eraser: ['Fortress mode', 'Not today', 'Eraser ki deewar'],
+  gum: ['Chipku attack', 'Gum lag gaya', 'Slow-mo era'],
+  matchpoint: ['Main character moment', 'Pressure hai bro', "One more and it's over"],
+  win: ['W', 'GG ez', 'Ate and left no crumbs', 'Last bench legend', 'Aura farming'],
+  comeback: ['Plot twist', "He's cooking now", 'Comeback era'],
+};
+let lastShout = 0;
+function shout(kind, count = 1) {
+  const now = performance.now();
+  if (!settings.shouts || !SHOUTS[kind]) return;
+  if (kind === 'hit' && now - lastShout < 900) return;
+  lastShout = now;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div'); el.className = 'shout';
+    const list = SHOUTS[kind]; el.textContent = list[Math.floor(Math.random() * list.length)];
+    const side = Math.random();
+    el.style.left = (side < 0.5 ? 4 + Math.random() * 30 : 60 + Math.random() * 30) + '%';
+    el.style.top = (Math.random() < 0.5 ? 12 + Math.random() * 14 : 64 + Math.random() * 16) + '%';
+    el.style.setProperty('--r', (Math.random() * 24 - 12).toFixed(1) + 'deg');
+    el.style.animationDelay = i * 180 + 'ms';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1700 + i * 180);
+    const L = el.offsetLeft, w = el.offsetWidth; if (L + w > innerWidth - 8) el.style.left = Math.max(8, innerWidth - w - 8) + 'px';
+  }
+}
 const sfx = {
   hit: (v) => tone(380 + Math.random() * 120, 0.06, Math.min(0.25, v * 0.03), 'square'),
   flick: () => tone(200, 0.08, 0.15, 'triangle', 300),
   fall: () => tone(420, 0.45, 0.2, 'sawtooth', -360),
   win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 0.18, 'square'), i * 110)),
   bell: () => [880, 880].forEach((f, i) => setTimeout(() => tone(f, 0.12, 0.12, 'square'), i * 160)),
+  whistle: () => [0, 260].forEach((d) => setTimeout(() => { tone(2600, 0.2, 0.1, 'square'); tone(2750, 0.2, 0.06, 'sine'); }, d)),
+  heart: () => { tone(62, 0.14, 0.35, 'sine'); setTimeout(() => tone(55, 0.14, 0.28, 'sine'), 170); },
+  glug: () => [0, 120, 240].forEach((d) => setTimeout(() => tone(320 - d / 2, 0.14, 0.16, 'sine', -160), d)),
+  thud: () => tone(110, 0.16, 0.3, 'triangle', -40),
+  squelch: () => { tone(520, 0.22, 0.1, 'sine', -330); try { noiseBurst(900, 2, 0.12, 0.01, 0.25); } catch (e) {} },
+  slam: () => tone(140, 0.12, 0.25, 'square', -60),
+  pop: () => tone(640, 0.07, 0.14, 'sine', 180),
 };
 
 // ---------- desk shapes ----------
@@ -226,13 +360,16 @@ function layout(n) {
   else if (n === 3) { poly = [[310, 0], [620, 537], [0, 537]]; seatEdges = [1, 2, 0]; }
   else { poly = [[0, 0], [580, 0], [580, 580], [0, 580]]; seatEdges = [2, 3, 0, 1]; }
   const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
+  let zones, lines;
+  if (n === 2) { zones = [[[0, 330], [430, 330], [430, 660], [0, 660]], [[0, 0], [430, 0], [430, 330], [0, 330]]]; lines = [[[0, 330], [430, 330]]]; }
+  else { zones = seatEdges.map((e) => [[cx, cy], poly[e], poly[(e + 1) % poly.length]]); lines = poly.map((q) => [[cx, cy], q]); }
   const seats = seatEdges.map((e) => {
     const a = poly[e], b = poly[(e + 1) % poly.length];
     const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     const k = n === 3 ? 0.36 : 0.3;
     return { x: mx + (cx - mx) * k, y: my + (cy - my) * k, angle: Math.atan2(b[1] - a[1], b[0] - a[0]) };
   });
-  return { poly, seats, cx, cy };
+  return { poly, seats, cx, cy, zones, lines };
 }
 function inPoly(x, y, poly) {
   let inside = false;
@@ -242,7 +379,7 @@ function inPoly(x, y, poly) {
   }
   return inside;
 }
-function edgeInfo(x, y, poly) { // distance to nearest edge + outward normal
+function edgeInfo(x, y, poly) {
   let best = { d: Infinity, nx: 0, ny: 0 };
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -276,7 +413,6 @@ function buildDesk(poly, mapSpec = null) {
   const g = c.getContext('2d'); g.scale(2, 2); g.translate(20, 20);
   const cuts = mapSpec?.brokenCorners || [];
 
-  // Desk outer silhouette (minus broken corners via nonzero/evenodd path)
   const traceDeskShape = () => {
     g.beginPath();
     poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -291,7 +427,7 @@ function buildDesk(poly, mapSpec = null) {
   g.clip('evenodd');
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c08a55'); gr.addColorStop(1, '#94612f'); g.fillStyle = gr; g.fillRect(-20, -20, w, h);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 70; i++) { // grain
+  for (let i = 0; i < 70; i++) {
     const y0 = rnd() * h, amp = 2 + rnd() * 6, f = 0.004 + rnd() * 0.01;
     g.strokeStyle = `rgba(${rnd() < 0.5 ? '70,40,15' : '230,190,140'},${0.08 + rnd() * 0.12})`; g.lineWidth = 0.6 + rnd() * 1.6;
     g.beginPath(); for (let x = -20; x < w; x += 8) g.lineTo(x, y0 + Math.sin(x * f + i) * amp); g.stroke();
@@ -353,7 +489,7 @@ function buildDesk(poly, mapSpec = null) {
       rr(-obj.w / 2 + 3, -obj.h / 2 + 2.5, obj.w - 6, obj.h - 5, 2.5, g); g.fill();
       g.fillStyle = '#e8322f';
       g.fillRect(-16, -2, 32, 4);
-    } else { // eraser
+    } else {
       g.fillStyle = '#f5f4ef';
       rr(-obj.w / 2, -obj.h / 2, obj.w, obj.h, 4, g); g.fill();
       g.fillStyle = '#2563eb';
@@ -400,156 +536,471 @@ function buildDesk(poly, mapSpec = null) {
 
 // ---------- game ----------
 let game = null;
+const POWERS = {
+  heavy: { name: 'Heavy Refill', short: 'Heavy' },
+  eraser: { name: 'Eraser Shield', short: 'Eraser' },
+  gum: { name: 'Gum Finger', short: 'Gum' },
+};
+const ER_W = 58, ER_H = 30;
+function segDist(px, py, b) {
+  const c = Math.cos(b.angle), s = Math.sin(b.angle), rx = px - b.position.x, ry = py - b.position.y;
+  const t = Math.max(-PEN_L / 2, Math.min(PEN_L / 2, rx * c + ry * s));
+  return Math.hypot(rx - c * t, ry - s * t);
+}
 class Game {
   constructor(players, opts) {
-    this.players = players.map((p, i) => ({ ...p, color: p.color ?? i, wins: 0 }));
-    this.opts = opts; // {winsNeeded, diff, onEnd, title, deskMap}
+    this.players = players.map((p, i) => ({ ...p, color: p.color ?? i, wins: 0, pw: { heavy: 1, eraser: 1, gum: 1 }, used: [], usedAll: [], stk: {}, refilled: false, gum: false, heavyNext: false, fouls: 0 }));
+    this.opts = opts; // {winsNeeded, diff, onEnd, title, place, net, deskMap}
     this.n = this.players.length;
     this.L = layout(this.n);
     this.deskMapChoice = opts.deskMap || settings.deskMap || 'random';
     this.activeMapId = null;
     this.mapSpec = null;
+    this.matchOnceKey = `pen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     deskCache = buildDesk(this.L.poly);
-    this.round = 0; this.starter = 0;
-    this.reportedEnd = false;
-    this.newRound();
+    this.round = 0; this.nextFirst = -1; this.rid = 0; this.v = 0; this.flN = 0; this.evN = 0; this.placeId = 0;
+    this.erasers = []; this.mpSeats = new Set(); this.ev = null;
+    this.net = opts.net || null;
+    game = this;
+    crowdFx.start();
+    if (this.net && this.net.role === 'client') { this.setupRound('classic'); this.state = 'wait'; renderChips(); }
+    else this.newRound();
+  }
+  isMine(i) { return this.net ? i === this.net.mySeat : !this.players[i].bot; }
+  penArr() { return this.pens.map((p) => (p.alive ? [Math.round(p.position.x * 100) / 100, Math.round(p.position.y * 100) / 100, Math.round(p.angle * 10000) / 10000, 1] : [0, 0, 0, 0])); }
+  erArr() { return this.erasers.map((e) => [Math.round(e.body.position.x * 10) / 10, Math.round(e.body.position.y * 10) / 10, Math.round(e.body.angle * 1000) / 1000, e.owner, e.turns]); }
+  pub() {
+    if (!this.net || this.net.role !== 'host') return;
+    this.net.publish({
+      v: ++this.v, st: this.state, rid: this.rid, round: this.round, turn: this.turn, wins: this.players.map((p) => p.wins),
+      wn: this.opts.winsNeeded, place: this.opts.place, map: this.activeMapId || 'classic',
+      pens: this.penArr(), toss: this.tossW ?? -1, fl: this.fl || null, rw: this.rw ?? -1, mw: this.mw ?? -1,
+      pl: Math.max(0, Math.round((this.placeEnd || 0) - performance.now())),
+      pw: this.players.map((p) => [p.pw.heavy, p.pw.eraser, p.pw.gum]), gum: this.players.map((p) => (p.gum ? 1 : 0)), hv: this.players.map((p) => (p.heavyNext ? 1 : 0)),
+      er: this.erArr(), rp: this.replacing ? this.placeQueue : [], pid: this.placeId, ev: this.ev, lk: this.shotLocked ? 1 : 0,
+      ou: this.ownUsed ? 1 : 0, rc: [...(this.reacted || [])], pu: this.players.map((p) => p.usedAll.join(',')), fo: this.players.map((p) => p.fouls),
+    });
   }
   newRound() {
     this.round++;
-    const mapsApi = window.__penMaps;
-    this.activeMapId = mapsApi ? mapsApi.resolveRoundMap(this.deskMapChoice, this.round, Math.random, this.activeMapId) : 'classic';
-    this.mapSpec = mapsApi ? mapsApi.buildMapSpec(this.n, this.activeMapId) : { id: 'classic', name: 'Classic', poly: this.L.poly };
+    this.setupRound();
+    this.startFlow();
+  }
+  setupRound(forcedMapId = null) {
+    this.rid++; this.fl = null; this.rw = -1; this.shotBy = -1; this.shotFalls = []; this.replacing = false; this.hideOthers = true; this.shotLocked = false;
+    const mapId = forcedMapId || resolveRoundMap(this.deskMapChoice, this.round || 1, Math.random, this.activeMapId);
+    this.activeMapId = mapId;
+    this.mapSpec = buildMapSpec(this.n, mapId);
     deskCache = buildDesk(this.L.poly, this.mapSpec);
-
     this.engine = Engine.create({ gravity: { x: 0, y: 0, scale: 0 } });
     this.engine.positionIterations = 8; this.engine.velocityIterations = 6;
-    if (mapsApi) mapsApi.addMapBodiesToWorld(Matter, this.engine.world, this.mapSpec);
+    addMapBodiesToWorld(Matter, this.engine.world, this.mapSpec);
     this.pens = this.L.seats.map((s, i) => {
       const b = Bodies.rectangle(s.x, s.y, PEN_L, PEN_W, { chamfer: { radius: 4.5 }, frictionAir: AIR, friction: 0.03, restitution: 0.6, density: 0.0026, label: 'pen' + i });
-      Body.setInertia(b, b.inertia * 0.45); // lighter to rotate: pens twirl on hits
+      Body.setInertia(b, b.inertia * 0.45);
       Body.setAngle(b, s.angle + (Math.random() - 0.5) * 0.3);
-      b.owner = i; b.alive = true;
+      b.owner = i; b.alive = true; b.baseMass = b.mass;
       return b;
     });
     Composite.add(this.engine.world, this.pens);
+    this.erasers = [];
     Events.on(this.engine, 'collisionStart', (e) => {
       for (const p of e.pairs) {
         const a = p.bodyA, b = p.bodyB;
+        const er = a.label === 'eraser' ? a : b.label === 'eraser' ? b : null, other = er === a ? b : a;
+        if (er && other.heavyActive && er.isStatic) { Body.setStatic(er, false); er.frictionAir = 0.09; er.pushed = true; }
+        const isRailOrObj = a.label === 'rail' || b.label === 'rail' || a.label === 'deskobj' || b.label === 'deskobj';
         const v = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
-        if (v > 1.2) { sfx.hit(v); if (v > 6 && navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} }
+        if (v > 1.2) sfx.hit(v);
+        if (v > 6 && !isRailOrObj) vib(v > 10 ? 35 : 18);
+        if (v > 9 && this.state === 'moving' && !er && !isRailOrObj) { crowdFx.ooh(); shout('hit'); }
+        if ((er || isRailOrObj) && v > 3) sfx.thud();
       }
     });
+    this.players.forEach((p) => { p.fouls = 0; p.pokes = 0; p.botStk = false; p.gum = false; p.heavyNext = false; });
     this.falling = [];
-    this.turn = this.starter % this.n;
-    this.starter++;
-    this.state = 'idle';
-    this.roundWinner = -1;
+    this.firstOut = -1;
+    this.turn = Math.max(0, this.nextFirst);
+    if (this.mapSpec && this.mapSpec.id !== 'classic') {
+      this.pens.forEach((p, i) => {
+        if (!this.placeValid(i, p.position.x, p.position.y, p.angle)) this.autoPlace(i);
+      });
+    }
+  }
+  startFlow() {
     this.state = 'intro'; this.introT = performance.now();
     renderChips(); setMsg('');
-    const mapLabel = this.mapSpec && this.mapSpec.id !== 'classic' ? ` · ${this.mapSpec.name}` : '';
-    banner(`Round ${this.round}${mapLabel}`, 'FLICK!');
-    sfx.bell();
-    setTimeout(() => { if (game === this && this.state === 'intro') this.beginTurn(); }, 1500);
+    const wn = this.opts.winsNeeded, mp = this.players.map((p, i) => (p.wins === wn - 1 ? i : -1)).filter((i) => i >= 0);
+    this.mpSeats = new Set(wn > 1 ? mp : []);
+    const placeWord = this.opts.place === 'free' ? 'PLACE YOUR PENS' : 'GET READY';
+    const rTitle = this.mapSpec && this.mapSpec.id !== 'classic' ? `Round ${this.round} · ${this.mapSpec.name}` : `Round ${this.round}`;
+    if (wn > 1 && mp.length >= 2 && mp.length === this.n) { banner('Final round', 'DECIDER!'); crowdFx.cheer(0.7); crowdFx.level(0.06); shout('matchpoint', 2); }
+    else if (wn > 1 && mp.length) { banner(`${rTitle} · match point`, placeWord); crowdFx.level(0.05); shout('matchpoint'); }
+    else banner(rTitle, placeWord);
+    this.pub();
+    setTimeout(() => {
+      if (game !== this || this.state !== 'intro') return;
+      if (this.opts.place === 'free') this.startPlacement([...Array(this.n).keys()], false); else this.chooseFirst();
+    }, 1300);
+  }
+  startPlacement(queue, replacing) {
+    this.placeQueue = queue; this.replacing = replacing; this.hideOthers = !replacing; this.placeId++;
+    if (this.net) this.netPlaceStart(); else { this.placeIdx = 0; this.placeNext(); }
+  }
+  netPlaceStart() {
+    this.state = 'place'; this.placeEnd = performance.now() + 15000; this.lastSec = -1;
+    this.placing = this.placeQueue.includes(this.net.mySeat) ? this.net.mySeat : -1;
+    this.readySet = new Set([...Array(this.n).keys()].filter((i) => !this.placeQueue.includes(i)));
+    this.players.forEach((p, i) => { if (!this.placeQueue.includes(i)) return; if (p.bot) { this.autoPlace(i); this.readySet.add(i); } else if (p.remote && !netPresent(p.pid)) { this.autoPlace(i); this.readySet.add(i); } });
+    $('#placebar').hidden = this.placing < 0;
+    if (this.placing < 0) setMsg(`${this.placeQueue.map((i) => this.players[i].name).join(' & ')} ${this.placeQueue.length > 1 ? 'are' : 'is'} placing…`);
+    renderChips(); this.pub(); this.checkPlaceDone();
+  }
+  checkPlaceDone() { if (this.state === 'place' && this.readySet.size >= this.n) this.placeDone(); }
+  placeNext() {
+    if (game !== this) return;
+    if (this.placeIdx >= this.placeQueue.length) return this.placeDone();
+    const i = this.placeQueue[this.placeIdx], P = this.players[i];
+    this.placing = i;
+    renderChips();
+    if (P.bot) { this.state = 'place'; this.autoPlace(i); setMsg(`${P.name} is placing…`); $('#placebar').hidden = true; this.placeIdx++; return setTimeout(() => this.placeNext(), 700); }
+    this.state = 'place'; this.placeEnd = performance.now() + 15000; this.lastSec = -1;
+    $('#placebar').hidden = false;
+    renderChips();
+  }
+  placeReady() {
+    if (this.state !== 'place' || this.placing < 0 || this.players[this.placing].bot) return;
+    if (this.net) { if (this.readySet.has(this.placing)) return; this.readySet.add(this.placing); sfx.flick(); $('#placebar').hidden = true; setMsg('Waiting for the others to place…'); return this.checkPlaceDone(); }
+    sfx.flick(); this.placeIdx++; this.placeNext();
+  }
+  placeDone() {
+    if (this.state !== 'place') return;
+    this.placing = -1; $('#placebar').hidden = true; setMsg('');
+    if (this.replacing) {
+      this.replacing = false; this.hideOthers = true; this.state = 'idle';
+      this.turn = this.foulNext; banner('Back on the desk', `${this.players[this.turn].name.toUpperCase()} FLICKS`); sfx.bell(); this.pub();
+      return setTimeout(() => { if (game === this) this.beginTurn(); }, 1200);
+    }
+    banner('Pens down', 'REVEAL!'); sfx.bell();
+    this.state = 'idle'; this.pub();
+    setTimeout(() => this.chooseFirst(), 1100);
+  }
+  placeValid(i, x, y, a) {
+    const zone = this.L.zones[i], c = Math.cos(a), s2 = Math.sin(a);
+    if (this.mapSpec && !isPointClearOfHazards(x, y, a, this.mapSpec)) return false;
+    for (const [u, v] of [[-PEN_L / 2 - 2, -PEN_W / 2 - 1], [PEN_L / 2, -PEN_W / 2], [PEN_L / 2, PEN_W / 2], [-PEN_L / 2 - 2, PEN_W / 2 + 1], [0, 0]]) {
+      const px = x + u * c - v * s2, py = y + u * s2 + v * c;
+      if (!inPoly(px, py, zone) || edgeInfo(px, py, zone).d < 4 || edgeInfo(px, py, this.L.poly).d < 14) return false;
+      if (this.mapSpec && !isPointClearOfHazards(px, py, a, this.mapSpec)) return false;
+    }
+    for (let k = -2; k <= 2; k++) {
+      const px = x + c * k * PEN_L / 4, py = y + s2 * k * PEN_L / 4;
+      if (this.pens.some((o, j) => j !== i && o.alive && segDist(px, py, o) < PEN_W + 4)) return false;
+      if (this.erasers.some((e) => Math.hypot(px - e.body.position.x, py - e.body.position.y) < ER_W / 2 + PEN_W)) return false;
+    }
+    return true;
+  }
+  movePen(i, x, y, a) {
+    if (!this.placeValid(i, x, y, a)) return false;
+    Body.setPosition(this.pens[i], { x, y }); Body.setAngle(this.pens[i], a); Body.setVelocity(this.pens[i], { x: 0, y: 0 }); Body.setAngularVelocity(this.pens[i], 0);
+    return true;
+  }
+  autoPlace(i) {
+    const zone = this.L.zones[i], xs = zone.map((q) => q[0]), ys = zone.map((q) => q[1]);
+    let best = null;
+    for (let k = 0; k < 200; k++) {
+      const x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)), y = Math.min(...ys) + Math.random() * (Math.max(...ys) - Math.min(...ys));
+      const toC = Math.atan2(this.L.cy - y, this.L.cx - x), a = toC + Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+      if (!this.placeValid(i, x, y, a)) continue;
+      const score = Math.min(110, edgeInfo(x, y, this.L.poly).d) - Math.hypot(this.L.cx - x, this.L.cy - y) * 0.12 + Math.random() * 30;
+      if (!best || score > best.score) best = { x, y, a, score };
+    }
+    if (best) this.movePen(i, best.x, best.y, best.a);
+  }
+  revive(i, x, y, a) {
+    const b = this.pens[i];
+    if (!b.alive) { b.alive = true; Composite.add(this.engine.world, b); }
+    Body.setPosition(b, { x, y }); Body.setAngle(b, a); Body.setVelocity(b, { x: 0, y: 0 }); Body.setAngularVelocity(b, 0);
+  }
+  chooseFirst() {
+    if (game !== this) return;
+    if (this.round === 1 || this.nextFirst < 0) {
+      const w = Math.floor(Math.random() * this.n);
+      this.state = 'toss'; this.tossW = w; this.pub();
+      const done = () => { if (game !== this) return; this.turn = w; this.go(); };
+      if (this.n === 2) coinToss(this, w, done); else bottleSpin(this, w, done);
+    } else {
+      this.turn = this.alivePlayers().includes(this.nextFirst) ? this.nextFirst : 0;
+      const P = this.players[this.turn];
+      banner('Lost last round', `${P.name.toUpperCase()} STARTS`); this.pub();
+      setTimeout(() => this.go(), 1300);
+    }
+  }
+  go() {
+    banner(`Round ${this.round}`, 'FLICK!'); sfx.bell();
+    setTimeout(() => { if (game === this) this.beginTurn(); }, 900);
   }
   alivePlayers() { return this.pens.filter((p) => p.alive).map((p) => p.owner); }
   beginTurn() {
     const p = this.players[this.turn];
-    if (p.bot) { this.state = 'bot'; setMsg(`${p.name} is aiming…`); setTimeout(() => this.botShot(), 650); }
-    else { this.state = 'aim'; setMsg(`${p.name === 'You' ? 'Your' : p.name + "'s"} turn: pull back from your pen and let go`); }
-    renderChips();
+    this.ownUsed = false; this.shotLocked = false; this.botAim = null; this.reacted = new Set();
+    this.erasers = this.erasers.filter((e) => {
+      if (e.owner !== this.turn) return true;
+      e.turns--; if (e.turns > 0) return true;
+      Composite.remove(this.engine.world, e.body); this.fadeEr = { x: e.body.position.x, y: e.body.position.y, a: e.body.angle, t: performance.now() }; return false;
+    });
+    if (p.bot) { this.state = 'bot'; setMsg(`${p.name} is aiming…`); setTimeout(() => this.botShot(), 900); }
+    else if (p.remote) { this.state = 'remote'; this.turnEnd = performance.now() + (netPresent(p.pid) ? 25000 : 3000); setMsg(`${p.name} is aiming…`); }
+    else { this.state = 'aim'; setMsg(`${p.name === 'You' || this.net ? 'Your' : p.name + "'s"} turn: pull back from your pen and let go`); if (this.net) vib(30); }
+    renderChips(); this.pub();
+    setTimeout(() => this.botReactions(), 450);
   }
-  flick(pen, gx, gy, dx, dy, power, spinJitter = null) {
-    Body.setVelocity(pen, { x: dx * power * MAXV, y: dy * power * MAXV });
+  // ----- powers -----
+  canUse(seat, k) {
+    const P = this.players[seat];
+    if (!P || !P.pw[k] || P.pw[k] <= 0 || !this.pens[seat] || !this.pens[seat].alive) return false;
+    if (!['aim', 'bot', 'remote'].includes(this.state) || this.shotLocked) return false;
+    if (seat === this.turn) return !this.ownUsed && !(k === 'heavy' && P.heavyNext);
+    return k !== 'heavy' && !(this.reacted && this.reacted.has(seat));
+  }
+  usePower(seat, k, arg = {}) {
+    if (!this.canUse(seat, k)) return false;
+    const P = this.players[seat];
+    if (k === 'heavy') P.heavyNext = true;
+    if (k === 'eraser') {
+      const spot = Number.isFinite(arg.x) && Number.isFinite(arg.y) ? arg : this.autoEraserSpot(seat);
+      if (!spot || !this.eraserValid(seat, spot.x, spot.y)) return false;
+      this.addEraser(seat, spot.x, spot.y);
+    }
+    if (k === 'gum') {
+      let t = Number.isInteger(arg.target) ? arg.target : seat === this.turn ? this.gumTarget(seat) : this.turn;
+      if (t === seat || !this.pens[t] || !this.pens[t].alive) return false;
+      this.players[t].gum = true; arg.target = t;
+    }
+    P.pw[k]--; P.used.push(k); P.usedAll.push(k);
+    if (seat === this.turn) this.ownUsed = true; else this.reacted.add(seat);
+    this.ev = { id: ++this.evN, k, seat, t: arg.target ?? -1 };
+    announcePower(this, seat, k, arg.target);
+    renderChips(); this.pub();
+    return true;
+  }
+  gumTarget(seat) {
+    const me = this.pens[seat];
+    return this.pens.filter((o) => o.alive && o.owner !== seat).sort((a, b) => Math.hypot(a.position.x - me.position.x, a.position.y - me.position.y) - Math.hypot(b.position.x - me.position.x, b.position.y - me.position.y))[0]?.owner ?? -1;
+  }
+  eraserValid(seat, x, y) {
+    if (!inPoly(x, y, this.L.zones[seat]) || edgeInfo(x, y, this.L.poly).d < ER_H / 2 + 6) return false;
+    if (this.mapSpec && !isPointClearOfHazards(x, y, 0, this.mapSpec)) return false;
+    if (this.pens.some((o) => o.alive && segDist(x, y, o) < ER_W / 2 + PEN_W / 2 + 2)) return false;
+    return !this.erasers.some((e) => Math.hypot(x - e.body.position.x, y - e.body.position.y) < ER_W + 4);
+  }
+  autoEraserSpot(seat) {
+    const me = this.pens[seat].position, ed = edgeInfo(me.x, me.y, this.L.poly);
+    const threat = this.pens[seat === this.turn ? this.gumTarget(seat) : this.turn];
+    const dirs = [[ed.nx, ed.ny]];
+    if (threat && threat.alive) { const dx = threat.position.x - me.x, dy = threat.position.y - me.y, d = Math.hypot(dx, dy) || 1; dirs.push([dx / d, dy / d]); }
+    for (const [ux, uy] of dirs) for (const d of [32, 40, 50, 62, 26]) { const x = me.x + ux * d, y = me.y + uy * d; if (this.eraserValid(seat, x, y)) return { x, y }; }
+    return null;
+  }
+  addEraser(seat, x, y) {
+    const b = Bodies.rectangle(x, y, ER_W, ER_H, { chamfer: { radius: 6 }, restitution: 0.75, friction: 0.05, frictionAir: 0.09, density: 0.004, label: 'eraser' });
+    Body.setAngle(b, this.L.seats[seat].angle);
+    Body.setStatic(b, true);
+    Composite.add(this.engine.world, b);
+    this.erasers.push({ body: b, owner: seat, turns: seat === this.turn ? 2 : 3 });
+  }
+  setErasers(arr) {
+    this.erasers.forEach((e) => Composite.remove(this.engine.world, e.body));
+    this.erasers = [];
+    (arr || []).forEach(([x, y, a, owner, turns]) => { this.addEraser(owner, x, y); const e = this.erasers[this.erasers.length - 1]; Body.setAngle(e.body, a); e.turns = turns; });
+  }
+  botReactions() {
+    if (game !== this || !['aim', 'bot', 'remote'].includes(this.state) || this.shotLocked) return;
+    if (this.net && this.net.role === 'client') return;
+    const D = this.opts.diff, shooter = this.pens[this.turn];
+    this.players.forEach((P, b) => {
+      if (!P.bot || b === this.turn || !this.pens[b].alive) return;
+      const me = this.pens[b], edge = edgeInfo(me.position.x, me.position.y, this.L.poly).d;
+      const dist = Math.hypot(shooter.position.x - me.position.x, shooter.position.y - me.position.y);
+      let k = null;
+      if (D === 'easy') { if (Math.random() < 0.08) k = Math.random() < 0.5 ? 'eraser' : 'gum'; }
+      else if (D === 'normal') { if (edge < 70 && Math.random() < 0.35) k = 'eraser'; }
+      else { if (P.pw.gum && dist > 240 && Math.random() < 0.5) k = 'gum'; else if (edge < 80 && Math.random() < 0.5) k = 'eraser'; }
+      if (k && this.canUse(b, k)) this.usePower(b, k);
+    });
+  }
+  botPowers(seat, target) {
+    const D = this.opts.diff, P = this.players[seat], me = this.pens[seat], wn = this.opts.winsNeeded;
+    const myEdge = edgeInfo(me.position.x, me.position.y, this.L.poly).d;
+    const tEdge = target ? edgeInfo(target.position.x, target.position.y, this.L.poly).d : 999;
+    const matchPt = P.wins === wn - 1 || this.players.some((q, i) => i !== seat && q.wins === wn - 1);
+    if (P.pw.eraser && ((D === 'easy' && Math.random() < 0.12) || (D !== 'easy' && myEdge < 80 && Math.random() < 0.5))) { if (this.usePower(seat, 'eraser')) return; }
+    if (P.pw.heavy && ((D === 'easy' && Math.random() < 0.18) || (D === 'normal' && tEdge < 90 && Math.random() < 0.5) || (D === 'hard' && matchPt && tEdge < 120))) this.usePower(seat, 'heavy');
+  }
+  flick(pen, gx, gy, dx, dy, power, j = Math.random() - 0.5, id = null) {
+    const P = this.players[pen.owner];
+    let pw = power, heavy = P.heavyNext;
+    if (P.gum) { pw = Math.min(pw, 0.75); P.gum = false; if (heavy) heavy = false; }
+    P.heavyNext = false;
+    this.preShot = this.penArr(); this.shotBy = pen.owner; this.shotFalls = []; this.shotLocked = true;
+    if (this.net && this.net.role === 'host') this.fl = { id: id || 'h' + (++this.flN), seat: pen.owner, gx, gy, dx, dy, p: pw, j, h: heavy ? 1 : 0, from: this.preShot, er: this.erArr() };
+    if (heavy) { Body.setMass(pen, pen.baseMass * 2); pen.heavyActive = true; }
+    Body.setVelocity(pen, { x: dx * pw * MAXV, y: dy * pw * MAXV });
     const rx = gx - pen.position.x, ry = gy - pen.position.y;
-    const lever = (rx * dy - ry * dx) / (PEN_L / 2); // -1..1: where along the pen you hit
-    const jitter = typeof spinJitter === 'number' ? spinJitter : (Math.random() - 0.5) * 0.06;
-    Body.setAngularVelocity(pen, (lever * 0.42 + jitter) * power);
-    sfx.flick();
+    const lever = (rx * dy - ry * dx) / (PEN_L / 2);
+    Body.setAngularVelocity(pen, (lever * 0.42 + j * 0.06) * pw);
+    sfx.flick(); crowdFx.level(0.06 + pw * 0.04);
     this.state = 'moving'; this.moveStart = performance.now(); this.calmFrames = 0;
-    setMsg('');
+    setMsg(''); renderChips(); this.pub();
   }
   botShot() {
     if (game !== this || this.state !== 'bot') return;
-    const me = this.pens[this.turn];
-    const mapsApi = window.__penMaps;
-    let shot = mapsApi ? mapsApi.chooseBotShot(me, this.pens, this.mapSpec, this.opts.diff || 'normal', Math.random) : null;
-    if (!shot) {
-      const D = DIFF[this.opts.diff] || DIFF.normal;
-      const poly = this.L.poly;
+    const me = this.pens[this.turn], D = DIFF[this.opts.diff] || DIFF.normal;
+    const mapChoice = this.mapSpec && this.mapSpec.id !== 'classic' ? chooseBotShot(me, this.pens, this.mapSpec, this.opts.diff, Math.random) : null;
+    let gx, gy, dx, dy, power, bestTarget = null;
+    if (mapChoice) {
+      ({ gx, gy, dx, dy, power } = mapChoice);
+      bestTarget = this.pens.find((t) => t.alive && t !== me) || null;
+    } else {
+      const poly = this.L.poly, hard = this.opts.diff === 'hard';
       let best = null;
       for (const t of this.pens) {
         if (!t.alive || t === me) continue;
-        const dx = t.position.x - me.position.x, dy = t.position.y - me.position.y, dist = Math.hypot(dx, dy);
-        const ux = dx / dist, uy = dy / dist, edge = edgeInfo(t.position.x, t.position.y, poly);
+        const dx0 = t.position.x - me.position.x, dy0 = t.position.y - me.position.y, dist = Math.hypot(dx0, dy0);
+        const ux = dx0 / dist, uy = dy0 / dist, edge = edgeInfo(t.position.x, t.position.y, poly);
         const push = ux * edge.nx + uy * edge.ny;
         const after = edgeInfo(t.position.x + ux * 40, t.position.y + uy * 40, poly);
-        const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < 60 ? 0.6 : 0) + Math.random() * 0.3;
+        const score = push * 2 - edge.d / 220 - dist / 900 - (after.d < (hard ? 95 : 60) ? (hard ? 1.4 : 0.6) : 0) + Math.random() * 0.3;
         if (!best || score > best.score) best = { t, ux, uy, dist, score, edgeD: edge.d };
       }
       if (!best) return;
+      bestTarget = best.t;
       const err = (Math.random() - 0.5) * 2 * D.err;
       const ang = Math.atan2(best.uy, best.ux) + err;
-      const dx = Math.cos(ang), dy = Math.sin(ang);
+      dx = Math.cos(ang); dy = Math.sin(ang);
       const travel = best.dist + 120 + Math.min(220, best.edgeD);
-      const power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
+      power = Math.max(0.3, Math.min(1, (travel / (MAXV / AIR)) * 1.0)) * D.pow;
       const off = (Math.random() - 0.5) * PEN_L * 0.7;
-      shot = { gx: me.position.x + Math.cos(me.angle) * off, gy: me.position.y + Math.sin(me.angle) * off, dx, dy, power };
+      gx = me.position.x + Math.cos(me.angle) * off; gy = me.position.y + Math.sin(me.angle) * off;
     }
-    this.botAim = { gx: shot.gx, gy: shot.gy, dx: shot.dx, dy: shot.dy, power: shot.power, t: performance.now() };
-    setTimeout(() => { if (game === this && this.state === 'bot') { this.botAim = null; this.flick(me, shot.gx, shot.gy, shot.dx, shot.dy, shot.power); } }, 520);
+    this.botPowers(this.turn, bestTarget);
+    setTimeout(() => {
+      if (game !== this || this.state !== 'bot') return;
+      this.shotLocked = true; this.botAim = { gx, gy, dx, dy, power: this.players[this.turn].gum ? Math.min(power, 0.75) : power, t: performance.now() }; renderChips();
+      setTimeout(() => { if (game === this && this.state === 'bot') { this.botAim = null; this.flick(me, gx, gy, dx, dy, power); } }, 520);
+    }, 350);
   }
   step(dt) {
     this.acc = (this.acc || 0) + Math.min(dt, 100);
     let n = 0;
     while (this.acc >= 1000 / 60 && n < 6) { Engine.update(this.engine, 1000 / 60); this.acc -= 1000 / 60; n++; this.checkFalls(); }
     const now = performance.now();
+    if (this.state === 'place' && this.placing >= 0 && !this.players[this.placing].bot) {
+      const sec = Math.ceil((this.placeEnd - now) / 1000), done = this.net && (this.sentReady || (this.readySet && this.readySet.has(this.placing)));
+      if (sec !== this.lastSec && !done) { this.lastSec = sec; setMsg(`${this.replacing ? 'Put your pen back' : this.net ? 'Place your pen' : this.players[this.placing].name}: drag it in your zone, twist with the ring · ${Math.max(0, sec)}s`); }
+      if (now > this.placeEnd) { if (this.net && this.net.role === 'host') this.placeDone(); else this.placeReady(); }
+    } else if (this.state === 'place' && this.net && this.net.role === 'host' && now > this.placeEnd) this.placeDone();
+    if (this.state === 'remote' && this.net && this.net.role === 'host' && now > this.turnEnd) { toast(`${this.players[this.turn].name} took too long, turn skipped`); this.shotBy = -1; this.settle(); }
+    if (['aim', 'bot', 'remote'].includes(this.state) && this.mpSeats.has(this.turn) && now - (this.beat || 0) > 900) { this.beat = now; sfx.heart(); }
     this.falling = this.falling.filter((f) => now - f.t0 < 650);
     if (this.state === 'moving') {
-      const calm = this.pens.every((p) => !p.alive || (p.speed < 0.08 && Math.abs(p.angularVelocity) < 0.003));
+      const calm = this.pens.every((p) => !p.alive || (p.speed < 0.08 && Math.abs(p.angularVelocity) < 0.003)) && this.erasers.every((e) => e.body.isStatic || e.body.speed < 0.08);
       this.calmFrames = calm ? this.calmFrames + 1 : 0;
       if ((this.calmFrames > 8 && now - this.moveStart > 300 && !this.falling.length) || now - this.moveStart > 9000) this.settle();
     }
   }
   checkFalls() {
-    const mapsApi = window.__penMaps;
     for (const p of this.pens) {
       if (!p.alive) continue;
-      const hz = mapsApi ? mapsApi.checkPenHazard(p, this.mapSpec) : { out: !inPoly(p.position.x, p.position.y, this.L.poly), reason: 'edge', shout: '' };
+      const hz = this.mapSpec ? checkPenHazard(p, this.mapSpec) : (!inPoly(p.position.x, p.position.y, this.L.poly) ? { out: true, reason: 'edge', shout: 'out' } : { out: false });
       if (hz.out) {
         p.alive = false;
         Composite.remove(this.engine.world, p);
-        this.falling.push({ pen: p, t0: performance.now(), x: p.position.x, y: p.position.y, a: p.angle, vx: p.velocity.x, vy: p.velocity.y, va: p.angularVelocity });
-        sfx.fall();
-        if (hz.shout) toast(hz.shout);
+        this.falling.push({ pen: p, reason: hz.reason, t0: performance.now(), x: p.position.x, y: p.position.y, a: p.angle, vx: p.velocity.x, vy: p.velocity.y, va: p.angularVelocity });
+        sfx.fall(); vib([40, 30, 90]); crowdFx.cheer(0.8);
+        if (this.state === 'moving') this.shotFalls.push(p.owner);
+        if (p.owner === this.shotBy) shout('self');
+        else {
+          shout(hz.reason && SHOUTS[hz.reason] ? hz.reason : 'out');
+          const S = this.players[this.shotBy];
+          if (S && S.bot && !S.botStk && !(this.net && this.net.role === 'client') && Math.random() < 0.5) { S.botStk = true; setTimeout(() => sendReaction(this.shotBy, { k: Math.random() < 0.5 ? 'done' : 'ghee' }, true), 900); }
+        }
+        if (this.firstOut < 0) this.firstOut = p.owner;
         renderChips();
       }
     }
+    for (const e of this.erasers) if (!e.body.isStatic && !inPoly(e.body.position.x, e.body.position.y, this.L.poly)) { e.gone = true; Composite.remove(this.engine.world, e.body); }
+    this.erasers = this.erasers.filter((e) => !e.gone);
   }
   settle() {
-    this.state = 'idle';
+    this.state = 'idle'; crowdFx.level(this.mpSeats.size ? 0.05 : 0.035);
+    this.pens.forEach((p) => { if (p.heavyActive) { Body.setMass(p, p.baseMass); p.heavyActive = false; } });
+    this.erasers.forEach((e) => { if (!e.body.isStatic) { Body.setVelocity(e.body, { x: 0, y: 0 }); Body.setAngularVelocity(e.body, 0); Body.setStatic(e.body, true); } });
+    const shooter = this.shotBy, falls = this.shotFalls || [];
+    this.shotFalls = []; this.shotBy = -1;
+    if (shooter >= 0 && falls.includes(shooter) && falls.some((o) => o !== shooter)) return this.foul(shooter, falls.filter((o) => o !== shooter));
+    if (shooter >= 0 && !falls.length && this.pens.some((p) => p.alive && p.owner !== shooter && edgeInfo(p.position.x, p.position.y, this.L.poly).d < 20)) shout('near');
     const alive = this.alivePlayers();
     if (alive.length === 1) return this.endRound(alive[0]);
-    if (alive.length === 0) { toast('Everyone fell off. Replay!'); this.round--; this.starter--; return setTimeout(() => this.newRound(), 900); }
+    if (alive.length === 0) { toast('Everyone fell off. Replay!'); this.round--; return setTimeout(() => this.newRound(), 900); }
     let t = this.turn;
     do { t = (t + 1) % this.n; } while (!this.pens[t].alive);
     this.turn = t;
     this.beginTurn();
   }
+  foul(shooter, victims) {
+    const P = this.players[shooter];
+    P.fouls++;
+    const out = P.fouls >= 2;
+    sfx.whistle(); shout('foul'); vib([30, 30, 30]);
+    banner(out ? 'Second foul' : 'FOUL!', out ? `${P.name.toUpperCase()} IS OUT` : 'DONO GAYE!');
+    this.ev = { id: ++this.evN, k: 'foul', seat: shooter, t: out ? 1 : 0 };
+    if (!out) {
+      const [x, y, a] = this.preShot[shooter];
+      this.revive(shooter, x, y, a);
+      if (!this.placeValid(shooter, x, y, a)) {
+        // Fallback if restored position overlaps hazard or other pen
+        if (this.mapSpec && !isPointClearOfHazards(x, y, a, this.mapSpec)) this.autoPlace(shooter);
+      }
+    }
+    victims.forEach((v) => { const s = this.L.seats[v]; this.revive(v, s.x, s.y, s.angle); if (!this.placeValid(v, s.x, s.y, s.angle)) this.autoPlace(v); });
+    this.foulNext = victims[0];
+    this.state = 'idle'; renderChips(); this.pub();
+    const alive = this.alivePlayers();
+    if (alive.length === 1) return setTimeout(() => { if (game === this) this.endRound(alive[0]); }, 1400);
+    setTimeout(() => { if (game === this) this.startPlacement(victims, true); }, 1500);
+  }
   endRound(w) {
     this.state = 'over';
-    const P = this.players[w];
-    P.wins++;
-    sfx.win();
+    const P = this.players[w], lead = Math.max(...this.players.filter((q) => q !== P).map((q) => q.wins));
+    if (lead - P.wins >= 3) shout('comeback', 2);
+    P.wins++; this.rw = w; if (P.wins >= this.opts.winsNeeded) this.mw = w;
+    const top = Math.max(...this.players.map((q) => q.wins));
+    this.refills = this.players.map((q, i) => (!q.refilled && top - q.wins >= 2 && q.used.length && this.mw < 0 ? i : -1)).filter((i) => i >= 0);
+    this.refills.forEach((i) => { const q = this.players[i]; q.refilled = true; if (q.bot || q.remote || this.net) { const k = q.used[0]; q.pw[k]++; q.used.splice(0, 1); } });
+    this.pub();
+    sfx.win(); crowdFx.cheer(1.4); vib([60, 40, 60, 40, 160]); shout('win', 3);
+    this.nextFirst = this.n === 2 ? 1 - w : (this.firstOut >= 0 ? this.firstOut : (w + 1) % this.n);
     renderChips();
     const done = P.wins >= this.opts.winsNeeded;
     setTimeout(() => {
       if (game !== this) return;
       if (done) return this.opts.onEnd(w, this);
+      const choosers = this.refills.filter((i) => { const q = this.players[i]; return !q.bot && !q.remote && !this.net; });
       showPage(`<h2 style="color:${COLORS[P.color].cap}">${esc(P.name)} beat the pen!</h2>
+        ${scoreline(this.players)}
         <p class="hand">Round ${this.round} goes to ${esc(P.name)}. First to ${this.opts.winsNeeded} wins the match.</p>
-        ${scoreHTML(this.players)}
+        ${choosers.map((i) => { const q = this.players[i]; return `<div class="lbl">Comeback refill for ${esc(q.name)}: pick a power to get back</div><div class="seg" data-refill="${i}">${[...new Set(q.used)].map((k) => `<button data-v="${k}">${POWERS[k].name}</button>`).join('')}</div>`; }).join('')}
         <button class="btn primary" id="nextRound">Next round</button>`);
-      $('#nextRound').onclick = () => { hideScreen(); this.newRound(); };
+      screenEl.querySelectorAll('[data-refill]').forEach((seg) => seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b || seg.dataset.done) return;
+        const q = this.players[+seg.dataset.refill], k = b.dataset.v; q.pw[k]++; q.used.splice(q.used.indexOf(k), 1); seg.dataset.done = 1;
+        seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); toast(`${POWERS[k].name} is back for ${q.name}`); renderChips();
+      }));
+      $('#nextRound').onclick = () => {
+        choosers.forEach((i) => { const seg = screenEl.querySelector(`[data-refill="${i}"]`); const q = this.players[i]; if (seg && !seg.dataset.done && q.used.length) { const k = q.used[0]; q.pw[k]++; q.used.splice(0, 1); } });
+        hideScreen(); this.newRound();
+      };
     }, 900);
   }
 }
@@ -563,11 +1014,9 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 function updateCam() {
-  const onlinePoly = window.__onlinePenCtrl?.isActive() ? window.__onlinePenCtrl.getPoly() : null;
-  const poly = onlinePoly || game.L.poly;
-  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const poly = game.L.poly, xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   const bw = Math.max(...xs), bh = Math.max(...ys);
-  const top = 70, bottom = 86, availH = H - top - bottom;
+  const tb = $('#top'), top = tb && !tb.hidden ? Math.max(70, tb.getBoundingClientRect().bottom + 8) : 70, bottom = 150, availH = H - top - bottom;
   const s = Math.min((W - 24) / (bw + 70), availH / (bh + 70));
   cam = { s, ox: (W - bw * s) / 2, oy: top + (availH - bh * s) / 2 };
 }
@@ -577,15 +1026,15 @@ function drawPen(x, y, a, color, scale = 1, alpha = 1, glow = false, c2 = ctx) {
   const ctx = c2;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
   const L = PEN_L, w = PEN_W, c = COLORS[color], r = (x, y, ww, hh, rad) => rr(x, y, ww, hh, rad, ctx);
-  ctx.fillStyle = '#0000004d'; r(-L / 2 + 3, -w / 2 + 5, L, w, w / 2); ctx.fill(); // shadow
+  ctx.fillStyle = '#0000004d'; r(-L / 2 + 3, -w / 2 + 5, L, w, w / 2); ctx.fill();
   if (glow) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 14 + Math.sin(performance.now() / 180) * 6; }
-  ctx.fillStyle = '#f3f5f8'; r(-L / 2, -w / 2, L - 14, w, w / 2); ctx.fill(); ctx.shadowBlur = 0; // barrel
-  ctx.fillStyle = c.cap + '66'; ctx.fillRect(-L / 2 + 30, -1.3, L - 60, 2.6); // ink refill
-  ctx.fillStyle = '#b4bcc8'; ctx.beginPath(); ctx.moveTo(L / 2 - 16, -w / 2 + 0.5); ctx.lineTo(L / 2, -1); ctx.lineTo(L / 2, 1); ctx.lineTo(L / 2 - 16, w / 2 - 0.5); ctx.fill(); // tip cone
+  ctx.fillStyle = '#f3f5f8'; r(-L / 2, -w / 2, L - 14, w, w / 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = c.cap + '66'; ctx.fillRect(-L / 2 + 30, -1.3, L - 60, 2.6);
+  ctx.fillStyle = '#b4bcc8'; ctx.beginPath(); ctx.moveTo(L / 2 - 16, -w / 2 + 0.5); ctx.lineTo(L / 2, -1); ctx.lineTo(L / 2, 1); ctx.lineTo(L / 2 - 16, w / 2 - 0.5); ctx.fill();
   ctx.fillStyle = '#222'; ctx.fillRect(L / 2 - 1, -0.9, 3, 1.8);
-  ctx.fillStyle = c.cap; r(-L / 2 - 2, -w / 2 - 1, 34, w + 2, (w + 2) / 2); ctx.fill(); // cap
-  ctx.fillStyle = c.dark; ctx.fillRect(-L / 2 + 5, -w / 2 - 3, 24, 2.6); // clip
-  ctx.fillStyle = '#ffffff66'; ctx.fillRect(-L / 2 + 34, -w / 2 + 1.5, L - 56, 1.6); // shine
+  ctx.fillStyle = c.cap; r(-L / 2 - 2, -w / 2 - 1, 34, w + 2, (w + 2) / 2); ctx.fill();
+  ctx.fillStyle = c.dark; ctx.fillRect(-L / 2 + 5, -w / 2 - 3, 24, 2.6);
+  ctx.fillStyle = '#ffffff66'; ctx.fillRect(-L / 2 + 34, -w / 2 + 1.5, L - 56, 1.6);
   ctx.restore();
 }
 function rr(x, y, w, h, r, ctx = window.__ctx) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -598,36 +1047,83 @@ function frame(t) {
   ctx.fillStyle = '#1a1512'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#ffffff07';
   for (let i = -H; i < W; i += 46) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 18, 0); ctx.lineTo(i + 18 + H, H); ctx.lineTo(i + H, H); ctx.fill(); }
-  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
-    updateCam();
-    ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy);
-    window.__onlinePenCtrl.stepAndDraw(dt, ctx, cam);
-    return;
-  }
   if (!game) return;
   game.step(dt);
   updateCam();
   ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy);
   ctx.drawImage(deskCache.canvas, -20, -20, deskCache.w, deskCache.h);
   const now = performance.now();
-  for (const f of game.falling) { // falling pens drift and shrink
-    const k = (now - f.t0) / 650;
-    drawPen(f.x + f.vx * k * 18, f.y + f.vy * k * 18, f.a + f.va * k * 20, game.players[f.pen.owner].color, 1 - k * 0.65, 1 - k);
+  const placing = game.state === 'place' && game.placing >= 0;
+  if (placing || (game.state === 'intro' && game.opts.place === 'free')) {
+    if (placing) {
+      game.L.zones.forEach((z, i) => {
+        ctx.beginPath(); z.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        ctx.fillStyle = i === game.placing ? COLORS[game.players[i].color].cap + '22' : '#00000059'; ctx.fill();
+      });
+    }
+    ctx.save(); ctx.strokeStyle = '#f4f1e8d9'; ctx.lineWidth = 3.5; ctx.setLineDash([14, 9]); ctx.lineCap = 'round';
+    for (const [[x1, y1], [x2, y2]] of game.L.lines) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    ctx.restore();
   }
+  for (const f of game.falling) {
+    const k = (now - f.t0) / 650;
+    const shrink = f.reason === 'inkwell' ? 1 - k * 0.85 : 1 - k * 0.65;
+    drawPen(f.x + f.vx * k * (f.reason === 'inkwell' ? 5 : 18), f.y + f.vy * k * (f.reason === 'inkwell' ? 5 : 18), f.a + f.va * k * 20, game.players[f.pen.owner].color, shrink, 1 - k);
+  }
+  for (const e of game.erasers) drawEraser(e.body.position.x, e.body.position.y, e.body.angle, 1, Math.min(2, e.turns));
+  if (game.fadeEr && now - game.fadeEr.t < 500) drawEraser(game.fadeEr.x, game.fadeEr.y, game.fadeEr.a, 1 - (now - game.fadeEr.t) / 500, 0);
   const introK = game.state === 'intro' ? Math.min(1, (now - game.introT) / 700) : 1;
   game.pens.forEach((p) => {
     if (!p.alive) return;
+    if (placing && game.hideOthers && p.owner !== game.placing) return;
     const col = game.players[p.owner].color;
-    if (introK < 1) { // pens slide in from their own edge, spinning
+    if (introK < 1) {
       const e = 1 - Math.pow(1 - introK, 3), dx = p.position.x - game.L.cx, dy = p.position.y - game.L.cy, d = Math.hypot(dx, dy) || 1;
       drawPen(p.position.x + (dx / d) * 260 * (1 - e), p.position.y + (dy / d) * 260 * (1 - e), p.angle + (1 - e) * 9, col, 1, e);
       return;
     }
     const av = p.angularVelocity;
-    if (Math.abs(av) > 0.04) for (let k = 3; k >= 1; k--) drawPen(p.position.x - p.velocity.x * k * 0.8, p.position.y - p.velocity.y * k * 0.8, p.angle - av * k * 1.6, col, 1, 0.12 + 0.05 * (3 - k)); // twirl blur
+    if (Math.abs(av) > 0.04) for (let k = 3; k >= 1; k--) drawPen(p.position.x - p.velocity.x * k * 0.8, p.position.y - p.velocity.y * k * 0.8, p.angle - av * k * 1.6, col, 1, 0.12 + 0.05 * (3 - k));
     const active = game.state === 'aim' && p.owner === game.turn;
     drawPen(p.position.x, p.position.y, p.angle, col, 1, 1, active);
+    const P = game.players[p.owner];
+    if (P.heavyNext || p.heavyActive) {
+      ctx.save(); ctx.translate(p.position.x, p.position.y); ctx.rotate(p.angle);
+      ctx.fillStyle = '#1b3fa8'; rr(-PEN_L / 2 + 32, -PEN_W / 2 + 1.5, PEN_L - 48, PEN_W - 3, 3, ctx); ctx.fill();
+      ctx.fillStyle = '#7fb0ff99'; ctx.fillRect(-PEN_L / 2 + 34, -PEN_W / 2 + 2, PEN_L - 52, 1.6);
+      ctx.restore();
+    }
+    if (P.gum) {
+      ctx.save(); ctx.translate(p.position.x, p.position.y); ctx.rotate(p.angle);
+      ctx.fillStyle = '#ff7eb6'; ctx.beginPath(); ctx.ellipse(-PEN_L / 2 + 16, -PEN_W / 2 - 3, 9, 6, 0.3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff88'; ctx.beginPath(); ctx.arc(-PEN_L / 2 + 13, -PEN_W / 2 - 5, 2.2, 0, 7); ctx.fill();
+      ctx.restore();
+    }
   });
+  if (eraserMode && eraserMode.ghost) {
+    const gh = eraserMode.ghost, ok = game.eraserValid(eraserMode.seat, gh.x, gh.y);
+    drawEraser(gh.x, gh.y, game.L.seats[eraserMode.seat].angle, 0.55, -1);
+    ctx.save(); ctx.strokeStyle = ok ? '#3fd17a' : '#ff3b2f'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(gh.x, gh.y, ER_W / 2 + 8, 0, 7); ctx.stroke(); ctx.restore();
+  }
+  if (placing && !game.players[game.placing].bot) {
+    const p = game.pens[game.placing], hx = p.position.x + Math.cos(p.angle) * (PEN_L / 2 + 26), hy = p.position.y + Math.sin(p.angle) * (PEN_L / 2 + 26);
+    ctx.save(); ctx.fillStyle = '#ffffffe6'; ctx.beginPath(); ctx.arc(hx, hy, 14, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(hx, hy, 7, -2.6, 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + Math.cos(1.9) * 7 + 4, hy + Math.sin(1.9) * 7 - 1); ctx.lineTo(hx + Math.cos(1.9) * 7, hy + Math.sin(1.9) * 7); ctx.lineTo(hx + Math.cos(1.9) * 7 - 1, hy + Math.sin(1.9) * 7 - 5); ctx.stroke();
+    ctx.restore();
+  }
+  if (game.bottle) {
+    const b = game.bottle, k = Math.min(1, (now - b.t0) / b.dur), e = 1 - Math.pow(1 - k, 3), a = b.from + (b.to - b.from) * e;
+    ctx.save(); ctx.translate(game.L.cx, game.L.cy); ctx.rotate(a); ctx.scale(1.7, 1.7);
+    ctx.fillStyle = '#0000004d'; rr(-38, -11, 80, 26, 12, ctx); ctx.fill();
+    ctx.fillStyle = '#2f8f4e'; rr(-42, -14, 58, 28, 13, ctx); ctx.fill();
+    ctx.fillStyle = '#2f8f4e'; ctx.beginPath(); ctx.moveTo(14, -12); ctx.quadraticCurveTo(26, -6, 30, -5); ctx.lineTo(30, 5); ctx.quadraticCurveTo(26, 6, 14, 12); ctx.fill();
+    ctx.fillRect(28, -5, 16, 10); ctx.fillStyle = '#d8b04a'; ctx.fillRect(43, -6, 6, 12);
+    ctx.fillStyle = '#ffffff40'; rr(-36, -9, 44, 5, 2.5, ctx); ctx.fill();
+    ctx.fillStyle = '#f4ecd0'; rr(-30, -9, 26, 18, 3, ctx); ctx.fill();
+    ctx.restore();
+  }
   const aim = drag || (game.botAim && { gx: game.botAim.gx, gy: game.botAim.gy, dx: game.botAim.dx, dy: game.botAim.dy, power: game.botAim.power });
   if (aim && aim.power > 0.02) {
     const len = 40 + aim.power * 190;
@@ -644,8 +1140,60 @@ function frame(t) {
   }
 }
 requestAnimationFrame(frame);
+function drawEraser(x, y, a, alpha, turns) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#0000004d'; rr(-ER_W / 2 + 3, -ER_H / 2 + 5, ER_W, ER_H, 6, ctx); ctx.fill();
+  ctx.fillStyle = '#f48fb1'; rr(-ER_W / 2, -ER_H / 2, ER_W, ER_H, 6, ctx); ctx.fill();
+  ctx.save(); rr(-ER_W / 2, -ER_H / 2, ER_W, ER_H, 6, ctx); ctx.clip(); ctx.fillStyle = '#4f7fd9'; ctx.fillRect(ER_W / 2 - 22, -ER_H / 2, 22, ER_H); ctx.restore();
+  ctx.fillStyle = '#ffffff55'; ctx.fillRect(-ER_W / 2 + 4, -ER_H / 2 + 3, ER_W - 10, 3);
+  ctx.fillStyle = '#7a1f45'; ctx.font = '400 11px Anton, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('RAGE', -9, 4);
+  if (turns > 0) { ctx.fillStyle = '#fff'; ctx.font = '800 10px Inter, sans-serif'; ctx.fillText(turns, ER_W / 2 - 11, 4); }
+  ctx.restore();
+}
+
+// ---------- toss ----------
+function coinToss(g, w, done) {
+  const t = $('#toss'), coin = t.querySelector('.coin'), faces = coin.querySelectorAll('div'), msg = t.querySelector('p');
+  g.players.slice(0, 2).forEach((P, i) => { faces[i].style.background = COLORS[P.color].cap; faces[i].textContent = P.name.trim()[0].toUpperCase(); });
+  msg.textContent = `${g.players[0].name} vs ${g.players[1].name}`;
+  coin.style.setProperty('--end', (1800 + (w ? 180 : 0)) + 'deg');
+  coin.classList.remove('spin'); void coin.offsetWidth; coin.classList.add('spin');
+  t.hidden = false; sfx.flick();
+  setTimeout(() => { msg.textContent = `${g.players[w].name} wins the toss and strikes first!`; crowdFx.cheer(0.5); vib(30); }, 1850);
+  setTimeout(() => { t.hidden = true; done(); }, 3300);
+}
+function bottleSpin(g, w, done) {
+  const s = g.L.seats[w], to = Math.atan2(s.y - g.L.cy, s.x - g.L.cx), from = Math.random() * 6.28;
+  g.bottle = { t0: performance.now(), dur: 2600, from, to: to + Math.PI * 2 * (4 + Math.floor(Math.random() * 3)) + (from - (from % (Math.PI * 2))) };
+  setMsg('Spinning the bottle…'); sfx.flick();
+  setTimeout(() => { banner('The bottle picks', g.players[w].name.toUpperCase()); crowdFx.cheer(0.5); vib(30); }, 2700);
+  setTimeout(() => { g.bottle = null; done(); }, 3900);
+}
 
 // ---------- input ----------
+let placeDrag = null;
+function placeDown(e) {
+  const g = game, i = g.placing;
+  if (i < 0 || g.players[i].bot) return;
+  const w = toWorld(e.clientX, e.clientY), p = g.pens[i];
+  const hx = p.position.x + Math.cos(p.angle) * (PEN_L / 2 + 26), hy = p.position.y + Math.sin(p.angle) * (PEN_L / 2 + 26);
+  if (Math.hypot(w.x - hx, w.y - hy) < 34) placeDrag = { mode: 'rot' };
+  else if (penHit(p, w.x, w.y).ok) placeDrag = { mode: 'move', ox: w.x - p.position.x, oy: w.y - p.position.y };
+  else return;
+  cv.setPointerCapture(e.pointerId);
+}
+function placeMove(e) {
+  const g = game, i = g.placing, p = g.pens[i], w = toWorld(e.clientX, e.clientY);
+  const ok = placeDrag.mode === 'rot'
+    ? g.movePen(i, p.position.x, p.position.y, Math.atan2(w.y - p.position.y, w.x - p.position.x))
+    : g.movePen(i, w.x - placeDrag.ox, w.y - placeDrag.oy, p.angle);
+  if (!ok && !placeDrag.warned) { placeDrag.warned = true; toast('Keep your pen inside your zone, clear of hazards'); }
+  if (ok) sendPlacement(false);
+}
+const rotateBy = (d) => { const g = game; if (!g || g.state !== 'place') return; const p = g.pens[g.placing]; if (!g.movePen(g.placing, p.position.x, p.position.y, p.angle + d)) toast('No room to turn there'); else sendPlacement(false); };
+$('#rotL').onclick = () => rotateBy(-Math.PI / 12);
+$('#rotR').onclick = () => rotateBy(Math.PI / 12);
+$('#ready').onclick = () => game && game.placeReady();
 function penHit(pen, wx, wy) {
   const c = Math.cos(pen.angle), s = Math.sin(pen.angle);
   const rx = wx - pen.position.x, ry = wy - pen.position.y;
@@ -653,41 +1201,46 @@ function penHit(pen, wx, wy) {
   const t = Math.max(-PEN_L / 2, Math.min(PEN_L / 2, along));
   return { ok: Math.abs(along) < PEN_L / 2 + 26 && Math.abs(across) < PEN_W / 2 + 30, gx: pen.position.x + c * t, gy: pen.position.y + s * t };
 }
+let eraserMode = null;
 cv.addEventListener('pointerdown', (e) => {
-  const w = toWorld(e.clientX, e.clientY);
-  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
-    window.__onlinePenCtrl.handlePointerDown(w.x, w.y, e.pointerId, cv);
+  if (eraserMode && game) {
+    const w = toWorld(e.clientX, e.clientY), seat = eraserMode.seat;
+    if (game.eraserValid(seat, w.x, w.y)) { eraserMode = null; requestPower(seat, 'eraser', { x: w.x, y: w.y }); }
+    else { eraserMode.ghost = w; toast('Drop it inside your own zone, clear of pens & hazards'); }
     return;
   }
+  if (game && game.state === 'place') return placeDown(e);
   if (!game || game.state !== 'aim') return;
-  const pen = game.pens[game.turn];
+  const w = toWorld(e.clientX, e.clientY), pen = game.pens[game.turn];
   const h = penHit(pen, w.x, w.y);
   if (!h.ok) { setMsg(`Grab your ${COLORS[game.players[game.turn].color].name.toLowerCase()} pen first`); return; }
   cv.setPointerCapture(e.pointerId);
   drag = { gx: h.gx, gy: h.gy, wx: w.x, wy: w.y, dx: 0, dy: 0, power: 0 };
+  game.shotLocked = true; game.pub(); renderPowerBar();
+  if (game.net && game.net.role === 'client') netIntent({ t: 'lock' });
+  $('#power').classList.toggle('gum', !!game.players[game.turn].gum);
 });
 cv.addEventListener('pointermove', (e) => {
-  const w = toWorld(e.clientX, e.clientY);
-  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
-    window.__onlinePenCtrl.handlePointerMove(w.x, w.y, cam);
-    return;
-  }
+  if (eraserMode && game) { eraserMode.ghost = toWorld(e.clientX, e.clientY); return; }
+  if (placeDrag && game && game.state === 'place') return placeMove(e);
   if (!drag) return;
+  const w = toWorld(e.clientX, e.clientY);
   const px = drag.gx - w.x, py = drag.gy - w.y, d = Math.hypot(px, py);
   drag.wx = w.x; drag.wy = w.y;
-  drag.power = Math.min(1, (d * cam.s) / MAXDRAG);
+  drag.power = Math.min(game.players[game.turn].gum ? 0.75 : 1, (d * cam.s) / MAXDRAG);
   if (d > 0) { drag.dx = px / d; drag.dy = py / d; }
   $('#power').style.visibility = 'visible'; $('#power i').style.width = drag.power * 100 + '%';
 });
 const endDrag = () => {
-  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
-    window.__onlinePenCtrl.handlePointerUp();
-    return;
-  }
+  placeDrag = null;
   if (!drag) return;
   const d = drag; drag = null; $('#power').style.visibility = 'hidden';
-  if (d.power < 0.06) { setMsg('Pull back further for more power'); return; }
-  game.flick(game.pens[game.turn], d.gx, d.gy, d.dx, d.dy, d.power);
+  if (d.power < 0.06) { setMsg('Pull back further for more power'); game.shotLocked = false; game.pub(); renderPowerBar(); return; }
+  if (game.net && game.net.role === 'client') {
+    const j = Math.random() - 0.5;
+    game.myFlickId = netIntent({ t: 'flick', gx: d.gx, gy: d.gy, dx: d.dx, dy: d.dy, p: d.power, j });
+    game.flick(game.pens[game.turn], d.gx, d.gy, d.dx, d.dy, d.power, j);
+  } else game.flick(game.pens[game.turn], d.gx, d.gy, d.dx, d.dy, d.power);
 };
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', () => { drag = null; $('#power').style.visibility = 'hidden'; });
@@ -699,6 +1252,58 @@ function banner(small, big) {
   void b.offsetWidth; b.className = 'go';
 }
 // ---------- share card (1080x1350) ----------
+function drawPowerIcon(x, cx, cy, k, sz = 24) {
+  const s = sz / 24;
+  x.save();
+  x.translate(cx, cy);
+  x.scale(s, s);
+  x.lineWidth = 2;
+  x.strokeStyle = '#1d2433';
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  if (k === 'heavy') {
+    x.fillStyle = '#2563eb';
+    x.beginPath();
+    x.moveTo(0, -10);
+    x.bezierCurveTo(6, -3, 8, 2, 8, 5);
+    x.arc(0, 5, 8, 0, Math.PI);
+    x.bezierCurveTo(-8, 2, -6, -3, 0, -10);
+    x.closePath();
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#93c5fd';
+    x.beginPath();
+    x.arc(-2.6, 3.5, 2.2, 0, Math.PI * 2);
+    x.fill();
+  } else if (k === 'eraser') {
+    x.rotate(-0.35);
+    x.fillStyle = '#f48fb1';
+    rr(-10, -5.5, 20, 11, 2.5, x);
+    x.fill();
+    x.fillStyle = '#3b82f6';
+    x.fillRect(1, -5.5, 9, 11);
+    rr(-10, -5.5, 20, 11, 2.5, x);
+    x.stroke();
+  } else {
+    x.fillStyle = '#ff5da2';
+    x.beginPath();
+    x.moveTo(-8, -2);
+    x.quadraticCurveTo(-9, -8, -2, -8);
+    x.quadraticCurveTo(2, -10, 6, -6);
+    x.quadraticCurveTo(10, -4, 8, 2);
+    x.quadraticCurveTo(9, 8, 2, 8);
+    x.quadraticCurveTo(-2, 10, -7, 6);
+    x.quadraticCurveTo(-10, 3, -8, -2);
+    x.closePath();
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#ffc2df';
+    x.beginPath();
+    x.arc(-2.5, -2.5, 2.3, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.restore();
+}
 function makeCard(g, w, title, sub) {
   const C = document.createElement('canvas'); C.width = 1080; C.height = 1350;
   const x = C.getContext('2d'), P = g.players[w], col = COLORS[P.color];
@@ -713,33 +1318,50 @@ function makeCard(g, w, title, sub) {
   let fs = 150; while (x.measureText(P.name.toUpperCase()).width > 960 && fs > 60) { fs -= 8; x.font = `400 ${fs}px Anton, Impact, sans-serif`; }
   x.fillText(P.name.toUpperCase(), 540, 410);
   x.font = '600 32px Inter, sans-serif'; x.fillStyle = '#ffffffcc'; x.fillText(sub, 540, 470);
-  // mini desk with the final position
-  const dc = g.desk || deskCache || buildDesk(g.L.poly);
+  const two = g.n === 2, wn = g.opts.winsNeeded;
+  if (two) {
+    x.font = '400 110px Anton, Impact, sans-serif';
+    const a = String(g.players[0].wins), b = String(g.players[1].wins), wa = x.measureText(a).width;
+    x.textAlign = 'left'; x.fillStyle = COLORS[g.players[0].color].cap; x.fillText(a, 540 - 50 - wa, 610);
+    x.fillStyle = '#ffffff88'; x.textAlign = 'center'; x.fillText('–', 540, 600);
+    x.textAlign = 'left'; x.fillStyle = COLORS[g.players[1].color].cap; x.fillText(b, 540 + 50, 610); x.textAlign = 'center';
+  }
   const poly = g.L.poly, xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), bw = Math.max(...xs), bh = Math.max(...ys);
-  const sc = Math.min(760 / bw, 560 / bh), ox = 540 - (bw * sc) / 2, oy = 520 + (580 - bh * sc) / 2;
+  const top = two ? 636 : 510, room = 1080 - top - (g.n > 2 ? 60 : 0);
+  const sc = Math.min(760 / bw, room / bh), ox = 540 - (bw * sc) / 2, oy = top + (room - bh * sc) / 2;
+  const dc = g.desk || deskCache || buildDesk(g.L.poly, g.mapSpec);
   x.save(); x.translate(ox, oy); x.scale(sc, sc);
   x.drawImage(dc.canvas, -20, -20, dc.w, dc.h);
-  (g.pens || []).forEach((p, idx) => {
-    if (p.alive === false) return;
-    const px = p.position ? p.position.x : p.x;
-    const py = p.position ? p.position.y : p.y;
-    const pa = p.position ? p.angle : p.a;
-    const colIdx = g.players[p.owner ?? idx]?.color ?? idx;
-    drawPen(px, py, pa, colIdx, 1, 1, false, x);
-  });
+  g.pens.forEach((p) => { if (p.alive) drawPen(p.position.x, p.position.y, p.angle, g.players[p.owner].color, 1, 1, false, x); });
   x.restore();
-  // score chips
-  const items = g.players.map((p) => [p.name, p.wins, COLORS[p.color].cap]);
-  x.font = '800 30px Inter, sans-serif';
-  const widths = items.map(([n, v]) => x.measureText(`${n}  ${v}`).width + 70);
-  let cx = 540 - (widths.reduce((a, b) => a + b, 0) + (items.length - 1) * 16) / 2;
-  items.forEach(([n, v, c], i) => {
-    const wd = widths[i]; x.fillStyle = '#ffffff14'; rr(cx, 1150, wd, 64, 32, x); x.fill();
-    x.fillStyle = c; x.beginPath(); x.arc(cx + 34, 1182, 11, 0, 7); x.fill();
-    x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(`${n}  ${v}`, cx + 54, 1193); cx += wd + 16;
+  if (wn >= 4 && P.wins >= wn && g.players.every((q) => q === P || q.wins === 0)) {
+    x.save(); x.translate(540, oy + (bh * sc) / 2); x.rotate(-0.2);
+    x.strokeStyle = '#ff3b2fdd'; x.lineWidth = 12; rr(-330, -82, 660, 164, 20, x); x.stroke();
+    x.lineWidth = 4; rr(-310, -64, 620, 128, 14, x); x.stroke();
+    x.fillStyle = '#ff3b2fdd'; x.font = '400 112px Anton, Impact, sans-serif'; x.fillText('WHITEWASH', 0, 40);
+    x.restore();
+  }
+  const rowH = g.n > 2 ? 46 : 58, y0 = 1100;
+  g.players.forEach((q, i) => {
+    const y = y0 + i * rowH;
+    x.fillStyle = '#ffffff12'; rr(110, y, 860, rowH - 8, (rowH - 8) / 2, x); x.fill();
+    x.fillStyle = COLORS[q.color].cap; x.beginPath(); x.arc(146, y + (rowH - 8) / 2, 11, 0, 7); x.fill();
+    x.textAlign = 'left'; x.font = `800 ${g.n > 2 ? 24 : 28}px Inter, sans-serif`; x.fillStyle = '#fff';
+    const nm = q.name.length > 11 ? q.name.slice(0, 10) + '…' : q.name;
+    x.fillText(`${nm}  ${q.wins}`, 170, y + (rowH - 8) / 2 + 9);
+    const used = q.usedAll || [];
+    if (used.length) {
+      const sz = g.n > 2 ? 22 : 26;
+      used.forEach((k, idx) => drawPowerIcon(x, 456 + idx * 36, y + (rowH - 8) / 2, k, sz));
+    } else {
+      x.font = `${g.n > 2 ? 24 : 28}px Inter, sans-serif`;
+      x.fillStyle = '#ffffffcc'; x.fillText('—', 450, y + (rowH - 8) / 2 + 9);
+    }
+    const fav = Object.entries(q.stk || {}).sort((a, b) => b[1] - a[1])[0];
+    if (fav && STK[fav[0]]) { x.textAlign = 'right'; x.font = `${g.n > 2 ? 24 : 28}px "Patrick Hand", sans-serif`; x.fillText(`${STK[fav[0]].i} ${STK[fav[0]].t}`, 950, y + (rowH - 8) / 2 + 9); }
   });
-  x.textAlign = 'center'; x.font = '600 26px Inter, sans-serif'; x.fillStyle = '#ffffff66';
-  x.fillText('Last Bench  ·  www.ragebeat.space', 540, 1300);
+  x.textAlign = 'center'; x.font = '600 24px Inter, sans-serif'; x.fillStyle = '#ffffff66';
+  x.fillText('Last Bench  ·  www.ragebeat.space', 540, 1322);
   return C;
 }
 async function shareCard(C, text) {
@@ -747,7 +1369,7 @@ async function shareCard(C, text) {
     const blob = await new Promise((r) => C.toBlob(r, 'image/png'));
     const file = new File([blob], 'rage-pen-winner.png', { type: 'image/png' });
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
-    if (dl) { // inside Claude's artifact viewer
+    if (dl) {
       try { await dl.save({ filename: file.name, data: blob }); toast('Card saved'); }
       catch (er) { toast(er && er.code === 'declined' ? 'Save cancelled' : 'Long-press the card to save it'); }
       return;
@@ -757,51 +1379,177 @@ async function shareCard(C, text) {
     toast('Saving the card… if nothing happens, long-press it');
   } catch (e) { if (e && e.name !== 'AbortError') toast('Long-press the card to save it'); }
 }
-function recordPenMatchOnce(g, w) {
-  if (!g || g.reportedEnd) return;
-  const hasHuman = g.players.some((p) => !p.bot);
-  if (!hasHuman) return;
-  g.reportedEnd = true;
-  const humanWon = !g.players[w].bot;
-  if (window.__ragebeatPen && typeof window.__ragebeatPen.onMatchEnd === 'function') {
-    window.__ragebeatPen.onMatchEnd(humanWon);
-  }
+function savePenStreakForMatch(g, w) {
+  const mine = g.net ? g.net.mySeat : g.players.findIndex((p) => !p.bot);
+  const humanWon = g.net ? (w === mine) : !g.players[w].bot;
+  recordPenResult(humanWon, g.matchOnceKey).then((res) => {
+    const el = $('#rbStreakNote');
+    if (!el) return;
+    if (res && !res.skipped) el.textContent = 'Daily RageBeat streak updated 🔥';
+    else if (getPenUser()) el.textContent = 'Recorded on Last Bench (RAGE Pen) 🔥';
+  }).catch(() => {});
 }
 function resultPage(g, w, title, sub, buttons, onBind) {
-  recordPenMatchOnce(g, w);
+  crowdFx.level(0.02); setTimeout(() => crowdFx.stop(), 2500);
   const C = makeCard(g, w, title, sub), P = g.players[w];
   showPage(`<div class="lbl">${esc(title)}</div>
     <img class="card-img" alt="Result card: ${esc(P.name)} wins" src="${C.toDataURL('image/png')}">
-    <div id="rbStreakNote" class="rb-streak-note">Checking streak status…</div>
+    <div id="rbStreakNote" class="rb-streak"></div>
     <p class="tip">Tip: long-press (phone) or right-click (computer) the card to save it.</p>
     <button class="btn primary" id="share">Share result card</button>${buttons}`);
-  $('#share').onclick = () => shareCard(C, `${P.name} beat the pen in RAGE Pen ✎ Can you? www.ragebeat.space`);
+  $('#share').onclick = () => shareCard(C, `${P.name} beat the pen in RAGE Pen ✎ Can you? www.ragebeat.space/pen`);
   onBind();
-  if (window.__ragebeatPen && typeof window.__ragebeatPen.renderNote === 'function') {
-    window.__ragebeatPen.renderNote();
-  }
+  savePenStreakForMatch(g, w);
+}
+const PICON = {
+  heavy: '<path d="M12 2.5C15.8 7.6 19 11.4 19 15a7 7 0 0 1-14 0c0-3.6 3.2-7.4 7-12.5z" fill="#2563eb" stroke="#1d2433" stroke-width="2" stroke-linejoin="round"/><circle cx="9.6" cy="14.2" r="2" fill="#93c5fd"/><path d="M8.5 19.5h7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+  eraser: '<g transform="rotate(-22 12 12)"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5" fill="#f48fb1"/><path d="M12.5 6.5H19a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 19 17.5h-6.5V6.5z" fill="#3b82f6"/><rect x="2.5" y="6.5" width="19" height="11" rx="2.5" fill="none" stroke="#1d2433" stroke-width="2"/><path d="M5 9.2h6" stroke="#ffffffaa" stroke-width="1.6" stroke-linecap="round"/></g>',
+  gum: '<path d="M4.5 9.5C3.6 5.4 7.8 3.2 11.6 4.4c3.4-2.1 8.4.4 7.8 4.4 2.4 2.8.8 7.8-2.9 8.2-1.8 3.1-6.9 3.1-8.8.4-4 .4-5.9-3.9-3.2-7.9z" fill="#ff5da2" stroke="#1d2433" stroke-width="2" stroke-linejoin="round"/><circle cx="9.4" cy="9.6" r="2.1" fill="#ffc2df"/><circle cx="15.2" cy="13.4" r="1.2" fill="#ffc2df"/>',
+};
+const piconSVG = (k, sz = 20) => `<svg class="picon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true">${PICON[k] || ''}</svg>`;
+function localSeat(i) { const g = game; return g && (g.net ? i === g.net.mySeat : !g.players[i].bot); }
+function barSeat() {
+  const g = game; if (!g) return -1;
+  if (g.net) return g.net.mySeat;
+  const humans = g.players.map((p, i) => (p.bot ? -1 : i)).filter((i) => i >= 0);
+  if (humans.length === 1) return humans[0];
+  return humans.includes(g.turn) ? g.turn : -1;
 }
 function renderChips() {
   if (!game) return;
+  const bs = barSeat();
+  $('#chips').classList.toggle('many', game.n > 2);
   $('#chips').innerHTML = game.players.map((p, i) => {
     const pen = game.pens[i];
     const pips = game.opts.winsNeeded > 1 ? ' ' + '●'.repeat(p.wins) + '○'.repeat(Math.max(0, game.opts.winsNeeded - p.wins)) : '';
-    return `<div class="chip${game.turn === i && game.state !== 'over' ? ' turn' : ''}${pen && !pen.alive ? ' out' : ''}"><i style="background:${COLORS[p.color].cap}"></i>${esc(p.name)}${p.bot ? ' · bot' : ''}<b>${pips}</b></div>`;
+    const tap = localSeat(i) && i !== bs;
+    const icons = Object.keys(PICON).map((k) => `<button data-seat="${i}" data-pw="${k}" class="${p.pw[k] > 0 ? '' : 'used'}" ${tap && game.canUse(i, k) ? '' : 'disabled'} aria-label="${esc(p.name)}: ${POWERS[k].name}${p.pw[k] > 0 ? '' : ' (used)'}">${piconSVG(k, 16)}</button>`).join('');
+    return `<div class="chip${game.turn === i && game.state !== 'over' ? ' turn' : ''}${pen && !pen.alive ? ' out' : ''}" data-seat="${i}"><i style="background:${COLORS[p.color].cap}"></i>${esc(p.name)}${p.bot ? ' · bot' : ''}${game.net && i === game.net.mySeat ? ' · you' : ''}<b>${pips}</b><span class="pw">${icons}</span></div>`;
   }).join('');
+  renderPowerBar();
+}
+let gumPick = false;
+function renderPowerBar() {
+  const g = game, el = $('#pbar'); if (!el) return;
+  const seat = barSeat();
+  if (!g || seat < 0 || !g.players[seat] || g.state === 'over' || g.state === 'place') { el.innerHTML = ''; return; }
+  const P = g.players[seat];
+  if (gumPick) {
+    el.innerHTML = g.players.map((q, i) => (i !== seat && g.pens[i].alive ? `<button class="pcard" data-gum="${i}"><i>${piconSVG('gum', 20)}</i>${esc(q.name)}</button>` : '')).join('') + '<button class="pcard" data-gum="-1">Cancel</button>';
+    return;
+  }
+  const own = seat === g.turn;
+  el.innerHTML = Object.keys(POWERS).map((k) => {
+    const ok = g.canUse(seat, k), left = P.pw[k] > 0;
+    const hint = !left ? 'used' : k === 'heavy' && !own ? 'your turn only' : own ? 'tap to use' : 'react now';
+    return `<button class="pcard${eraserMode && k === 'eraser' ? ' on' : ''}" data-pk="${k}" ${ok ? '' : 'disabled'}><i>${piconSVG(k, 22)}</i><span>${POWERS[k].name}<small>${hint}</small></span></button>`;
+  }).join('');
+}
+function requestPower(seat, k, arg = {}) {
+  const g = game; if (!g) return;
+  if (!g.canUse(seat, k)) return toast("Can't use that right now");
+  if (g.net && g.net.role === 'client') { netIntent({ t: 'power', k, x: arg.x, y: arg.y, target: arg.target }); toast(`${POWERS[k].name} sent`); return; }
+  if (!g.usePower(seat, k, arg)) toast("Can't use that here");
+}
+function powerTap(seat, k) {
+  const g = game; if (!g || !g.canUse(seat, k)) return;
+  if (k === 'eraser') {
+    if (eraserMode) { eraserMode = null; setMsg(''); renderPowerBar(); return; }
+    eraserMode = { seat, ghost: null }; setMsg('Tap inside your zone to drop the eraser'); renderPowerBar(); return;
+  }
+  if (k === 'gum' && seat === g.turn && g.players.filter((q, i) => i !== seat && g.pens[i].alive).length > 1) { gumPick = true; renderPowerBar(); return; }
+  requestPower(seat, k);
+}
+$('#pbar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.gum !== undefined) { gumPick = false; const t = +b.dataset.gum; if (t >= 0) requestPower(barSeat(), 'gum', { target: t }); renderPowerBar(); return; }
+  powerTap(barSeat(), b.dataset.pk);
+});
+$('#chips').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-pw]'); if (!b || b.disabled) return;
+  powerTap(+b.dataset.seat, b.dataset.pw);
+});
+function announcePower(g, seat, k, t) {
+  const P = g.players[seat];
+  ({ heavy: sfx.glug, eraser: sfx.slam, gum: sfx.squelch })[k]();
+  banner(k === 'gum' && t >= 0 ? `${P.name} → ${g.players[t].name}` : `${P.name} used`, POWERS[k].name.toUpperCase());
+  shout(k); vib(25);
+  if (eraserMode && eraserMode.seat === seat && k === 'eraser') { eraserMode = null; setMsg(''); }
+}
+function scoreline(ps) {
+  if (ps.length === 2) return `<div class="scoreline"><b style="color:${COLORS[ps[0].color].cap}">${ps[0].wins}</b><span>–</span><b style="color:${COLORS[ps[1].color].cap}">${ps[1].wins}</b></div>`;
+  return scoreHTML(ps);
+}
+// ---------- stickers, emoji, poke ----------
+const STK = {
+  done: { t: "It's done bro", i: '💀' }, ghee: { t: 'Ghee khatam', i: '🫙' }, sir: { t: 'Sir aa gaye!', i: '👨‍🏫' }, aura: { t: 'Aura +1000', i: '✨' },
+  skill: { t: 'Skill issue', i: '🖋️' }, bas: { t: 'Bas kar bhai', i: '🙏' }, chill: { t: 'Chill maar', i: '😎' }, gg: { t: 'GG', i: '🏆' },
+};
+const EMO = ['😂', '💀', '🔥', '😭', '🤡', '😤', '👏', '🫡'];
+let trayAs = -1;
+function openTray() {
+  const g = game, t = $('#tray'); if (!g) return;
+  if (!t.hidden) { t.hidden = true; return; }
+  const locals = g.players.map((p, i) => (localSeat(i) ? i : -1)).filter((i) => i >= 0);
+  if (!locals.length) return toast('Spectators can only watch');
+  if (!locals.includes(trayAs)) trayAs = barSeat() >= 0 ? barSeat() : locals[0];
+  const rivals = g.players.map((p, i) => (i !== trayAs ? i : -1)).filter((i) => i >= 0);
+  t.innerHTML = `${locals.length > 1 ? `<h5>Send as</h5><div class="seg">${locals.map((i) => `<button data-as="${i}" class="${i === trayAs ? 'on' : ''}">${esc(g.players[i].name)}</button>`).join('')}</div>` : ''}
+    <h5>Stickers</h5><div class="grid">${Object.entries(STK).map(([k, v]) => `<button data-stk="${k}">${v.i} ${esc(v.t)}</button>`).join('')}</div>
+    <h5>Emoji</h5><div class="row emo">${EMO.map((e) => `<button data-emo="${e}">${e}</button>`).join('')}</div>
+    <h5>Poke</h5><div class="row">${rivals.map((i) => `<button class="poke" data-poke="${i}">👉 ${esc(g.players[i].name)}</button>`).join('')}</div>`;
+  t.hidden = false;
+}
+$('#rxBtn').onclick = openTray;
+$('#tray').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.as) { trayAs = +b.dataset.as; $('#tray').hidden = true; return openTray(); }
+  const item = b.dataset.stk ? { k: b.dataset.stk } : b.dataset.emo ? { e: b.dataset.emo } : b.dataset.poke ? { poke: +b.dataset.poke } : null;
+  if (!item) return;
+  $('#tray').hidden = true; sendReaction(trayAs, item);
+});
+function sendReaction(from, item, bot = false) {
+  const g = game; if (!g || !g.players[from]) return;
+  const P = g.players[from], now = performance.now();
+  if (!bot) {
+    if (now - (P.lastRx || 0) < 3000) return toast('Easy! One reaction every 3 seconds');
+    if (item.poke !== undefined && (P.pokes || 0) >= 3) return toast('Max 3 pokes a round');
+  }
+  P.lastRx = now;
+  if (item.poke !== undefined) P.pokes = (P.pokes || 0) + 1;
+  showReaction(from, item, true);
+  if (g.net && (!bot || g.net.role === 'host')) netSet({ rx: { id: (NET.myId || 'me') + '-' + (++NET.n), seat: from, ...item } });
+}
+function chipEl(i) { return document.querySelector(`#chips .chip[data-seat="${i}"]`); }
+function showReaction(from, item, local) {
+  const g = game; if (!g) return;
+  const c = chipEl(from); if (!c) return;
+  const r = c.getBoundingClientRect();
+  if (item.poke !== undefined) {
+    const t = chipEl(item.poke); if (!t) return;
+    const tr = t.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'pokefly'; f.textContent = '👉'; f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 'px';
+    document.body.appendChild(f);
+    requestAnimationFrame(() => { f.style.left = tr.left + tr.width / 2 - 20 + 'px'; f.style.top = tr.bottom - 10 + 'px'; });
+    setTimeout(() => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); sfx.pop && sfx.pop(); f.style.opacity = 0; }, 560);
+    setTimeout(() => f.remove(), 900);
+    if (settings.pokeVib && localSeat(item.poke) && (g.net || !local)) vib([60, 40, 60]);
+    return;
+  }
+  if (item.k && g.players[from]) g.players[from].stk[item.k] = (g.players[from].stk[item.k] || 0) + 1;
+  if (!settings.reactions) return;
+  const el = document.createElement('div'); el.className = 'rx';
+  el.innerHTML = item.k && STK[item.k] ? `<div class="stk">${STK[item.k].i} ${esc(STK[item.k].t)}</div>` : `<div class="emo">${esc(item.e || '')}</div>`;
+  el.style.left = r.left + r.width / 2 + 'px'; el.style.top = r.bottom + 6 + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2000);
 }
 function toast(t) {
   const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
   setTimeout(() => (el.style.opacity = 0), 1800); setTimeout(() => el.remove(), 2300);
 }
-$('#quit').onclick = () => {
-  if (window.__onlinePenCtrl && window.__onlinePenCtrl.isActive()) {
-    window.__onlinePenCtrl.leaveToMenu();
-    return;
-  }
-  game = null; showMenu();
-};
+$('#quit').onclick = () => { game = null; $('#toss').hidden = true; $('#tray').hidden = true; netLeave(); showMenu(); };
 const setMuteLabel = () => { $('#mute').style.opacity = muted ? 0.4 : 1; };
-$('#mute').onclick = () => { muted = !muted; try { localStorage.setItem('ragepen.mute', muted ? '1' : '0'); } catch (e) {} setMuteLabel(); };
+$('#mute').onclick = () => { muted = !muted; try { localStorage.setItem('ragepen.mute', muted ? '1' : '0'); } catch (e) {} setMuteLabel(); if (muted) crowdFx.stop(); else if (game) crowdFx.start(); };
 setMuteLabel();
 
 // ---------- screens ----------
@@ -813,10 +1561,17 @@ const shapeIcon = (n) => {
   const path = n === 2 ? 'M8 4h20v28H8z' : n === 3 ? 'M18 4l15 27H3z' : 'M4 4h28v28H4z';
   return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="${path}" fill="#c08a55" stroke="#1d2433" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 };
-let settings = { diff: 'normal', wins: 2, deskMap: 'random' };
+let settings = { diff: 'normal', wins: 4, place: 'free', placeBot: 'free', deskMap: 'random', shouts: true, reactions: true, pokeVib: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('ragepen.settings') || '{}')); } catch (e) {}
+if (!settings.v2) { settings.place = 'free'; settings.placeBot = 'free'; settings.v2 = 1; }
+if (!settings.v3) { settings.wins = 4; settings.shouts = true; settings.reactions = true; settings.pokeVib = true; settings.v3 = 1; }
+if (!['random', 'classic', 'railed', 'inkwell', 'broken'].includes(settings.deskMap)) settings.deskMap = 'random';
+if (settings.wins !== 2 && settings.wins !== 4) settings.wins = 4;
+const WINS_SEG = [[4, 'Full · first to 4'], [2, 'Quick · first to 2']];
+const onOff = (k) => segHTML(k, [[1, 'On'], [0, 'Off']], settings[k] ? 1 : 0);
+const vibesHTML = () => `<div class="lbl">Gen Z shouts</div>${onOff('shouts')}<div class="lbl">Stickers &amp; emoji</div>${segHTML('reactions', [[1, 'Show'], [0, 'Hide reactions']], settings.reactions ? 1 : 0)}<div class="lbl">Poke vibration</div>${segHTML('pokeVib', [[1, 'On'], [0, 'No vibrations from pokes']], settings.pokeVib ? 1 : 0)}`;
+const setSetting = (k, v) => { settings[k] = ['shouts', 'reactions', 'pokeVib'].includes(k) ? v === '1' : k === 'wins' ? +v : v; saveSettings(); };
 const saveSettings = () => { try { localStorage.setItem('ragepen.settings', JSON.stringify(settings)); } catch (e) {} };
-const DESK_OPTS = [['random', 'Random'], ['classic', 'Classic'], ['railed', 'Railed'], ['inkwell', 'Inkwell'], ['broken', 'Broken'], ['exam', 'Exam Hall']];
 function segHTML(name, opts, cur) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 function bindSegs(onChange) {
   screenEl.querySelectorAll('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => {
@@ -825,35 +1580,41 @@ function bindSegs(onChange) {
     onChange(seg.dataset.seg, b.dataset.v);
   }));
 }
+function deskSegHTML(val = settings.deskMap, name = 'deskMap') {
+  return `<div class="lbl">Desk border &amp; map</div>${segHTML(name, DESK_OPTS, val)}`;
+}
 
 function showMenu() {
-  hud(false);
-  showPage(`<a class="rb-home-pill" href="/" title="Back to RageBeat Home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eb4a3f"/><path d="M19 13h16.5c6.4 0 10.5 3.6 10.5 9.8v3.6c0 4.6-2 7.5-5.6 9l6 15.6H37.2l-5-13.8H27V51H19V13Zm8 7v11h7c2.6 0 4-1.3 4-3.7v-3.6c0-2.4-1.4-3.7-4-3.7h-7Z" fill="#0d0e17"/><path d="M33 10l-4.5 11.5 5 5.5-5.5 9.5 4.5 7-3 10.5h4.2l3.5-11-4.5-6.5 6-10-5-5.5L37 10z" fill="#eb4a3f"/></svg><span>RageBeat</span></a>
+  hud(false); crowdFx.stop(); $('#placebar').hidden = true; $('#tray').hidden = true;
+  showPage(`<a href="/" class="rb-back-link">← RageBeat Home</a>
     <h1 class="logo"><span class="r">RAGE</span><span class="p">PEN</span></h1>
-    <div class="tag">Beat the Pen &#x270E;</div>
-    <button class="btn" id="mOnline"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12" fill="#e8322f" stroke="#1d2433" stroke-width="2.5"/><path d="M6 18h24M18 6a14 14 0 0 1 0 24M18 6a14 14 0 0 0 0 24" fill="none" stroke="#fbf7ea" stroke-width="2"/></svg><span>Play online with friends<small>Share WhatsApp link · 2–4 phones or Cup</small></span></button>
+    <div class="tag">Beat the Pen ✎</div>
     <button class="btn" id="mBot"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="10" width="24" height="18" rx="5" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><circle cx="14" cy="19" r="2.6" fill="#1d2433"/><circle cx="22" cy="19" r="2.6" fill="#1d2433"/><path d="M18 10V5" stroke="#1d2433" stroke-width="2.5"/></svg><span>vs Bot<small>Quick 1 v 1 on the desk</small></span></button>
+    <button class="btn" id="mOnline"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="#7fb0ff" stroke="#1d2433" stroke-width="2.5"/><path d="M5 18h26M18 5c-6 7-6 19 0 26M18 5c6 7 6 19 0 26" stroke="#1d2433" stroke-width="2" fill="none"/></svg><span>Play online<small>Send a link, friends join from their phones</small></span></button>
     <button class="btn" id="mFriends">${shapeIcon(3)}<span>Play with friends<small>2 rectangle · 3 triangle · 4 square</small></span></button>
     <button class="btn" id="mCup"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 5h16v8a8 8 0 01-16 0z" fill="#ffd23f" stroke="#1d2433" stroke-width="2.5"/><path d="M18 21v6M12 31h12" stroke="#1d2433" stroke-width="2.5"/></svg><span>Tournament<small>4 or 8 players, knockout</small></span></button>
     <button class="btn ghost" id="mRules">How to play</button>
     <div class="foot">Last Bench · RageBeat</div>`);
-  $('#mOnline').onclick = () => {
-    if (window.__onlinePenCtrl) window.__onlinePenCtrl.openOnlineMenu();
-    else toast('Online mode loading…');
-  };
   $('#mBot').onclick = botSetup;
   $('#mFriends').onclick = () => friendsSetup(2);
+  $('#mOnline').onclick = () => onlineHome();
   $('#mCup').onclick = () => cupSetup(4);
   $('#mRules').onclick = rules;
 }
 function rules() {
   showPage(`<h2>How to play</h2>
     <ol class="rules">
-      <li>Every player has one pen on the desk.</li>
+      <li>Every player has one pen on the desk. With free placement, drag your pen anywhere in your own zone and twist it with the ring. Nobody sees where the others put theirs.</li>
+      <li><b>Desk Borders &amp; Maps:</b> pick Classic (open edge), Railed (carrom bank-shots), Inkwell (deadly center hole), Broken Bench (broken corners + speed-jump crack), or Random each round.</li>
+      <li>A coin toss (or a spinning bottle for 3–4 players) decides who flicks first. After that, whoever lost the last round starts.</li>
       <li>On your turn, press on your pen, pull back like a catapult and let go.</li>
       <li>Pull further for more power. Grab near the end of the pen to make it spin.</li>
-      <li>Knock rival pens off the desk. If your own pen falls off, you're out.</li>
-      <li>Last pen on the desk wins the round. Win enough rounds to win the match.</li>
+      <li>Knock rival pens off the desk or into hazards. If your own pen falls off, you're out.</li>
+      <li>Last pen on the desk wins the round. A full match is first to 4 rounds (best of 7). Quick match is first to 2.</li>
+      <li><b>Foul:</b> if your shot sends your own pen off together with a rival's, nobody is out. Your pen goes back where it was, the rival puts theirs back in their zone and flicks next. Two fouls in one round and you're out.</li>
+      <li><b>Powers</b> (each once per match): ${piconSVG('heavy', 18)} Heavy Refill makes your next flick 2× heavy. ${piconSVG('eraser', 18)} Eraser Shield drops a wall in your zone for 2 of your turns. ${piconSVG('gum', 18)} Gum Finger caps a rival's next flick at 75%. Eraser and Gum also work as a reaction in a rival's turn, until they start dragging.</li>
+      <li>Fall behind 0–2 or 1–3 and you get one used power back.</li>
+      <li>Tap 😎 for stickers, emoji and pokes. They never change a shot.</li>
     </ol>
     <button class="btn primary" id="back">Got it</button>`);
   $('#back').onclick = showMenu;
@@ -861,11 +1622,12 @@ function rules() {
 function botSetup() {
   showPage(`<h2>vs Bot</h2>
     <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
-    <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
-    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
+    <div class="lbl">Match</div>${segHTML('wins', WINS_SEG, settings.wins)}
+    ${deskSegHTML(settings.deskMap, 'deskMap')}
+    <div class="lbl">Start of each round</div>${segHTML('placeBot', [['free', 'Free placement'], ['quick', 'Quick start']], settings.placeBot)}${vibesHTML()}
     <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
-  bindSegs((k, v) => { settings[k] = k === 'wins' ? +v : v; saveSettings(); });
-  $('#go').onclick = () => startMatch([{ name: 'You', bot: false }, { name: 'Bot', bot: true }], { title: 'vs Bot', deskMap: settings.deskMap });
+  bindSegs(setSetting);
+  $('#go').onclick = () => startMatch([{ name: 'You', bot: false }, { name: 'Bot', bot: true }], { title: 'vs Bot', place: settings.placeBot, deskMap: settings.deskMap });
   $('#back').onclick = showMenu;
 }
 function seatsHTML(seats) {
@@ -883,19 +1645,20 @@ function friendsSetup(n) {
     <div class="lbl">Players and desk</div>${segHTML('n', [[2, '2 · Rectangle'], [3, '3 · Triangle'], [4, '4 · Square']], n)}
     <div style="display:flex;justify-content:center;margin:-4px 0 8px">${shapeIcon(n)}</div>
     ${seatsHTML(seats)}
-    <div class="lbl">Rounds to win</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <div class="lbl">Match</div>${segHTML('wins', WINS_SEG, settings.wins)}
+    ${deskSegHTML(settings.deskMap, 'deskMap')}
     <div class="lbl">Bot level (if any)</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
-    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
+    <div class="lbl">Start of each round</div>${segHTML('place', [['free', 'Free placement'], ['quick', 'Quick start']], settings.place)}${vibesHTML()}
     <button class="btn primary" id="go">Start</button><button class="btn ghost" id="back">Back</button>`);
   bindSeats(friendSeats);
-  bindSegs((k, v) => { if (k === 'n') return friendsSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
+  bindSegs((k, v) => { if (k === 'n') return friendsSetup(+v); setSetting(k, v); });
   $('#go').onclick = () => startMatch(friendSeats.slice(0, n).map((s) => ({ ...s })), { title: `${n} players`, deskMap: settings.deskMap });
   $('#back').onclick = showMenu;
 }
 function startMatch(players, extra = {}) {
   hideScreen(); hud(true);
   game = new Game(players, {
-    winsNeeded: extra.winsNeeded || settings.wins, diff: settings.diff, title: extra.title, deskMap: extra.deskMap || settings.deskMap,
+    winsNeeded: extra.winsNeeded || settings.wins, diff: settings.diff, title: extra.title, place: extra.place || settings.place, deskMap: extra.deskMap || settings.deskMap, net: extra.net,
     onEnd: extra.onEnd || ((w, g) => {
       const P = g.players[w];
       const mode = g.n === 2 ? (g.players.some((p) => p.bot) && g.players.some((p) => !p.bot) ? `vs Bot · ${settings.diff}` : '1 v 1 · Rectangle desk') : g.n === 3 ? '3 players · Triangle desk' : '4 players · Square desk';
@@ -918,17 +1681,18 @@ function cupSetup(size) {
     <p class="hand">Knockout 1 v 1 on the rectangle desk. Bot vs bot matches finish instantly.</p>
     <div class="lbl">Players</div>${segHTML('size', [[4, '4 players'], [8, '8 players']], size)}
     ${seatsHTML(seats)}
-    <div class="lbl">Rounds to win each match</div>${segHTML('wins', [[1, '1'], [2, '2'], [3, '3']], settings.wins)}
+    <p class="hand" style="margin:4px 0">Every match is first to 2 rounds. The final is first to 4.</p>
+    ${deskSegHTML(settings.deskMap, 'deskMap')}
     <div class="lbl">Bot level</div>${segHTML('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], settings.diff)}
-    <div class="lbl">Desk map</div>${segHTML('deskMap', DESK_OPTS, settings.deskMap)}
+    <div class="lbl">Start of each round</div>${segHTML('place', [['free', 'Free placement'], ['quick', 'Quick start']], settings.place)}
     <button class="btn primary" id="go">Draw the bracket</button><button class="btn ghost" id="back">Back</button>`);
   bindSeats(cupSeats);
-  bindSegs((k, v) => { if (k === 'size') return cupSetup(+v); settings[k] = k === 'wins' ? +v : v; saveSettings(); });
+  bindSegs((k, v) => { if (k === 'size') return cupSetup(+v); setSetting(k, v); });
   $('#go').onclick = () => {
     const ps = cupSeats.slice(0, size).map((s, i) => ({ ...s, id: i }));
     for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
     const first = []; for (let i = 0; i < ps.length; i += 2) first.push({ a: ps[i], b: ps[i + 1], w: null });
-    cup = { rounds: [first], size };
+    cup = { rounds: [first], size, deskMap: settings.deskMap };
     bracket();
   };
   $('#back').onclick = showMenu;
@@ -944,7 +1708,7 @@ function nextMatch() {
   return nr[0];
 }
 function bracket() {
-  game = null; hud(false);
+  game = null; hud(false); crowdFx.stop();
   let m = nextMatch();
   while (m && m.a.bot && m.b.bot) { m.w = Math.random() < 0.5 ? m.a : m.b; m.auto = true; m = nextMatch(); }
   const total = Math.log2(cup.size);
@@ -968,89 +1732,367 @@ function bracket() {
     return;
   }
   showPage(`<h2>Bracket</h2><div class="bracket">${cols.join('')}</div>
-    <p class="hand">Next up: <b>${esc(m.a.name)}</b> vs <b>${esc(m.b.name)}</b></p>
+    <p class="hand">Next up: <b>${esc(m.a.name)}</b> vs <b>${esc(m.b.name)}</b>${cup.rounds.length === total && cup.rounds[cup.rounds.length - 1].length === 1 ? ' · the final, first to 4' : ' · first to 2'}</p>
     <button class="btn primary" id="play">Play match</button><button class="btn ghost" id="menu">Quit tournament</button>`);
+  const isFinal = cup.rounds.length === total && cup.rounds[cup.rounds.length - 1].length === 1;
   $('#play').onclick = () => startMatch([{ name: m.a.name, bot: m.a.bot, color: 0 }, { name: m.b.name, bot: m.b.bot, color: 1 }], {
-    title: 'Tournament',
-    onEnd: (w, g) => {
-      recordPenMatchOnce(g, w);
-      m.w = w === 0 ? m.a : m.b; cup.lastGame = g; cup.lastW = w; toast(`${m.w.name} goes through!`); bracket();
-    },
+    title: isFinal ? 'Tournament final' : 'Tournament', winsNeeded: isFinal ? 4 : 2, deskMap: cup.deskMap || settings.deskMap,
+    onEnd: (w, g) => { m.w = w === 0 ? m.a : m.b; cup.lastGame = g; cup.lastW = w; toast(`${m.w.name} goes through!`); bracket(); },
   });
   $('#menu').onclick = () => { cup = null; showMenu(); };
 }
 
-// test & online bridge hooks
-window.__penBridge = {
-  Matter, esc, sfx, toast, banner, setMsg, showPage, hideScreen, hud,
-  segHTML, bindSegs, makeCard, shareCard, buildDesk, drawPen,
-  onExitToMenu: showMenu,
-};
-window.__ragepen = { get game() { return game; }, startMatch, layout, inPoly, settings };
+// ---------- online play: rooms you join by link ----------
+const FIREBASE = null;
+const ARTIFACT_URL = 'https://claude.ai/artifact/ADHwnSv48MpNupwK6Fp31P';
+const CODE_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+const NET = { t: null, kind: '', code: '', myId: null, host: false, seats: [], mid: 0, n: 0, seen: {}, present: new Set(), lastV: -1, curMid: -1, sawHost: false, lostAt: 0, wins: 4, place: 'free', map: 'random', q: [], rxSeen: {} };
+const netPresent = (pid) => !pid || NET.present.has(pid);
+let myName = '';
+try { myName = localStorage.getItem('ragepen.name') || ''; } catch (e) {}
+
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function localNet(code) {
+  const id = Math.random().toString(36).slice(2, 10), bc = new BroadcastChannel('rp-' + code), peers = new Map(), cbs = [];
+  let mine = {};
+  const list = () => [{ id, me: true, d: mine }, ...[...peers].filter(([, v]) => Date.now() - v.t < 4000).map(([k, v]) => ({ id: k, me: false, d: v.d }))];
+  const fire = () => { const l = list(); cbs.forEach((f) => f(l)); };
+  bc.onmessage = (e) => { const m = e.data; if (m.bye) peers.delete(m.id); else peers.set(m.id, { d: m.d, t: Date.now() }); if (m.hello) bc.postMessage({ id, d: mine }); fire(); };
+  const send = (hello) => bc.postMessage({ id, d: mine, hello });
+  const iv = setInterval(() => { send(false); fire(); }, 1000); send(true);
+  return { kind: 'local', set(patch) { mine = { ...mine }; for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } send(false); fire(); }, onPeers(f) { cbs.push(f); setTimeout(fire, 0); }, leave() { clearInterval(iv); bc.postMessage({ id, bye: 1 }); bc.close(); } };
+}
+async function roomNet(code) {
+  if (!window.claude || !window.claude.use) return null;
+  const room = await Promise.race([window.claude.use('room'), new Promise((r) => setTimeout(() => r(null), 8000))]);
+  if (!room) return null;
+  const r = await room.join('pen-' + code);
+  return { kind: 'room', set(patch) { r.presence(patch).catch(() => {}); }, onPeers(f) { r.onPeers((ch) => f(ch.peers.map((p) => ({ id: p.peer, me: p.isMe && p.sameTab, d: p.presence || {} })))); }, leave() { r.leave().catch(() => {}); } };
+}
+async function fireNet(code) {
+  if (!FIREBASE) return null;
+  if (!window.firebase) { await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'); await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'); }
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE);
+  let id = sessionStorage.getItem('ragepen.pid'); if (!id) { id = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('ragepen.pid', id); }
+  const ref = firebase.database().ref('penRooms/' + code + '/peers'), me = ref.child(id);
+  me.onDisconnect().remove();
+  let mine = {};
+  return { kind: 'firebase', set(patch) { mine = { ...mine }; for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } me.set(JSON.parse(JSON.stringify({ ...mine, at: Date.now() }))); }, onPeers(f) { ref.on('value', (snap) => { const v = snap.val() || {}; f(Object.entries(v).map(([k, d]) => ({ id: k, me: k === id, d }))); }); }, leave() { me.remove(); ref.off(); } };
+}
+async function netOpen(code, asHost) {
+  if (/[?&]net=local/.test(location.search)) return localNet(code);
+  try { const r = await roomNet(code); if (r) return r; } catch (e) {}
+  if (isFirebaseConfigured()) {
+    try { const fsNet = await createFirestorePeerTransport(code, asHost); if (fsNet) return fsNet; } catch (e) { if (e && e.message === 'SIGN_IN_REQUIRED') throw e; console.warn(e); }
+  }
+  try { const f = await fireNet(code); if (f) return f; } catch (e) { console.warn(e); }
+  return null;
+}
+function inviteLink(code) {
+  if (NET.kind === 'room') return `${ARTIFACT_URL}#room-${code}`;
+  if (NET.kind === 'local') return `${location.href.split('#')[0]}#room-${code}`;
+  return `${location.origin}${location.pathname}?room=${code}`;
+}
+const netSet = (patch) => NET.t && NET.t.set(patch);
+function netIntent(it) { it.n = ++NET.n; it.id = (NET.myId || 'me') + '-' + it.n; NET.q = [...NET.q.slice(-5), it]; netSet({ it: NET.q }); return it.id; }
+function sendPlacement(ready) {
+  const g = game; if (!g || !g.net || g.net.role !== 'client' || g.placing < 0) return;
+  const p = g.pens[g.placing];
+  netIntent({ t: 'place', x: p.position.x, y: p.position.y, a: p.angle, ready: !!ready });
+}
+function netLeave() { if (NET.t) try { NET.t.leave(); } catch (e) {} Object.assign(NET, { t: null, code: '', host: false, seats: [], seen: {}, present: new Set(), lastV: -1, curMid: -1, sawHost: false, myId: null, lobbyShown: false }); }
+function hostPublishLobby() { netSet({ host: true, name: myName, g: { ph: 'lobby', code: NET.code, mid: NET.mid, seats: NET.seats } }); }
+
+async function netEnter(code, asHost) {
+  netLeave();
+  showPage(`<h2>Connecting…</h2><p class="hand">Opening room ${esc(code.toUpperCase())}</p>`);
+  let t = null;
+  try { t = await netOpen(code, asHost); }
+  catch (err) {
+    if (err && err.message === 'SIGN_IN_REQUIRED') {
+      showPage(`<h2>Sign in to play online</h2><p class="hand">Sign in with Google on RageBeat so friends see your name in room <b>${esc(code.toUpperCase())}</b>.</p>
+        <button class="btn primary" id="gsign">Sign in with Google</button>
+        <button class="btn ghost" id="back">Back</button>`);
+      $('#gsign').onclick = async () => {
+        try {
+          const u = await ensurePenSignIn();
+          if (u) {
+            if (!myName && u.name) { myName = u.name.slice(0, 12); try { localStorage.setItem('ragepen.name', myName); } catch (e) {} }
+            netEnter(code, asHost);
+          }
+        } catch (e) { toast('Google sign-in cancelled'); }
+      };
+      $('#back').onclick = () => onlineHome(code);
+      return;
+    }
+  }
+  if (!t) {
+    showPage(`<h2>Online play</h2><p class="hand">Online rooms work on www.ragebeat.space, or with ?net=local for tab testing. This copy can't connect right now.</p><button class="btn primary" id="back">Back</button>`);
+    $('#back').onclick = showMenu; return;
+  }
+  Object.assign(NET, { t, kind: t.kind, code, host: asHost, seats: [], seen: {}, mid: 0, curMid: -1, lastV: -1, lobbyShown: false, map: settings.deskMap || 'random' });
+  netSet({ name: myName, want: code, host: asHost || null });
+  t.onPeers(onNetPeers);
+  if (asHost) lobbyPage();
+  else { showPage(`<h2>Joining room</h2><div class="big" style="font-size:44px">${esc(code.toUpperCase())}</div><p class="hand">Looking for the host…</p><button class="btn ghost" id="lv">Leave</button>`); $('#lv').onclick = () => { netLeave(); showMenu(); }; }
+}
+function onNetPeers(list) {
+  const me = list.find((p) => p.me); if (me) NET.myId = me.id;
+  NET.present = new Set(list.map((p) => p.id));
+  if (NET.host) {
+    if (!NET.myId) return;
+    if (!NET.seats.length) NET.seats = [{ pid: NET.myId, name: myName }];
+    const inLobby = !game || !game.net;
+    if (inLobby) {
+      let changed = false;
+      NET.seats = NET.seats.filter((s) => { const keep = s.bot || NET.present.has(s.pid); changed = changed || !keep; return keep; });
+      for (const p of list) if (!p.me && p.d.want === NET.code && p.d.name && !NET.seats.some((s) => s.pid === p.id) && NET.seats.length < 4) { NET.seats.push({ pid: p.id, name: String(p.d.name).slice(0, 12) }); changed = true; }
+      if (changed || !NET.lobbyShown) { NET.lobbyShown = true; hostPublishLobby(); lobbyPage(); }
+    }
+    for (const p of list) {
+      if (p.me || !p.d || !Array.isArray(p.d.it)) continue;
+      for (const it of p.d.it) { if (!it || !Number.isFinite(it.n) || it.n <= (NET.seen[p.id] || 0)) continue; NET.seen[p.id] = it.n; hostIntent(p.id, it); }
+    }
+    netReactions(list);
+    return;
+  }
+  const h = list.find((p) => !p.me && p.d && p.d.host && p.d.g);
+  if (!h) { if (NET.sawHost && !NET.lostAt) { NET.lostAt = Date.now(); setTimeout(() => { if (NET.lostAt && NET.t && !NET.host) { toast('The host left the room'); game = null; netLeave(); showMenu(); } }, 6000); } return; }
+  NET.sawHost = true; NET.lostAt = 0;
+  netReactions(list);
+  const S = h.d.g;
+  if (S.ph === 'lobby') {
+    if (game && game.net) { game = null; hud(false); NET.lobbyKey = ''; }
+    NET.curMid = -1; NET.seats = S.seats || [];
+    const key = JSON.stringify(NET.seats); if (key !== NET.lobbyKey) { NET.lobbyKey = key; lobbyPage(); }
+    return;
+  }
+  NET.lastSeats = S.seats || NET.lastSeats;
+  if (S.mid !== NET.curMid) startClientMatch(S);
+  if (game && game.net && S.v !== NET.lastV) { NET.lastV = S.v; game.apply(S); }
+}
+function netReactions(list) {
+  const g = game; if (!g || !g.net) return;
+  for (const p of list) {
+    const r = p.d && p.d.rx;
+    if (p.me || !r || !r.id || NET.rxSeen[p.id] === r.id) continue;
+    NET.rxSeen[p.id] = r.id;
+    const seat = (g.net.role === 'client' ? (NET.lastSeats || []) : NET.seats).findIndex((x) => x.pid === p.id);
+    const isHost = p.d.host, from = Number.isInteger(r.seat) ? r.seat : -1;
+    if (!g.players[from] || (from !== seat && !(isHost && g.players[from].bot))) continue;
+    const item = r.k && STK[r.k] ? { k: r.k } : r.e && EMO.includes(r.e) ? { e: r.e } : Number.isInteger(r.poke) && g.players[r.poke] ? { poke: r.poke } : null;
+    if (item) showReaction(from, item, false);
+  }
+}
+function hostIntent(pid, it) {
+  const g = game; if (!g || !g.net || g.net.role !== 'host') return;
+  const seat = NET.seats.findIndex((s) => s.pid === pid); if (seat < 0) return;
+  if (it.t === 'lock' && g.turn === seat && g.state === 'remote') { g.shotLocked = true; g.pub(); }
+  if (it.t === 'power' && POWERS[it.k]) {
+    const arg = {}; if (Number.isFinite(it.x) && Number.isFinite(it.y)) { arg.x = it.x; arg.y = it.y; } if (Number.isInteger(it.target)) arg.target = it.target;
+    g.usePower(seat, it.k, arg);
+  }
+  if (it.t === 'place' && g.state === 'place' && (g.placeQueue || []).includes(seat) && [it.x, it.y, it.a].every(Number.isFinite)) {
+    g.movePen(seat, it.x, it.y, it.a);
+    if (it.ready) { g.readySet.add(seat); g.checkPlaceDone(); }
+  }
+  if (it.t === 'flick' && g.state === 'remote' && g.turn === seat && [it.gx, it.gy, it.dx, it.dy].every(Number.isFinite)) {
+    const pw = Math.max(0, Math.min(1, +it.p || 0)), d = Math.hypot(it.dx, it.dy) || 1;
+    g.flick(g.pens[seat], it.gx, it.gy, it.dx / d, it.dy / d, pw, Math.max(-0.5, Math.min(0.5, +it.j || 0)), it.id);
+  }
+}
+function lobbyPage() {
+  if (game && game.net) return;
+  hud(false);
+  const isHost = NET.host, link = inviteLink(NET.code);
+  showPage(`<h2>Online room</h2><div class="lbl">Room code</div>
+    <div class="big" style="font-size:52px;letter-spacing:6px">${esc(NET.code.toUpperCase())}</div>
+    <button class="btn" id="copy" style="justify-content:center">Copy invite link</button>
+    <div class="lbl">Players (${NET.seats.length}/4)</div>
+    ${NET.seats.map((s, i) => `<div class="seat"><i style="background:${COLORS[i].cap}"></i><input value="${esc(s.name)}${s.pid === NET.myId ? ' (you)' : ''}${i === 0 ? ' · host' : ''}${s.bot ? ' · bot' : ''}" disabled aria-label="Player ${i + 1}"></div>`).join('')}
+    ${isHost ? `${NET.seats.length < 4 ? '<button class="btn ghost" id="addBot">+ Add a bot</button>' : ''}
+      <div class="lbl">Match</div>${segHTML('wins', WINS_SEG, NET.wins)}
+      ${deskSegHTML(NET.map, 'map')}
+      <div class="lbl">Start of each round</div>${segHTML('place', [['free', 'Free placement'], ['quick', 'Quick start']], NET.place)}
+      <button class="btn primary" id="start" ${NET.seats.length < 2 ? 'disabled style="opacity:.5"' : ''}>${NET.seats.length < 2 ? 'Waiting for friends…' : `Start with ${NET.seats.length} players`}</button>`
+      : '<p class="hand">Waiting for the host to start…</p>'}
+    <button class="btn ghost" id="lv">Leave room</button>`);
+  $('#copy').onclick = async () => { const txt = `Pen fight on the last bench! Join my RAGE Pen room ${NET.code.toUpperCase()}: ${link}`; try { await navigator.clipboard.writeText(txt); toast('Invite copied. Paste it in WhatsApp!'); } catch (e) { toast(link); } };
+  $('#lv').onclick = () => { netLeave(); showMenu(); };
+  if (isHost) {
+    bindSegs((k, v) => { NET[k] = k === 'wins' ? +v : v; });
+    if ($('#addBot')) $('#addBot').onclick = () => { const names = ['Bunty', 'Pinky', 'Golu']; NET.seats.push({ pid: 'bot-' + NET.seats.length + '-' + Date.now(), name: names[NET.seats.length - 1] || 'Bot', bot: true }); hostPublishLobby(); lobbyPage(); };
+    $('#start').onclick = () => { if (NET.seats.length >= 2) hostStartMatch(); };
+  }
+}
+function hostStartMatch() {
+  NET.mid++;
+  const players = NET.seats.map((s) => ({ name: s.name, bot: !!s.bot, remote: !s.bot && s.pid !== NET.myId, pid: s.pid }));
+  startMatch(players, {
+    title: 'Online', place: NET.place, winsNeeded: NET.wins, deskMap: NET.map || settings.deskMap || 'random',
+    net: { role: 'host', mySeat: 0, publish: (snap) => netSet({ host: true, g: { ...snap, ph: 'game', mid: NET.mid, code: NET.code, seats: NET.seats } }) },
+    onEnd: (w, g) => {
+      const P = g.players[w];
+      resultPage(g, w, w === 0 ? 'You beat the pen' : `${P.name} beat the pen`, `Online · ${g.n} players`,
+        `<button class="btn" id="again" style="justify-content:center">Rematch</button><button class="btn ghost" id="lobby">Back to lobby</button><button class="btn ghost" id="menu">Leave room</button>`,
+        () => { $('#again').onclick = () => hostStartMatch(); $('#lobby').onclick = () => { game = null; NET.lobbyShown = false; hostPublishLobby(); lobbyPage(); }; $('#menu').onclick = () => { game = null; netLeave(); showMenu(); }; });
+    },
+  });
+}
+function startClientMatch(S) {
+  NET.curMid = S.mid; NET.lastV = -1;
+  const seats = S.seats || [], mySeat = seats.findIndex((s) => s.pid === NET.myId);
+  hideScreen(); hud(true);
+  game = new NetClientGame(seats.map((s) => ({ name: s.name, bot: !!s.bot })), { winsNeeded: S.wn, place: S.place, deskMap: S.map || 'classic', diff: settings.diff, title: 'Online', net: { role: 'client', mySeat }, onEnd: () => {} });
+  if (mySeat < 0) toast('Match already running: you are watching');
+}
+class NetClientGame extends Game {
+  setPens(arr) {
+    arr.forEach(([x, y, a, al], i) => {
+      const b = this.pens[i]; if (!b) return;
+      if (al) { if (!b.alive) { b.alive = true; Composite.add(this.engine.world, b); } Body.setPosition(b, { x, y }); Body.setAngle(b, a); Body.setVelocity(b, { x: 0, y: 0 }); Body.setAngularVelocity(b, 0); }
+      else if (b.alive) { b.alive = false; Composite.remove(this.engine.world, b); }
+    });
+  }
+  syncErasers(er) { const k = JSON.stringify(er || []); if (k !== this.erKey) { this.erKey = k; this.setErasers(er); } }
+  settle() {
+    this.state = 'wait'; crowdFx.level(0.035);
+    this.pens.forEach((p) => { if (p.heavyActive) { Body.setMass(p, p.baseMass); p.heavyActive = false; } });
+    this.erKey = '';
+    if (this.lastS) this.apply(this.lastS);
+  }
+  placeReady() { if (this.state !== 'place' || this.sentReady) return; this.sentReady = true; sfx.flick(); sendPlacement(true); $('#placebar').hidden = true; setMsg('Waiting for the others to place…'); }
+  apply(S) {
+    this.lastS = S;
+    S.wins.forEach((w, i) => { if (this.players[i]) this.players[i].wins = w; });
+    const mine = this.net.mySeat;
+    if (S.rid !== this.rid0) {
+      this.rid0 = S.rid; this.round = S.round; this.setupRound(S.map || 'classic'); this.setPens(S.pens); this.erKey = '';
+      this.tossShown = false; this.sentReady = false; this.flickShown = false; this.lastFl = S.fl ? S.fl.id : null; this.overShown = false; this.placing = -1; this.pid0 = S.pid;
+      this.state = 'intro'; this.introT = performance.now(); hideScreen();
+      const wn = S.wn, mp = S.wins.map((w, i) => (w === wn - 1 ? i : -1)).filter((i) => i >= 0), pw = S.place === 'free' ? 'PLACE YOUR PENS' : 'GET READY';
+      const rTitle = this.mapSpec && this.mapSpec.id !== 'classic' ? `Round ${S.round} · ${this.mapSpec.name}` : `Round ${S.round}`;
+      this.mpSeats = new Set(wn > 1 ? mp : []);
+      if (wn > 1 && mp.length >= 2 && mp.length === this.n) { banner('Final round', 'DECIDER!'); crowdFx.cheer(0.7); shout('matchpoint', 2); }
+      else if (wn > 1 && mp.length) { banner(`${rTitle} · match point`, pw); shout('matchpoint'); }
+      else banner(rTitle, pw);
+      sfx.bell();
+    }
+    if (S.ev && S.ev.id !== this.evSeen) {
+      const first = this.evSeen === undefined; this.evSeen = S.ev.id;
+      if (!first || S.st !== 'over') {
+        if (POWERS[S.ev.k]) announcePower(this, S.ev.seat, S.ev.k, S.ev.t);
+        else if (S.ev.k === 'foul') { sfx.whistle(); shout('foul'); vib([30, 30, 30]); const P = this.players[S.ev.seat]; banner(S.ev.t ? 'Second foul' : 'FOUL!', S.ev.t ? `${P.name.toUpperCase()} IS OUT` : 'DONO GAYE!'); }
+      }
+    }
+    if (this.state === 'moving') return;
+    if (S.fl && S.fl.id !== this.lastFl) {
+      this.lastFl = S.fl.id;
+      if (S.fl.id !== this.myFlickId) {
+        this.setPens(S.fl.from); if (S.fl.er) { this.erKey = ''; this.syncErasers(S.fl.er); }
+        const P = this.players[S.fl.seat]; P.gum = false; P.heavyNext = !!S.fl.h;
+        this.flick(this.pens[S.fl.seat], S.fl.gx, S.fl.gy, S.fl.dx, S.fl.dy, S.fl.p, S.fl.j); return;
+      }
+    }
+    this.players.forEach((P, i) => {
+      if (S.pw && S.pw[i]) [P.pw.heavy, P.pw.eraser, P.pw.gum] = S.pw[i];
+      if (S.gum) P.gum = !!S.gum[i];
+      if (S.hv) P.heavyNext = !!S.hv[i];
+      if (S.pu && typeof S.pu[i] === 'string') P.usedAll = S.pu[i] ? S.pu[i].split(',') : [];
+      if (S.fo) P.fouls = S.fo[i];
+    });
+    this.ownUsed = !!S.ou; this.reacted = new Set(S.rc || []); this.shotLocked = !!S.lk;
+    renderChips();
+    if (S.st === 'moving') return;
+    if (S.st === 'place') {
+      if (S.pid !== this.pid0) { this.pid0 = S.pid; this.sentReady = false; if (this.state === 'place') this.state = 'wait'; }
+      if (this.state !== 'place' && !this.sentReady) {
+        const re = (S.rp || []).length > 0;
+        this.replacing = re; this.hideOthers = !re;
+        if (re) { this.setPens(S.pens); this.syncErasers(S.er); }
+        this.state = 'place'; this.placeQueue = re ? S.rp : [...Array(this.n).keys()];
+        this.placing = this.placeQueue.includes(mine) ? mine : -1; this.placeEnd = performance.now() + (S.pl || 15000); this.lastSec = -1;
+        if (this.placing >= 0) $('#placebar').hidden = false;
+        else setMsg(re ? `${S.rp.map((i) => this.players[i].name).join(' & ')} ${S.rp.length > 1 ? 'are' : 'is'} putting the pen back…` : 'Players are placing their pens…');
+        renderChips();
+      }
+      return;
+    }
+    if (this.state === 'place' || this.placing >= 0) {
+      this.placing = -1; $('#placebar').hidden = true;
+      if (S.place === 'free' && !this.replacing) { banner('Pens down', 'REVEAL!'); sfx.bell(); }
+      this.replacing = false; this.hideOthers = true;
+    }
+    this.setPens(S.pens); this.syncErasers(S.er);
+    if (S.st === 'toss' && S.toss >= 0 && !this.tossShown) { this.tossShown = true; this.state = 'toss'; setMsg(''); if (this.n === 2) coinToss(this, S.toss, () => {}); else bottleSpin(this, S.toss, () => {}); return; }
+    if (S.st === 'aim' || S.st === 'remote' || S.st === 'bot') {
+      const newTurn = this.turn !== S.turn || (this.state !== 'aim' && this.state !== 'remote');
+      if (!this.flickShown) { this.flickShown = true; banner(`Round ${S.round}`, 'FLICK!'); sfx.bell(); }
+      this.turn = S.turn; this.state = S.turn === mine ? 'aim' : 'remote';
+      if (newTurn) setMsg(S.turn === mine ? 'Your turn: pull back from your pen and let go' : `${this.players[S.turn].name} is aiming…`);
+      if (newTurn && S.turn === mine) vib(30);
+      renderChips(); return;
+    }
+    if (S.st === 'over' && !this.overShown) {
+      this.overShown = true; this.state = 'over'; const w = S.rw, P = this.players[w];
+      sfx.win(); crowdFx.cheer(1.4); shout('win', 3); vib([60, 40, 60, 40, 160]); renderChips();
+      setTimeout(() => {
+        if (game !== this) return;
+        if (S.mw >= 0) {
+          resultPage(this, w, w === mine ? 'You beat the pen' : `${P.name} beat the pen`, `Online · ${this.n} players`,
+            `<p class="hand">Waiting for the host to start a rematch…</p><button class="btn ghost" id="menu">Leave room</button>`,
+            () => { $('#menu').onclick = () => { game = null; netLeave(); showMenu(); }; });
+        } else {
+          showPage(`<h2 style="color:${COLORS[P.color].cap}">${esc(P.name)} beat the pen!</h2>${scoreline(this.players)}<p class="hand">Waiting for the host to start the next round…</p>`);
+        }
+      }, 900);
+      return;
+    }
+    if (S.st === 'idle' || S.st === 'intro') this.state = S.st === 'intro' ? this.state : 'wait';
+  }
+}
+function newCode() { let c = ''; for (let i = 0; i < 5; i++) c += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return c; }
+function onlineHome(prefill = '') {
+  const u = getPenUser();
+  if (u && !myName && u.name) { myName = u.name.slice(0, 12); try { localStorage.setItem('ragepen.name', myName); } catch (e) {} }
+  const needsAuth = isFirebaseConfigured() && !/[?&]net=local/.test(location.search) && !(window.claude && window.claude.use) && !u;
+  showPage(`<h2>Play online</h2><p class="hand">Make a room, send the link on WhatsApp, and up to 4 friends play from their own phones.</p>
+    ${needsAuth ? `<p class="tip">Google sign-in connects you to live rooms on www.ragebeat.space &amp; saves your daily streak.</p><button class="btn primary" id="gsign">Sign in with Google</button>` : ''}
+    <div class="lbl">Your name</div><div class="seat"><input id="nm" maxlength="12" placeholder="Your name" value="${esc(myName)}" aria-label="Your name"></div>
+    <button class="btn primary" id="create">Create a room</button>
+    <div class="lbl">Got a code?</div><div class="seat"><input id="code" maxlength="5" placeholder="Room code" value="${esc(prefill.toUpperCase())}" aria-label="Room code" style="text-transform:uppercase;letter-spacing:3px"><button id="join">Join</button></div>
+    <button class="btn ghost" id="back">Back</button>`);
+  if ($('#gsign')) {
+    $('#gsign').onclick = async () => {
+      try {
+        const signed = await ensurePenSignIn();
+        if (signed) {
+          if (!myName && signed.name) { myName = signed.name.slice(0, 12); try { localStorage.setItem('ragepen.name', myName); } catch (e) {} }
+          onlineHome(prefill);
+        }
+      } catch (e) { toast('Google sign-in cancelled'); }
+    };
+  }
+  const nameOk = () => { myName = ($('#nm').value || '').trim().slice(0, 12); if (!myName) { toast('Type your name first'); return false; } try { localStorage.setItem('ragepen.name', myName); } catch (e) {} return true; };
+  $('#create').onclick = () => { if (nameOk()) netEnter(newCode(), true); };
+  $('#join').onclick = () => { const c = ($('#code').value || '').trim().toLowerCase(); if (!nameOk()) return; if (!/^[a-z0-9]{5}$/.test(c)) return toast('Room codes have 5 letters'); netEnter(c, false); };
+  $('#back').onclick = showMenu;
+}
+function inviteFromUrl() {
+  const m = location.hash.match(/^#room-([a-z0-9]{5})$/i) || location.search.match(/[?&]room=([a-z0-9]{5})/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
+// test hook for automated checks
+window.__ragepen = { get game() { return game; }, get cam() { return cam; }, startMatch, layout, inPoly, settings, NET };
+bootRageBeatPen((u) => {
+  if (u && !myName && u.name) { myName = u.name.slice(0, 12); try { localStorage.setItem('ragepen.name', myName); } catch (e) {} }
+});
 showMenu();
 const intro = $('#intro');
-const endIntro = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); };
-const hasDeepLink = /[?&](room|cup)=/i.test(location.search);
-if (hasDeepLink) { intro.remove(); }
-else {
-  intro.addEventListener('click', endIntro);
-  setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
-}
-}
-</script>
-<script type="module">
-  import { initFirebase, signInWithGoogle, isConfigured } from '/js/firebase.js';
-  import { recordSideGameResult } from '/js/sidegames.js';
-  import * as penMaps from '/pen/pen-maps.js';
-  import { initOnlineController } from '/pen/pen-online-ui.js';
-
-  window.__penMaps = penMaps;
-
-  let currentUser = null;
-  let lastResultStatus = null;
-
-  const onlineCtrl = initOnlineController(window.__penBridge);
-  window.__onlinePenCtrl = onlineCtrl;
-
-  function renderNote() {
-    const el = document.getElementById('rbStreakNote');
-    if (!el) return;
-    if (!lastResultStatus) {
-      el.className = 'rb-streak-note';
-      el.innerHTML = currentUser
-        ? '<span>Saving to your daily streak…</span>'
-        : '<span>Sign in to save this to your streak</span>' + (isConfigured ? '<button type="button" class="rb-signin-btn" id="rbSignIn">Sign in</button>' : '<a class="rb-signin-btn" href="/">Home</a>');
-    } else if (lastResultStatus.saved) {
-      el.className = 'rb-streak-note saved';
-      el.innerHTML = `<span>Streak kept alive (${lastResultStatus.streak?.current || 1}d) · ${lastResultStatus.stats?.played || 1} played / ${lastResultStatus.stats?.wins || 0} wins</span>`;
-    } else {
-      el.className = 'rb-streak-note';
-      el.innerHTML = '<span>Sign in to save this to your streak</span>' + (isConfigured ? '<button type="button" class="rb-signin-btn" id="rbSignIn">Sign in</button>' : '<a class="rb-signin-btn" href="/">Home</a>');
-    }
-    const btn = document.getElementById('rbSignIn');
-    if (btn) btn.onclick = () => signInWithGoogle().catch(() => {});
-  }
-
-  window.__ragebeatPen = {
-    async onMatchEnd(humanWon) {
-      lastResultStatus = null;
-      renderNote();
-      if (!currentUser) {
-        lastResultStatus = { saved: false };
-        renderNote();
-        return;
-      }
-      lastResultStatus = await recordSideGameResult(currentUser, { gameId: 'pen', won: !!humanWon });
-      renderNote();
-    },
-    renderNote,
-  };
-
-  initFirebase((u) => {
-    currentUser = u;
-    onlineCtrl.onUserChange(u);
-    renderNote();
-  }).catch(() => {});
+const endIntro = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); const c = inviteFromUrl(); if (c) onlineHome(c); };
+intro.addEventListener('click', endIntro);
+setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
 </script>
 </body>
 </html>

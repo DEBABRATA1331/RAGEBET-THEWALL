@@ -92,12 +92,13 @@ test('Pen Online Step 4: Online knockout bracket builder (4P & 8P)', () => {
 
 test('Pen Online Step 5: makeCard handles online desk fallback safely without null deskCache crash', () => {
   const penHtml = fs.readFileSync(new URL('../pen/index.html', import.meta.url), 'utf8');
-  assert.ok(penHtml.includes('g.desk || deskCache || buildDesk(g.L.poly)'));
+  assert.ok(penHtml.includes('g.desk || deskCache || buildDesk(g.L.poly'));
   assert.ok(penHtml.includes('user-select:none'));
 });
 
-test('Pen Maps Step 6: All 5 desk maps are fair for every seat, hazards detect inkwell/corner/crack speed, and Hard bot aims bank shots', () => {
-  assert.equal(DESK_MAP_LIST.length, 5);
+test('Pen Maps Step 6: All 4 desk maps are fair for every seat, hazards detect inkwell/corner/crack speed, and Hard bot aims bank shots', () => {
+  assert.equal(DESK_MAP_LIST.length, 4);
+  assert.equal(DESK_MAP_LIST.some((m) => m.id === 'exam'), false);
 
   for (const map of DESK_MAP_LIST) {
     for (const n of [2, 3, 4]) {
@@ -143,7 +144,8 @@ test('Pen Maps Step 6: All 5 desk maps are fair for every seat, hazards detect i
     const picked = resolveRoundMap('random', 2, () => i / 10, 'inkwell');
     assert.notEqual(picked, 'inkwell');
   }
-  assert.equal(resolveRoundMap('exam', 1), 'exam');
+  assert.equal(resolveRoundMap('railed', 1), 'railed');
+  assert.notEqual(resolveRoundMap('exam', 1), 'exam');
 
   // Map-aware bot shot planner returns normalized direction and power across maps + Hard rails
   const railed = buildMapSpec(2, 'railed');
@@ -154,4 +156,47 @@ test('Pen Maps Step 6: All 5 desk maps are fair for every seat, hazards detect i
   const hardShot = chooseBotShot(pens[0], pens, railed, 'hard', () => 0.5);
   assert.ok(hardShot && Math.abs(Math.hypot(hardShot.dx, hardShot.dy) - 1) < 1e-6);
   assert.ok(hardShot.power >= 0.25 && hardShot.power <= 1);
+});
+
+test('Step 7: RAGE Pen rules, powers, stickers, maps & Firestore sync wiring', async () => {
+  const { readFileSync } = await import('node:fs');
+  const rulesSrc = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const fnSrc = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
+  const htmlSrc = readFileSync(new URL('../pen/index.html', import.meta.url), 'utf8');
+  const fsNetSrc = readFileSync(new URL('../pen/pen-fs-net.js', import.meta.url), 'utf8');
+
+  assert.ok(rulesSrc.includes('match /peers/{pid}'));
+  assert.ok(fnSrc.includes("'peers'"));
+  for (const token of [
+    'WHITEWASH',
+    'POWERS',
+    'SHOUTS',
+    'STK',
+    'DESK_OPTS',
+    'buildMapSpec',
+    'checkPenHazard',
+    'createFirestorePeerTransport',
+    'rbStreakNote',
+    'user-select:none',
+    "'/pen/pen-maps.js'",
+    "'/pen/pen-fs-net.js'",
+    'piconSVG',
+    'drawPowerIcon',
+  ]) {
+    assert.ok(htmlSrc.includes(token), `Missing expected token in pen/index.html: ${token}`);
+  }
+  assert.ok(!htmlSrc.includes("'./pen-maps.js'") && !htmlSrc.includes("'./pen-fs-net.js'"));
+  for (const forbidden of ['Exam Hall', '💧', '🧽', '🍬']) {
+    assert.ok(!htmlSrc.includes(forbidden), `Forbidden token still in pen/index.html: ${forbidden}`);
+  }
+  for (const exp of [
+    'bootRageBeatPen',
+    'getPenUser',
+    'ensurePenSignIn',
+    'isFirebaseConfigured',
+    'createFirestorePeerTransport',
+    'recordPenResult',
+  ]) {
+    assert.ok(fsNetSrc.includes(`export ${exp === 'bootRageBeatPen' || exp === 'getPenUser' || exp === 'isFirebaseConfigured' ? 'function' : 'async function'} ${exp}`) || fsNetSrc.includes(`function ${exp}`));
+  }
 });

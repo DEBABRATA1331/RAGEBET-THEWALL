@@ -102,7 +102,7 @@ service cloud.firestore {
     match /penRooms/{code} {
       allow read: if signedIn();
       allow create: if signedIn()
-        && request.resource.data.seats.size() <= 4
+        && (!('seats' in request.resource.data) || request.resource.data.seats.size() <= 4)
         && (
           (request.resource.data.host == request.auth.uid
             && request.auth.uid in request.resource.data.playerIds
@@ -114,7 +114,7 @@ service cloud.firestore {
       allow update: if signedIn() && (
         request.auth.uid in resource.data.playerIds ||
         (resource.data.status == 'lobby'
-          && request.resource.data.seats.size() <= 4
+          && (!('seats' in request.resource.data) || request.resource.data.seats.size() <= 4)
           && request.resource.data.playerIds.size() == resource.data.playerIds.size() + 1
           && request.auth.uid in request.resource.data.playerIds
           && request.resource.data.playerIds.hasAll(resource.data.playerIds)
@@ -135,6 +135,13 @@ service cloud.firestore {
           request.auth.uid == uid ||
           get(/databases/$(database)/documents/penRooms/$(code)).data.host == request.auth.uid
         );
+      }
+
+      // Live peer presence & match sync documents for RAGE Pen online rooms.
+      match /peers/{pid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && (pid == request.auth.uid || pid.matches('^' + request.auth.uid + '_.*'));
+        allow delete: if signedIn() && (pid == request.auth.uid || pid.matches('^' + request.auth.uid + '_.*') || get(/databases/$(database)/documents/penRooms/$(code)).data.host == request.auth.uid);
       }
     }
 
