@@ -972,6 +972,7 @@ function onNetPeers(list) {
 }
 function lobbyPage() {
   if (NET.inGame) return;
+  NET.lobbyShown = true;
   const isHost = NET.host, link = inviteLink(NET.code), bots = 4 - NET.seats.length;
   const vst = voiceChat ? voiceChat.getState() : { joined: false, muted: false };
   showPage(`<h2>Online room</h2><div class="lbl">Room code</div>

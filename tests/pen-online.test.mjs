@@ -196,7 +196,27 @@ test('Step 7: RAGE Pen rules, powers, stickers, maps & Firestore sync wiring', a
     'isFirebaseConfigured',
     'createFirestorePeerTransport',
     'recordPenResult',
+    'encodePeerPayload',
+    'decodePeerPayload',
   ]) {
-    assert.ok(fsNetSrc.includes(`export ${exp === 'bootRageBeatPen' || exp === 'getPenUser' || exp === 'isFirebaseConfigured' ? 'function' : 'async function'} ${exp}`) || fsNetSrc.includes(`function ${exp}`));
+    assert.ok(fsNetSrc.includes(`export ${exp === 'bootRageBeatPen' || exp === 'getPenUser' || exp === 'isFirebaseConfigured' || exp === 'encodePeerPayload' || exp === 'decodePeerPayload' ? 'function' : 'async function'} ${exp}`) || fsNetSrc.includes(`function ${exp}`));
   }
+
+  const { encodePeerPayload, decodePeerPayload } = await import('../pen/pen-fs-net.js');
+  const penState = {
+    host: true,
+    g: {
+      ph: 'game',
+      pens: [[100, 200, 0, 1], [100, 460, 0, 1]],
+      pw: [[1, 1, 1], [1, 1, 1]],
+      er: [[50, 60, 0, 0, 2]],
+      fl: { from: [[100, 200, 0, 1]] },
+    },
+  };
+  const encoded = encodePeerPayload(penState, 7, 1700000000000);
+  const hasNested = (v, inArr = false) =>
+    Array.isArray(v) ? (inArr || v.some((x) => hasNested(x, true)))
+    : (v && typeof v === 'object' ? Object.values(v).some((x) => hasNested(x, false)) : false);
+  assert.equal(hasNested(encoded), false);
+  assert.deepEqual(decodePeerPayload(encoded), penState);
 });

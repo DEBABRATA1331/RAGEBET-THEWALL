@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SIDE_GAMES } from '../js/sidegames-config.js';
 import { evaluateSideGameBadges } from '../js/sidegames.js';
+import { encodePeerPayload, decodePeerPayload } from '../chor/chor-fs-net.js';
 
 test('RAGE Chor wiring: Firestore rules, cleanup, encrypted online transport & Last Bench config', () => {
   const rulesSrc = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
@@ -64,4 +65,34 @@ test('RAGE Chor wiring: Firestore rules, cleanup, encrypted online transport & L
   const unlocked = evaluateSideGameBadges({ chor: { played: 5, wins: 5 } });
   assert.equal(unlocked.find((b) => b.id === 'sharp_sipahi')?.unlocked, true);
   assert.equal(unlocked.find((b) => b.id === 'bench_raja')?.unlocked, true);
+});
+
+function hasNestedArray(val, insideArray = false) {
+  if (Array.isArray(val)) {
+    if (insideArray) return true;
+    return val.some((item) => hasNestedArray(item, true));
+  }
+  if (val && typeof val === 'object') {
+    return Object.values(val).some((v) => hasNestedArray(v, false));
+  }
+  return false;
+}
+
+test('RAGE Chor peer payload avoids Firestore nested-array rejection', () => {
+  const hostState = {
+    host: true,
+    vc: 1,
+    g: {
+      ph: 'shuffle',
+      round: 1,
+      scores: [0, 0, 0, 0],
+      hist: [[], [], [], []],
+      owner: [-1, -1, -1, -1],
+    },
+  };
+  const encoded = encodePeerPayload(hostState, 4, 1700000000000);
+  assert.equal(hasNestedArray(encoded), false);
+  assert.equal(encoded.seq, 4);
+  assert.equal(encoded.at, 1700000000000);
+  assert.deepEqual(decodePeerPayload(encoded), hostState);
 });

@@ -64,6 +64,19 @@ function getTabId() {
   }
 }
 
+export function encodePeerPayload(mine, seq = 1, now = Date.now()) {
+  // Store full peer state as JSON so nested arrays (e.g. pens, pw, er) never trip Firestore's nested-array ban.
+  return { j: JSON.stringify(mine || {}), seq, at: now };
+}
+
+export function decodePeerPayload(docData) {
+  if (!docData || typeof docData !== 'object') return {};
+  if (typeof docData.j === 'string') {
+    try { return JSON.parse(docData.j) || {}; } catch { return {}; }
+  }
+  return docData;
+}
+
 export async function createFirestorePeerTransport(code, asHost) {
   await bootRageBeatPen();
   if (!isConfigured || !fb.ready || !fb.db || !fb.fs) return null;
@@ -99,7 +112,9 @@ export async function createFirestorePeerTransport(code, asHost) {
   }
 
   let mine = {};
+  let writeSeq = 0;
   let unsub = null;
+  let sweepIv = null;
   let closed = false;
   let writeTimer = null;
   let writing = false;
@@ -114,7 +129,7 @@ export async function createFirestorePeerTransport(code, asHost) {
     writing = true;
     pendingWrite = false;
     try {
-      const payload = JSON.parse(JSON.stringify({ ...mine, at: Date.now() }));
+      const payload = encodePeerPayload(mine, ++writeSeq, Date.now());
       await fs.setDoc(peerRef, payload);
     } catch (err) {
       console.warn('pen peer setDoc error:', err);
@@ -132,6 +147,7 @@ export async function createFirestorePeerTransport(code, asHost) {
     if (!closed) {
       closed = true;
       clearInterval(hb);
+      if (sweepIv) { clearInterval(sweepIv); sweepIv = null; }
       if (writeTimer) clearTimeout(writeTimer);
       try { fs.deleteDoc(peerRef); } catch (e) {}
     }
@@ -156,28 +172,73 @@ export async function createFirestorePeerTransport(code, asHost) {
     },
     onPeers(cb) {
       if (unsub) unsub();
+      if (sweepIv) { clearInterval(sweepIv); sweepIv = null; }
+      const seenSeq = new Map();
+      const lastAlive = new Map();
+      const latestDocs = new Map();
+      let lastEmittedKey = '';
+
+      const emitList = (force = false) => {
+        const now = Date.now();
+        const list = [];
+        const liveIds = [];
+        for (const [id, d] of latestDocs.entries()) {
+          if (id === pid || (lastAlive.has(id) && now - lastAlive.get(id) < 45000)) {
+            list.push({ id, me: id === pid, d });
+            liveIds.push(id);
+          }
+        }
+        const key = liveIds.sort().join(',');
+        if (force || key !== lastEmittedKey) {
+          lastEmittedKey = key;
+          cb(list);
+        }
+      };
+
       unsub = fs.onSnapshot(
         peersCol,
         (snap) => {
           const now = Date.now();
-          const list = [];
+          const presentIds = new Set();
           snap.forEach((dSnap) => {
-            const d = dSnap.data() || {};
-            if (dSnap.id === pid || now - (d.at || 0) < 45000) {
-              list.push({ id: dSnap.id, me: dSnap.id === pid, d });
+            const id = dSnap.id;
+            const raw = dSnap.data() || {};
+            const seq = raw.seq ?? raw.at ?? 0;
+            presentIds.add(id);
+            if (!seenSeq.has(id)) {
+              seenSeq.set(id, seq);
+              if (id === pid || Math.abs(now - (raw.at || 0)) < 120000) {
+                lastAlive.set(id, now);
+              }
+            } else if (seenSeq.get(id) !== seq) {
+              seenSeq.set(id, seq);
+              lastAlive.set(id, now);
             }
+            latestDocs.set(id, decodePeerPayload(raw));
           });
-          cb(list);
+          for (const id of [...latestDocs.keys()]) {
+            if (!presentIds.has(id)) {
+              latestDocs.delete(id);
+              seenSeq.delete(id);
+              lastAlive.delete(id);
+            }
+          }
+          emitList(true);
         },
         (err) => {
           console.warn('pen peers onSnapshot error:', err);
         }
       );
+
+      sweepIv = setInterval(() => {
+        if (!closed) emitList(false);
+      }, 5000);
     },
     leave() {
       if (closed) return;
       closed = true;
       clearInterval(hb);
+      if (sweepIv) { clearInterval(sweepIv); sweepIv = null; }
       if (writeTimer) clearTimeout(writeTimer);
       window.removeEventListener('beforeunload', onUnload);
       if (unsub) {
