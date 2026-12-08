@@ -497,4 +497,17 @@ export const cleanupOldPenRooms = onSchedule('every 6 hours', async () => {
     }
     await rSnap.ref.delete();
   }
+
+  const oldPageRooms = await db.collection('pageRooms').where('createdAt', '<', cutoff).limit(200).get();
+  for (const rSnap of oldPageRooms.docs) {
+    for (const sub of ['peers', 'signals']) {
+      const subSnap = await rSnap.ref.collection(sub).get();
+      if (!subSnap.empty) {
+        const batch = db.batch();
+        subSnap.docs.forEach((p) => batch.delete(p.ref));
+        await batch.commit();
+      }
+    }
+    await rSnap.ref.delete();
+  }
 });

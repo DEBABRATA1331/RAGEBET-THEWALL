@@ -196,5 +196,36 @@ service cloud.firestore {
         );
       }
     }
+
+    // RAGE Page – Book Cricket rooms & peer signals (24h ephemeral via cleanupOldPenRooms).
+    match /pageRooms/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.host == request.auth.uid ||
+        request.resource.data.host == resource.data.host
+      );
+      allow delete: if false;
+
+      match /peers/{pid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && pid.matches('^' + request.auth.uid + '_.*');
+        allow delete: if signedIn() && (
+          pid.matches('^' + request.auth.uid + '_.*') ||
+          get(/databases/$(database)/documents/pageRooms/$(code)).data.host == request.auth.uid
+        );
+      }
+
+      // WebRTC voice-chat signaling messages (SDP offers/answers & ICE candidates).
+      match /signals/{sid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.from.matches('^' + request.auth.uid + '_.*');
+        allow delete: if signedIn() && (
+          resource.data.from.matches('^' + request.auth.uid + '_.*') ||
+          resource.data.to.matches('^' + request.auth.uid + '_.*') ||
+          get(/databases/$(database)/documents/pageRooms/$(code)).data.host == request.auth.uid
+        );
+      }
+    }
   }
 }

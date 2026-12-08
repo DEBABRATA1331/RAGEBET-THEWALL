@@ -179,7 +179,7 @@ function loginScreen() {
     <button class="btn ghost try-bot-btn" data-act="trybot">${icon('bot', 18)} Try vs Bot</button>
     <p class="fine">We only use your name and photo for the scoreboard. &middot; <a class="fine-link" href="/privacy">Privacy</a></p>
     ${howToStripHTML()}
-    <p class="lb-landing-note">Also on RageBeat: <a href="/pen">RAGE Pen</a> &amp; <a href="/chor">RAGE Chor</a> (Raja Mantri Chor Sipahi). More Last Bench games coming soon.</p>
+    <p class="lb-landing-note">Also on RageBeat: <a href="/pen">RAGE Pen</a>, <a href="/chor">RAGE Chor</a> &amp; <a href="/page">RAGE Page</a> (Book Cricket). More Last Bench games coming soon.</p>
     ${socialFooterHTML(true)}
   </div>`;
 }

@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0c14">
+<title>RAGE Page – Book Cricket</title>
+<meta name="description" content="Last-bench Book Cricket on RageBeat! Flip the comic book, chase totals, trigger DRS reviews &amp; Super Overs, or play friends online.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RAGE Page – Book Cricket">
+<meta property="og:description" content="Last-bench Book Cricket on RageBeat! Flip the comic book, chase totals, trigger DRS reviews &amp; Super Overs, or play friends online.">
+<meta property="og:url" content="https://www.ragebeat.space/page">
+<meta property="og:image" content="https://www.ragebeat.space/icons/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RAGE Page – Book Cricket">
+<meta name="twitter:description" content="Last-bench Book Cricket on RageBeat! Flip the comic book, chase totals, trigger DRS reviews &amp; Super Overs, or play friends online.">
+<meta name="twitter:image" content="https://www.ragebeat.space/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Patrick+Hand&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: last-bench book cricket, TV-cricket drama, Hinglish commentary
+   IDEA: a school notebook on the desk; flip it, the last digit of the page is your run
+   PICTURE: the open book in the middle of the screen, pages riffling, the digit circled in red pen
+   COLOUR and TYPE: desk brown, notebook cream, RAGE red #e8322f, pitch green #16a34a; Anton + Patrick Hand + Inter
+   LAYOUT: scoreboard on top, book in the centre, shot cards and the flip button at the bottom; menus are notebook pages */
+:root{color-scheme:light dark;--red:#e8322f;--ink:#1d2433;--paper:#fbf7ea;--line:#c9d8ef;--margin:#e9908a;--floor:#1a1512;--green:#16a34a;--gold:#f2b705}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--floor);font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink)}
+body{background:repeating-linear-gradient(135deg,#ffffff06 0 18px,transparent 18px 46px),var(--floor)}
+button{font:inherit;cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+.hud{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;z-index:4}
+#top{top:0;padding-top:max(10px,env(safe-area-inset-top));justify-content:space-between}
+.top-left,.top-right{display:flex;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;font-size:20px;flex:none;display:grid;place-items:center}
+.iconbtn.vc-on{background:#16a34a;color:#fff}
+.iconbtn.vc-muted{background:#e8322f;color:#fff}
+.rb-home-btn{display:grid;place-items:center;text-decoration:none;padding:0}
+.ico{display:inline-block;vertical-align:-0.18em;flex:none}
+#overTag{color:#fff;font:400 22px Anton,sans-serif;letter-spacing:1px;text-align:center}
+#overTag small{display:block;font:700 11px Inter,sans-serif;letter-spacing:2px;color:#ffffff99;text-transform:uppercase}
+#game{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(64px + env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#game[hidden]{display:none}
+#score{display:grid;gap:6px;flex:none}
+#score.n2{grid-template-columns:1fr 1fr}
+#score.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#score.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tm{background:#0b0908;border:2px solid #ffffff22;border-radius:12px;padding:6px 9px;color:#fff;position:relative;transition:border-color .2s,opacity .3s,box-shadow .2s}
+.tm.vc-clickable{cursor:pointer}
+.tm.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 0 18px color-mix(in srgb,var(--c) 50%,transparent)}
+.tm.speaking{border-color:#3fd17a;box-shadow:0 0 0 2px #3fd17a,0 0 18px #3fd17a88}
+.tm.done{opacity:.55}
+.tm .nm{display:flex;align-items:center;gap:6px;font:800 13px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm .nm i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.tm .vtag{display:inline-flex;align-items:center;margin-left:auto;flex:none}
+.tm .rs{font:400 30px/1.05 Anton,sans-serif;letter-spacing:.5px}
+.tm .rs small{font:600 13px Inter,sans-serif;color:#ffffffaa;margin-left:4px;letter-spacing:0}
+.tm .tk{font:700 11px Inter,sans-serif;color:#ffffffbb;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tm .tk .fh{color:var(--gold)}
+.tm .rk{position:absolute;right:8px;top:6px;font:400 16px Anton,sans-serif;color:var(--gold)}
+#score.n3 .tm .rs,#score.n4 .tm .rs{font-size:24px}
+#need{color:#fff;text-align:center;font:400 20px 'Patrick Hand',cursive;min-height:26px;margin-top:4px}
+#need b{color:var(--gold);font-weight:400}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+#bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+#strip{display:flex;gap:5px;justify-content:center;min-height:34px;align-items:center;flex-wrap:wrap}
+#strip .who{color:#ffffffaa;font:700 12px Inter,sans-serif;margin-right:2px}
+.bl{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 12px Inter,sans-serif;background:#ffffff1a;color:#fff;border:1.5px solid #ffffff33}
+.bl.w{background:var(--red);border-color:var(--red)}
+.bl.b4{background:#2563eb;border-color:#2563eb}
+.bl.b6{background:var(--green);border-color:var(--green)}
+.bl.b7{background:var(--gold);border-color:var(--gold);color:#1d2433}
+.bl.x{background:transparent;border-style:dashed;color:#ffd23f;font-size:10px}
+.bl.empty{background:transparent}
+#msg{font:400 22px/1.25 'Patrick Hand',cursive;color:#fff;text-shadow:0 2px 6px #000a;text-align:center;min-height:28px;max-width:560px}
+#ctrl{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(460px,100%)}
+#ctrl[hidden]{display:none}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.shot{min-height:58px;border-radius:12px;border:2.5px solid #fbf7ea55;background:#fbf7ea14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px}
+.shot i{font-style:normal;font-size:20px;line-height:1;display:grid;place-items:center}
+.shot b{font:400 16px Anton,sans-serif;letter-spacing:.5px}
+.shot small{font:700 10px Inter,sans-serif;color:#ffffffaa}
+.shot.on{background:var(--paper);color:var(--ink);border-color:var(--paper);transform:translateY(-3px);box-shadow:0 6px 0 #0006}
+.shot.on small{color:#5b6274}
+.shot:disabled{opacity:.3}
+#flip{width:100%;min-height:62px;border-radius:16px;border:0;background:var(--red);color:#fff;font:400 26px Anton,sans-serif;letter-spacing:2px;box-shadow:0 5px 0 #7a1210;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;overflow:hidden}
+#flip:disabled{opacity:.45}
+#flip:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #7a1210}
+#flip .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffffff33}
+#flip.hold .fill{width:100%;transition:width .6s linear}
+#flip span{position:relative}
+.act{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--red);color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 4px 0 #7a1210}
+.act.ghost{background:#ffffff1f;box-shadow:none}
+</style>
+</head>
+<body>
+<style>
+/* the ground */
+#desk{position:absolute;inset:2% -10px;border-radius:50% / 34%;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#3e9a3a 0 34px,#46a842 34px 68px);box-shadow:inset 0 0 0 6px #f4f1e6cc,inset 0 0 0 9px #2f7a2c,inset 0 0 60px #0006,0 10px 30px #0008}
+#desk::before{content:'';position:absolute;left:50%;top:10%;bottom:10%;width:26%;transform:translateX(-50%);background:linear-gradient(180deg,#d8c38f,#c9b077);border-radius:6px;box-shadow:inset 0 0 0 2px #fff8,0 0 0 1px #0002;
+  background-image:linear-gradient(#fff 0 0),linear-gradient(#fff 0 0),linear-gradient(180deg,#d8c38f,#c9b077);background-size:100% 3px,100% 3px,100% 100%;background-position:0 12%,0 88%,0 0;background-repeat:no-repeat}
+#desk::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 62%,#0003 63%,transparent 64%),radial-gradient(circle,#ffffff10 1px,transparent 1.5px) 0 0/9px 9px}
+#stands{position:absolute;inset:-6px -16px;border-radius:50% / 36%;pointer-events:none;
+  background:radial-gradient(circle,#e8322f 1.6px,transparent 2px) 0 0/11px 9px,radial-gradient(circle,#2563eb 1.6px,transparent 2px) 5px 4px/11px 9px,radial-gradient(circle,#f2b705 1.5px,transparent 2px) 3px 7px/13px 9px,#2a2320;
+  -webkit-mask:radial-gradient(ellipse at 50% 50%,transparent 64%,#000 65%);mask:radial-gradient(ellipse at 50% 50%,transparent 64%,#000 65%);opacity:.85}
+.cheer #stands{animation:crowd .25s steps(2) 6}
+@keyframes crowd{50%{background-position:1px -2px,6px 2px,2px 5px,0 0}}
+/* the comic book */
+#book{position:relative;width:var(--bw,340px);height:var(--bh,230px);perspective:1600px;transform:rotateX(16deg);transform-style:preserve-3d;transition:transform .35s,opacity .35s}
+#book.shake{animation:bshake .45s}
+#book.away{transform:rotateX(16deg) scale(.82) translateY(-14px);opacity:.25}
+@keyframes bshake{20%{transform:rotateX(16deg) translateX(-8px) rotate(-1.5deg)}50%{transform:rotateX(16deg) translateX(7px) rotate(1.2deg)}80%{transform:rotateX(16deg) translateX(-3px)}}
+#book .base{position:absolute;inset:-8px -10px -24px;border-radius:8px;background:#ffd23f;border:3px solid #111;box-shadow:0 16px 26px #000a}
+#book .base::before{content:'RAGE · CRICKET COMICS · VOL. 1';position:absolute;left:10px;bottom:2px;font:400 11px Anton,sans-serif;letter-spacing:2px;color:#111}
+#book .base::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:10px;margin-left:-5px;background:linear-gradient(90deg,#00000066,transparent 40%,transparent 60%,#00000066)}
+.pg{position:absolute;top:0;width:50%;height:100%;overflow:hidden;background-color:#fffdf3;border:2.5px solid #111;background-image:radial-gradient(circle,#e8322f22 1.4px,transparent 1.7px);background-size:7px 7px}
+.pg.L{left:0;border-radius:4px 0 0 4px;box-shadow:inset -18px 0 24px -14px #0005}
+.pg.R{right:0;border-radius:0 4px 4px 0;box-shadow:inset 18px 0 24px -14px #0005}
+.pg .no{position:absolute;bottom:5px;font:400 15px Anton,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:10px;padding:0 6px;z-index:1}
+.pg.L .no{left:8px}.pg.R .no{right:8px}
+.pg .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#111;z-index:1}
+.pg .big .lab{font:400 13px Anton,sans-serif;letter-spacing:2px;color:#111;background:#ffd23f;border:2px solid #111;padding:0 6px;transform:rotate(-3deg);margin-bottom:2px}
+.pg .big .num{font:400 calc(var(--bh,230px) * .3)/1 Anton,sans-serif;letter-spacing:2px;position:relative;opacity:0;transform:scale(.6);transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1);color:#fff;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:4px 4px 0 #111}
+.pg .big .num.show{opacity:1;transform:none}
+.pg .big .num .last{position:relative;display:inline-block;color:#ffd23f}
+.pg .big .num .last svg{position:absolute;left:50%;top:50%;width:170%;height:150%;transform:translate(-50%,-50%) rotate(-8deg);overflow:visible}
+.pg .big .num .last svg ellipse{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260}
+.pg .big .num.ring .last svg ellipse{animation:ink .45s ease-out forwards}
+@keyframes ink{to{stroke-dashoffset:0}}
+.pg .doodle{position:absolute;left:10px;top:8px;font:400 15px 'Patrick Hand',cursive;color:#111;background:#fff;border:2px solid #111;border-radius:12px 12px 12px 2px;padding:0 8px;transform:rotate(-3deg);z-index:1}
+.leaf{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;pointer-events:none}
+.leaf .f,.leaf .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-color:#fffdf3;border:2.5px solid #111;border-radius:0 4px 4px 0;box-shadow:inset 10px 0 18px -10px #0004;
+  background-image:radial-gradient(circle,#2563eb22 1.4px,transparent 1.7px),linear-gradient(#111 0 0),linear-gradient(#111 0 0),linear-gradient(135deg,#ffd23f55,#e8322f33);background-size:7px 7px,100% 2.5px,2.5px 50%,60% 40%;background-position:0 0,0 40%,50% 100%,85% 85%;background-repeat:repeat,no-repeat,no-repeat,no-repeat}
+.leaf .b{transform:rotateY(180deg);border-radius:4px 0 0 4px}
+.leaf .f span,.leaf .b span{position:absolute;bottom:5px;font:400 15px Anton,sans-serif;color:#111}
+.leaf .f span{right:10px}.leaf .b span{left:10px}
+.leaf .f i,.leaf .b i{position:absolute;left:12%;top:12%;font:400 18px Anton,sans-serif;font-style:normal;color:#111;background:#fff;border:2px solid #111;padding:0 5px;transform:rotate(-6deg)}
+.leaf.go{animation:lf var(--d) cubic-bezier(.35,.05,.45,1) var(--dl) both}
+@keyframes lf{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
+#book .curl{position:absolute;right:0;bottom:0;width:0;height:0;background:linear-gradient(135deg,#fffdf3 45%,#d9d2bd 50%,#0000 52%);transition:width .5s,height .5s;border-radius:0 0 4px 0;box-shadow:-3px -3px 8px #0003;z-index:2}
+#book.hold .curl{width:30%;height:34%}
+.pg .art,.leaf .art{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none}
+.pg.R .art{transition:opacity .3s}
+.pg.R.dim .art{opacity:.28}
+.pg .big .lab:empty{display:none}
+/* the action panel */
+#scene{position:absolute;left:50%;top:50%;width:min(94%,470px);aspect-ratio:400/250;transform:translate(-50%,-50%) rotate(-1.2deg) scale(.6);opacity:0;pointer-events:none;z-index:2;border:4px solid #111;outline:5px solid #fff;border-radius:4px;box-shadow:8px 10px 0 #111a,0 20px 40px #000a;transition:opacity .25s,transform .35s cubic-bezier(.3,1.5,.5,1);overflow:hidden;background:#8fd8ff}
+#scene.on{opacity:1;transform:translate(-50%,-50%) rotate(-1.2deg) scale(1)}
+#scene svg{display:block;width:100%;height:100%}
+#scene .cap{position:absolute;left:8px;top:8px;background:#ffd23f;border:2.5px solid #111;font:400 14px Anton,sans-serif;letter-spacing:1px;padding:1px 8px;color:#111;transform:rotate(-2deg)}
+#scene.shake{animation:sshake .4s}
+@keyframes sshake{25%{margin-left:-6px;margin-top:3px}50%{margin-left:6px;margin-top:-3px}75%{margin-left:-3px}}
+#stamp{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+#stamp b{display:block;font:400 clamp(44px,15vw,88px)/1 Anton,sans-serif;letter-spacing:2px;color:var(--c,#fff);-webkit-text-stroke:2px #1d2433;text-shadow:0 5px 0 #1d2433,0 0 30px #0008}
+#stamp small{display:block;font:800 14px Inter,sans-serif;color:#fff;letter-spacing:4px;text-transform:uppercase;text-shadow:0 2px 6px #000}
+#stamp.go{animation:stp 1.5s ease-out both}
+@keyframes stp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6) rotate(-8deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.94) rotate(-4deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05) rotate(-4deg)}}
+#tv{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#10243acc,#050b12ee);color:#fff;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .25s}
+#tv.on{opacity:1}
+#tv .t1{font:800 13px Inter,sans-serif;letter-spacing:5px;color:#7fb0ff}
+#tv .t2{font:400 52px/1 Anton,sans-serif;letter-spacing:2px;margin:4px 0}
+#tv .t3{font:400 20px 'Patrick Hand',cursive;color:#ffffffcc}
+#tv .scan{position:absolute;inset:0;background:repeating-linear-gradient(#ffffff08 0 2px,transparent 2px 4px);border-radius:18px}
+#tv.out .t2{color:var(--red)} #tv.in .t2{color:#3fd17a}
+.gold #desk{box-shadow:inset 0 0 0 6px var(--gold),inset 0 0 0 9px #2f7a2c,0 0 60px #f2b70588}
+#banner{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;color:#fff;white-space:nowrap;opacity:0}
+#banner small{display:block;font:800 15px Inter,sans-serif;letter-spacing:4px;text-transform:uppercase;opacity:.9}
+#banner b{display:block;font:400 60px/1 Anton,Impact,sans-serif;letter-spacing:2px;color:var(--red)}
+#banner.go{animation:bn 1.8s ease-out both}
+@keyframes bn{0%{opacity:0;transform:translate(-50%,-50%) scale(2)}18%{opacity:1;transform:translate(-50%,-50%) scale(.96)}26%{transform:translate(-50%,-50%)}78%{opacity:1}100%{opacity:0}}
+.shout{position:fixed;z-index:6;font:400 28px 'Patrick Hand',cursive;color:#fff;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000,0 0 12px #000a;pointer-events:none;white-space:nowrap;transform:rotate(var(--r));animation:sh 1.7s ease-out both}
+@keyframes sh{0%{opacity:0;transform:translateY(16px) rotate(var(--r)) scale(.6)}15%{opacity:1;transform:translateY(0) rotate(var(--r)) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-36px) rotate(var(--r))}}
+.coin{width:120px;height:120px;border-radius:50%;margin:10px auto;background:radial-gradient(circle at 35% 30%,#ffe9a0,#d4a017 60%,#8a6a10);display:grid;place-items:center;font:400 44px Anton,sans-serif;color:#5a4208;box-shadow:0 8px 20px #0007;animation:coin 1.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes coin{0%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-120px) rotateX(1440deg)}100%{transform:translateY(0) rotateX(2880deg)}}
+/* menus: notebook pages */
+#screen{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:#120d0bcc;overflow:auto}
+#screen[hidden]{display:none}
+.page{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:6px 14px 14px 6px;box-shadow:0 18px 50px #000b;padding:26px 20px 22px 54px;position:relative;
+  background-image:linear-gradient(90deg,transparent 40px,var(--margin) 40px,var(--margin) 42px,transparent 42px),repeating-linear-gradient(var(--paper) 0 31px,var(--line) 31px 32px)}
+.page::before{content:'';position:absolute;left:14px;top:20px;bottom:20px;width:12px;background:radial-gradient(circle,#120d0b 5px,transparent 6px) 0 0/12px 46px repeat-y;opacity:.85}
+.logo{font-family:Anton,Impact,sans-serif;line-height:.9;margin:0 0 4px;font-size:64px;letter-spacing:3px}
+.logo .r{color:var(--red)}
+.tag{font:400 24px 'Patrick Hand',cursive;color:#2a4cc0;margin:0 0 16px;transform:rotate(-2deg);display:inline-flex;align-items:center;gap:6px}
+h2{font:400 34px/1.1 Anton,sans-serif;letter-spacing:1px;margin:0 0 10px}
+h3{font:400 22px Anton,sans-serif;letter-spacing:.5px;margin:10px 0 6px}
+.hand{font:400 20px/32px 'Patrick Hand',cursive;margin:0 0 8px}
+.btn{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border:2.5px solid var(--ink);background:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:800;font-size:17px;text-align:left;box-shadow:3px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn small{display:block;font-weight:500;font-size:13px;color:#5b6274}
+.btn.primary{background:var(--red);color:#fff;border-color:#7a1210;box-shadow:3px 4px 0 #7a1210;justify-content:center;font-size:19px}
+.btn.ghost{background:transparent;box-shadow:none;border-style:dashed;justify-content:center}
+.btn:disabled{opacity:.5}
+.seg{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border:2px solid var(--ink);background:#fff;border-radius:10px;font-weight:700;font-size:14px;padding:6px 8px}
+.seg button.on{background:var(--ink);color:#fff}
+.lbl{font-weight:800;font-size:13px;margin:4px 0 6px;color:#5b6274}
+.seatrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.seatrow i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+.seatrow input{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:600 16px Inter,sans-serif;background:#fff;color:var(--ink)}
+.seatrow button{min-height:44px;min-width:74px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-weight:800;font-size:13px}
+.seatrow button.bot{background:#ffe9a8}
+.rb-back-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 12px Inter,sans-serif;text-decoration:none;margin-bottom:10px}
+.rb-streak{font:700 13px Inter,sans-serif;color:#16a34a;text-align:center;margin:2px 0 10px}
+.vc-bar{display:flex;gap:8px;margin:0 0 12px}
+.vc-bar .btn{margin:0;min-height:46px;font-size:15px}
+table.pts{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:14px;background:#fff;border:2px solid var(--ink)}
+table.pts th,table.pts td{white-space:nowrap;padding:6px 7px;border-bottom:1px solid #d9d4c4;text-align:left}
+table.pts td.n,table.pts th.n{text-align:right;font-weight:800}
+table.pts tr.me td{background:#fff4c2}
+.card-img{width:100%;border-radius:10px;border:2.5px solid var(--ink);display:block;margin:4px 0 6px;box-shadow:3px 4px 0 var(--ink)}
+.tip{font-size:12px;color:#6b6f7c;margin:0 0 12px}
+.big{font:400 64px/1 Anton,sans-serif;text-align:center;margin:6px 0}
+.foot{font:400 17px 'Patrick Hand',cursive;color:#7a6f5c;text-align:center;margin-top:6px}
+.bracket{display:grid;gap:10px;margin:6px 0 14px}
+.bracket .rd{display:grid;gap:6px}
+.bracket .m{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font:600 14px Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.bracket .m .w{color:var(--green);font-weight:800}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:9;box-shadow:0 8px 24px #0008;transition:opacity .4s}
+#score.n3 .tm .nm,#score.n4 .tm .nm{padding-right:24px}
+#intro{position:fixed;inset:0;z-index:20;background:#120d0b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .bk{width:120px;height:80px;position:relative;perspective:600px;margin-bottom:10px}
+#intro .bk .p{position:absolute;left:50%;top:0;width:50%;height:100%;background:var(--paper);transform-origin:left;border-radius:0 4px 4px 0;animation:ip 1.6s cubic-bezier(.4,0,.4,1) both}
+#intro .bk .p:nth-child(2){animation-delay:.12s}#intro .bk .p:nth-child(3){animation-delay:.24s}#intro .bk .p:nth-child(4){animation-delay:.36s}
+#intro .bk::before{content:'';position:absolute;inset:0;background:var(--paper);border-radius:4px;box-shadow:0 6px 0 #7a1f1d}
+@keyframes ip{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
+#intro .w{font:400 clamp(64px,22vw,120px)/.9 Anton,Impact,sans-serif;letter-spacing:4px;display:flex;gap:14px}
+#intro .w span:first-child{color:var(--red);animation:stamp .5s .9s cubic-bezier(.3,1.6,.5,1) both}
+#intro .w span:last-child{color:#fbf7ea;animation:stamp .5s 1.15s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{0%{opacity:0;transform:scale(3) rotate(-8deg)}100%{opacity:1;transform:none}}
+#intro .t{font:400 30px 'Patrick Hand',cursive;color:#7fb0ff;clip-path:inset(0 100% 0 0);animation:write .8s 1.5s steps(14) both;display:inline-flex;align-items:center;gap:8px}
+@keyframes write{to{clip-path:inset(0 0 0 0)}}
+#intro .s{font:600 13px Inter,sans-serif;color:#ffffff66;margin-top:14px;animation:stamp .4s 2s both}
+</style>
+<div class="hud" id="top" hidden>
+  <div class="top-left">
+    <a class="iconbtn rb-home-btn" id="homeBtn" href="/" aria-label="Back to RageBeat Home" title="RageBeat Home">
+      <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#e8322f"/>
+        <path d="M18 14h19c8 0 13 4.4 13 11.2 0 5.3-3 8.8-8 10.2L51 50H39l-8-13.2h-3V50H18V14zm10 8v7.6h7.4c3 0 4.8-1.4 4.8-3.8s-1.8-3.8-4.8-3.8H28z" fill="#0b0c14"/>
+        <path d="M12 31l13-3 4 4 11-5 12 4" stroke="#0b0c14" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </a>
+    <button class="iconbtn" id="quit" aria-label="Back to menu">&times;</button>
+  </div>
+  <div id="overTag"></div>
+  <div class="top-right">
+    <button class="iconbtn" id="micBtn" hidden aria-label="Voice chat microphone"></button>
+    <button class="iconbtn" id="mute" aria-label="Sound on or off">&#x266A;</button>
+  </div>
+</div>
+<div id="game" hidden>
+  <div id="score"></div>
+  <div id="need"></div>
+  <div id="stage">
+    <div id="stands"></div><div id="desk"></div>
+    <div id="book"><div class="base"></div><div class="pg L"><span class="no"></span></div><div class="pg R"><div class="big"><span class="lab"></span><span class="num"></span></div><span class="no"></span><div class="curl"></div></div><div id="leaves"></div></div>
+    <div id="scene"><div class="cap"></div></div>
+    <div id="stamp"></div>
+    <div id="tv"><div class="scan"></div><div class="t1">THIRD UMPIRE</div><div class="t2">DRS</div><div class="t3"></div></div>
+  </div>
+  <div id="bottom">
+    <div id="strip"></div>
+    <div id="msg"></div>
+    <div id="ctrl" hidden>
+      <div class="shots">
+        <button class="shot" data-shot="defend"><i><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L4.5 5.5v6c0 5.2 3.2 8.7 7.5 10 4.3-1.3 7.5-4.8 7.5-10v-6L12 2.5z" fill="#3b82f6" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5.2v13.5" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg></i><b>DEFEND</b><small></small></button>
+        <button class="shot on" data-shot="normal"><i><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="2.5" width="3" height="5.5" rx="1" transform="rotate(35 15.5 5.2)" fill="#7a4a1f" stroke="#1d2433" stroke-width="1.5"/><rect x="7" y="7" width="6" height="12" rx="2" transform="rotate(35 10 13)" fill="#f4d58d" stroke="#1d2433" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="3" fill="#e8322f" stroke="#1d2433" stroke-width="1.6"/></svg></i><b>FLIP</b><small>any page</small></button>
+        <button class="shot" data-shot="slog"><i><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 14.8,8 21.5,7 17,12 21,17.5 14.5,16 12,22 9.5,16 3,17.5 7,12 2.5,7 9.2,8" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="#e8322f"/></svg></i><b>SLOG</b><small></small></button>
+      </div>
+      <button id="flip"><span class="fill"></span><span id="flipTxt">HOLD &amp; FLIP</span></button>
+    </div>
+    <div id="acts"></div>
+  </div>
+</div>
+<div id="banner"></div>
+<div id="screen"></div>
+<div id="intro" role="button" aria-label="Skip intro">
+  <div class="bk"><div class="p"></div><div class="p"></div><div class="p"></div><div class="p"></div></div>
+  <div class="w"><span>RAGE</span><span>PAGE</span></div>
+  <div class="t">Book cricket <svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20l-4.5.5L4 16 16.5 3.5z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#1d2433" stroke-width="1.8"/></svg></div>
+  <div class="s">Flip the page · the last digit is your run — tap to start</div>
+</div>
+<script type="module">
+import {
+  bootRageBeatPage,
+  getPageUser,
+  ensurePageSignIn,
+  isFirebaseConfigured,
+  createFirestorePageTransport,
+  recordPageResult,
+} from '/page/page-fs-net.js';
+import { createVoiceMesh } from '/page/page-voice.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COLORS = ['#e8322f', '#2563eb', '#16a34a', '#f2b705', '#9333ea', '#ea580c', '#0891b2', '#db2777'];
+const BOT_NAMES = ['Bunty', 'Pinky', 'Golu', 'Chintu', 'Monu', 'Tinku', 'Sonu', 'Dabbu'];
+const ICONS = {
+  shield: '<path d="M12 2.5L4.5 5.5v6c0 5.2 3.2 8.7 7.5 10 4.3-1.3 7.5-4.8 7.5-10v-6L12 2.5z" fill="#3b82f6" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5.2v13.5" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/>',
+  bat: '<rect x="14" y="2.5" width="3" height="5.5" rx="1" transform="rotate(35 15.5 5.2)" fill="#7a4a1f" stroke="#1d2433" stroke-width="1.5"/><rect x="7" y="7" width="6" height="12" rx="2" transform="rotate(35 10 13)" fill="#f4d58d" stroke="#1d2433" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="3" fill="#e8322f" stroke="#1d2433" stroke-width="1.6"/>',
+  slog: '<polygon points="12,2 14.8,8 21.5,7 17,12 21,17.5 14.5,16 12,22 9.5,16 3,17.5 7,12 2.5,7 9.2,8" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="#e8322f"/>',
+  pencil: '<path d="M16.5 3.5l4 4L8 20l-4.5.5L4 16 16.5 3.5z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#1d2433" stroke-width="1.8"/>',
+  trophy: '<path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 6H3.5v2a3 3 0 0 0 3 3M18 6h2.5v2a3 3 0 0 1-3 3M12 15v4M8.5 19.5h7" fill="none" stroke="#1d2433" stroke-width="1.8" stroke-linecap="round"/>',
+  cap: '<path d="M4 15a8 8 0 0 1 16 0H4z" fill="#f97316" stroke="#1d2433" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15h10" stroke="#1d2433" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6.5" r="1.5" fill="#1d2433"/>',
+  flame: '<path d="M12.5 2.5c2 3 4.5 5.2 4.5 9a5 5 0 0 1-10 0c0-2 .8-3.8 2-5.2.3 1.4 1.2 2.2 2 2.4-.3-2.4.5-4.4 1.5-6.2z" fill="#f97316" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 11c1.2 1.5 2 2.6 2 4a2 2 0 0 1-4 0c0-1 .5-2.2 2-4z" fill="#ffd23f"/>',
+  duck: '<circle cx="14.5" cy="8.5" r="3.5" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7"/><path d="M5 13c2 0 3 2 5 2s3-3 5-3c3 0 4 3 3 6-1 2.5-4 3-7.5 3S4 19 4 16c0-1.5.4-3 1-3z" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 8l3 1-3 1" fill="#f97316" stroke="#1d2433" stroke-width="1.5" stroke-linejoin="round"/><circle cx="15.2" cy="7.8" r="1" fill="#1d2433"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="#1d2433" stroke-width="1.7"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  micOff: '<rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="#1d2433" stroke-width="1.7"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  volOff: '<polygon points="4,9 9,9 14,5 14,19 9,15 4,15" fill="#e8322f" stroke="#1d2433" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 9l4 6M21 9l-4 6" stroke="#e8322f" stroke-width="2" stroke-linecap="round"/>',
+};
+const ico = (k, sz = 18) => (ICONS[k] ? `<svg class="ico" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>` : '');
+let muted = false;
+try { muted = localStorage.getItem('ragepage.mute') === '1'; } catch (e) {}
+const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (L) => L[rnd(L.length)];
+const ovs = (b) => `${Math.floor(b / 6)}.${b % 6}`;
+
+// ---------- sound (synthesised, no files) ----------
+let ac = null, noiseBuf = null, crowd = null;
+const audio = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; };
+function noise() { if (noiseBuf) return noiseBuf; const a = audio(), n = a.sampleRate * 2; noiseBuf = a.createBuffer(1, n, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return noiseBuf; }
+function tone(f, dur, vol, type = 'square', slide = 0, when = 0) {
+  if (muted) return;
+  try { const a = audio(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur); } catch (e) {}
+}
+function burst(freq, q, vol, attack, dur, when = 0, type = 'bandpass') {
+  if (muted) return;
+  try { const a = audio(), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + when; s.buffer = noise(); s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t, Math.random()); s.stop(t + dur + 0.05); } catch (e) {}
+}
+function voice(f0, f1, vol, dur, when = 0) {
+  if (muted) return;
+  try { const a = audio(), o = a.createOscillator(), v = a.createOscillator(), vg = a.createGain(), g = a.createGain(), lp = a.createBiquadFilter(), t = a.currentTime + when; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6); v.frequency.value = 6 + Math.random() * 3; vg.gain.value = f0 * 0.03; v.connect(vg); vg.connect(o.frequency); lp.type = 'lowpass'; lp.frequency.value = 1400; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); v.start(t); o.stop(t + dur + 0.05); v.stop(t + dur + 0.05); } catch (e) {}
+}
+const sfx = {
+  page: (when = 0, v = 0.07) => burst(3200 + Math.random() * 1500, 0.7, v, 0.004, 0.06, when, 'highpass'),
+  thud: () => { burst(160, 1, 0.35, 0.004, 0.18, 0, 'lowpass'); tone(90, 0.15, 0.25, 'sine', -30); },
+  bat: () => { tone(1800, 0.05, 0.25, 'square', -900); burst(2400, 2, 0.3, 0.002, 0.08); },
+  stumps: () => { for (let i = 0; i < 3; i++) { tone(900 - i * 120, 0.12, 0.18, 'triangle', -400, i * 0.05); } burst(1500, 1, 0.3, 0.002, 0.25, 0.05); },
+  pop: () => tone(660, 0.08, 0.12, 'triangle', 200),
+  bell: () => [880, 880].forEach((f, i) => tone(f, 0.12, 0.12, 'square', 0, i * 0.16)),
+  fanfare: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 0.15, 'square', 0, i * 0.11)),
+  heart: (n = 4) => { for (let i = 0; i < n; i++) { tone(62, 0.14, 0.4, 'sine', 0, i * 0.7); tone(55, 0.14, 0.3, 'sine', 0, i * 0.7 + 0.17); } },
+  whistle: () => { tone(2600, 0.25, 0.1, 'square'); tone(2750, 0.25, 0.06, 'sine'); },
+  chant: () => { for (let r = 0; r < 3; r++) { voice(330, 300, 0.06, 0.32, r * 0.7); voice(440, 392, 0.06, 0.4, r * 0.7 + 0.33); voice(262, 240, 0.04, 0.32, r * 0.7); voice(349, 330, 0.04, 0.4, r * 0.7 + 0.33); } },
+  boo: () => { tone(300, 0.6, 0.12, 'sawtooth', -150); tone(240, 0.7, 0.1, 'sawtooth', -120, 0.1); },
+  cheer: (k = 1) => { burst(1400, 0.5, 0.22 * k, 0.07, 1.6); burst(600, 0.7, 0.12 * k, 0.1, 1.8); for (let i = 0; i < 6; i++) voice(420 + Math.random() * 260, 700 + Math.random() * 400, 0.025 * k, 0.7, Math.random() * 0.3); for (let i = 0; i < 14; i++) burst(2200, 0.8, 0.16 * k, 0.003, 0.05, 0.15 + Math.random() * 1.2, 'highpass'); },
+  ooh: () => { burst(650, 1.2, 0.08, 0.06, 0.8); voice(280, 200, 0.04, 0.8); voice(340, 240, 0.035, 0.7, 0.04); },
+};
+const crowdFx = {
+  start() { if (muted || crowd) return; try { const a = audio(), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), l = a.createOscillator(), lg = a.createGain(); s.buffer = noise(); s.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.9; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.03, a.currentTime + 1.2); l.frequency.value = 0.3; lg.gain.value = 0.01; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(a.destination); s.start(); l.start(); crowd = { s, l, g }; } catch (e) {} },
+  level(v) { if (crowd) try { crowd.g.gain.setTargetAtTime(v, audio().currentTime, 0.3); } catch (e) {} },
+  stop() { if (!crowd) return; const c = crowd; crowd = null; try { c.g.gain.setTargetAtTime(0.0001, audio().currentTime, 0.2); setTimeout(() => { try { c.s.stop(); c.l.stop(); } catch (e) {} }, 800); } catch (e) {} },
+};
+const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+// Gen Z + Hinglish commentary. Edit freely.
+const LINES = {
+  0: ['Dot ball', 'Kuch nahi hua', 'Padh le bhai'],
+  1: ['Ek run, chalo', 'Single le liya', 'Dheere dheere'],
+  2: ['Do run, smart', 'Running between pages!', 'Two, solid'],
+  3: ['Teen run! Fast legs', 'Three, bro is cooking'],
+  4: ['Sheesh, chauka!', 'Kya timing hai', 'Boundary bro', 'Aura +4'],
+  6: ['CHAKKA!', 'Out of the school!', 'Bro thought it was T20', 'Sheesh!', 'Aura +6'],
+  7: ['THALA FOR A REASON', 'Seven is legendary', 'Ultra rare 7!'],
+  out: ['Ghee khatam!', "It's done bro", 'Gaya bhai gaya', 'Emotional damage', 'Bye bye'],
+  duck: ['Duck aaya bhai!', 'Quack quack!', 'Zero pe out!'],
+  slogout: ['Skill issue', 'Bro played himself', 'Slog gone wrong'],
+  wide: ['Wide hai bhai', 'Line sudhaaro', 'Extra run free'],
+  nb: ['No ball! Free hit!', 'Free hit aa gaya', 'Overstepped!'],
+  drsout: ['Third umpire says OUT', 'Review lost', 'Upar se bhi out'],
+  drsin: ['NOT OUT! Bach gaya', 'Umpire ka faisla badla', 'Lucky bro'],
+  saved: ['Free hit, bach gaya', 'Free hit ka fayda'],
+  defend: ['Wall mode!', 'Solid defence', 'Safe khela'],
+  win: ['W', 'GG ez', 'Last bench legend', 'Ate and left no crumbs'],
+  last: ['Pressure hai bro', 'Main character moment', 'Ab ya kabhi nahi'],
+};
+function shout(kind, n = 1) {
+  const L = LINES[kind]; if (!L) return;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div'); el.className = 'shout';
+    el.textContent = pick(L);
+    el.style.left = (rnd(2) ? 4 + rnd(30) : 50 + rnd(28)) + '%';
+    el.style.top = (rnd(2) ? 22 + rnd(10) : 58 + rnd(8)) + '%';
+    el.style.setProperty('--r', (rnd(24) - 12) + 'deg'); el.style.animationDelay = i * 200 + 'ms';
+    document.body.appendChild(el);
+    const w = el.offsetWidth; if (el.offsetLeft + w > innerWidth - 8) el.style.left = Math.max(8, innerWidth - w - 8) + 'px';
+    setTimeout(() => el.remove(), 1900 + i * 200);
+  }
+}
+
+// ---------- the rules ----------
+// last digit of the page: 0 OUT · 1-4 runs · 5 wide · 6 SIX · 7 Thala (1 in 40) · 8 no ball + free hit · 9 DRS
+function rollDigit() { const r = rnd(1000); if (r < 25) return 7; return [0, 1, 2, 3, 4, 5, 6, 8, 9][Math.min(8, Math.floor((r - 25) / (975 / 9)))]; }
+const pageFor = (d) => (2 + rnd(48)) * 10 + d; // 20..499
+const ANIM = { normal: 5000, drs: 7800, seven: 6000, extra: 4400, defend: 5000, slog: 5000 };
+
+class Match {
+  // players: [{name, bot, remote, pid, color}], opts: {overs, onState, onEnd, present(pid), fast, mid}
+  constructor(players, opts) {
+    this.opts = opts; this.players = players;
+    const n = players.length;
+    this.S = { v: 0, mid: opts.mid || 0, ph: 'toss', overs: opts.overs, n, players: players.map((p, i) => ({ name: p.name, bot: !!p.bot, color: p.color ?? i })), sup: 0, supSeats: null,
+      inn: players.map(() => null), order: [], turn: -1, round: 0, last: null, ballN: 0, toss: null, result: null, main: null, busy: 0 };
+    this.resetInnings([...Array(n).keys()], opts.overs);
+    this.until = 0; this.alive = true;
+    if (n === 2) { this.S.toss = { w: rnd(2), choice: null }; this.S.ph = 'toss'; this.until = Date.now() + (opts.fast ? 0 : 2600); }
+    else { this.base = shuffle([...Array(n).keys()]); this.S.toss = { order: this.base }; this.S.ph = 'order'; this.until = Date.now() + (opts.fast ? 0 : 2800); }
+    if (!opts.fast) { this.timer = setInterval(() => this.tick(), 120); setTimeout(() => this.alive && this.pub(), 0); } // first state once the caller holds this match
+  }
+  stop() { this.alive = false; clearInterval(this.timer); }
+  resetInnings(seats, overs) {
+    const S = this.S;
+    S.total = overs * 6; S.bats = overs + 1; S.curOvers = overs;
+    seats.forEach((i) => { S.inn[i] = { runs: 0, wk: 0, balls: 0, def: overs, slog: overs, free: false, done: false, log: [], fours: 0, sixes: 0, sevens: 0, extras: 0, ducks: 0, bat: 0, batsmen: [{ r: 0, b: 0, out: false }] }; });
+  }
+  auto(i) { const p = this.players[i]; return p.bot || (p.remote && this.opts.present && !this.opts.present(p.pid)); }
+  pub() { this.S.v++; this.S.busy = Math.max(0, this.until - Date.now()); if (this.opts.onState) this.opts.onState(this.S, this); }
+  active() { const S = this.S; return (S.supSeats || [...Array(S.n).keys()]).filter((i) => !S.inn[i].done); }
+  startPlay() {
+    const S = this.S; S.ph = 'play'; S.round = 0; this.pos = -1; S.order = [...this.base];
+    this.advance(); this.pub();
+  }
+  orderFor(round) { const b = this.base, k = Math.floor(round / 3) % b.length; return [...b.slice(k), ...b.slice(0, k)]; } // swaps every 3 balls
+  advance() {
+    const S = this.S;
+    for (let guard = 0; guard < 40; guard++) {
+      this.pos++;
+      if (this.pos >= S.order.length) { S.round++; this.pos = 0; S.order = this.orderFor(S.round); }
+      const i = S.order[this.pos];
+      if (!S.inn[i].done) { S.turn = i; return; }
+      if (!this.active().length) return;
+    }
+  }
+  tick() {
+    if (!this.alive) return;
+    const S = this.S, now = Date.now();
+    if (now < this.until) return;
+    if (S.ph === 'toss') {
+      if (S.toss.choice === null && this.auto(S.toss.w)) this.act(S.toss.w, { t: 'toss', first: rnd(10) < 4 });
+    } else if (S.ph === 'order') this.startPlay();
+    else if (S.ph === 'play') { if (this.auto(S.turn) && now >= this.until + 450) this.act(S.turn, { t: 'flip', shot: this.botShot(S.turn) }); }
+    else if (S.ph === 'superIntro') { S.ph = 'play'; this.pos = -1; S.round = 0; S.order = this.orderFor(0); this.advance(); this.pub(); }
+  }
+  act(seat, a) {
+    const S = this.S; if (!a || !this.alive) return false;
+    if (a.t === 'toss' && S.ph === 'toss' && seat === S.toss.w && S.toss.choice === null) {
+      S.toss.choice = a.first ? 'first' : 'second';
+      const o = 1 - seat; this.base = a.first ? [seat, o] : [o, seat];
+      this.until = Date.now() + (this.opts.fast ? 0 : 1500); this.pub();
+      if (this.opts.fast) this.startPlay(); else setTimeout(() => { if (this.alive && S.ph === 'toss') this.startPlay(); }, 1500);
+      return true;
+    }
+    if (a.t !== 'flip' || S.ph !== 'play' || seat !== S.turn || Date.now() < this.until) return false;
+    const I = S.inn[seat], shot = a.shot === 'defend' || a.shot === 'slog' ? a.shot : 'normal';
+    if (shot !== 'normal' && (I.free || I[shot === 'defend' ? 'def' : 'slog'] <= 0)) return false;
+    this.ball(seat, shot); return true;
+  }
+  ball(seat, shot) {
+    const S = this.S, I = S.inn[seat], B = I.batsmen[I.bat], wasFree = I.free;
+    const L = { n: ++S.ballN, seat, shot, free: wasFree, runs: 0, legal: true, out: false, kind: '' };
+    if (shot === 'defend') { I.def--; L.runs = 1 + rnd(3); L.kind = 'defend'; }
+    else if (shot === 'slog') { I.slog--; const r = rnd(100); if (r < 25) { L.runs = 6; L.kind = 'six'; } else if (r < 50) { L.runs = 4; L.kind = 'four'; } else { L.out = true; L.kind = 'slogout'; } }
+    else {
+      const d = rollDigit(); L.digit = d; L.page = pageFor(d);
+      if (d === 0) { if (wasFree) L.kind = 'saved'; else { L.out = true; L.kind = 'out'; } }
+      else if (d === 5) { L.legal = false; L.runs = 1; L.kind = 'wide'; }
+      else if (d === 8) { L.legal = false; L.runs = 1; L.kind = 'nb'; }
+      else if (d === 9) { const d2 = rnd(10); L.d2 = d2; L.page2 = pageFor(d2); if (d2 % 2 === 0 && !wasFree) { L.out = true; L.kind = 'drsout'; } else L.kind = 'drsin'; }
+      else { L.runs = d; L.kind = d === 7 ? 'seven' : d === 6 ? 'six' : d === 4 ? 'four' : 'runs'; }
+    }
+    I.runs += L.runs;
+    if (!L.legal) { I.extras += L.runs; I.log.push(L.kind === 'wide' ? 'Wd' : 'Nb'); if (L.kind === 'nb') I.free = true; }
+    else {
+      I.balls++; B.b++; I.free = false;
+      if (L.out) { B.out = true; if (B.r === 0) { I.ducks++; L.duck = true; } I.wk++; I.log.push('W'); if (I.wk >= S.bats) I.done = true; else { I.bat++; I.batsmen.push({ r: 0, b: 0, out: false }); } }
+      else { B.r += L.runs; I.log.push(String(L.runs)); if (L.runs === 4) I.fours++; if (L.runs === 6) I.sixes++; if (L.runs === 7) I.sevens++; }
+      if (I.balls >= S.total) I.done = true;
+    }
+    L.after = { runs: I.runs, wk: I.wk, balls: I.balls };
+    S.last = L;
+    const dur = this.opts.fast ? 0 : L.kind === 'drsout' || L.kind === 'drsin' ? ANIM.drs : L.kind === 'seven' ? ANIM.seven : !L.legal ? ANIM.extra : ANIM[shot] || ANIM.normal;
+    this.until = Date.now() + dur;
+    if (L.legal || I.done) this.afterBall(seat); // extras: same player flips again
+    this.pub();
+  }
+  afterBall(seat) {
+    const S = this.S, act = this.active(), all = S.supSeats || [...Array(S.n).keys()];
+    if (!act.length) return this.finish();
+    if (act.length === 1) { // the last one batting already leads: the match is decided
+      const a = act[0], best = Math.max(...all.filter((i) => i !== a).map((i) => S.inn[i].runs));
+      if (S.inn[a].runs > best) return this.finish();
+    }
+    this.advance();
+  }
+  finish() {
+    const S = this.S, seats = S.supSeats || [...Array(S.n).keys()];
+    const top = Math.max(...seats.map((i) => S.inn[i].runs)), tied = seats.filter((i) => S.inn[i].runs === top);
+    if (tied.length > 1 && S.sup < 3) { // Super Over among the tied players
+      if (!S.main) S.main = JSON.parse(JSON.stringify(S.inn));
+      S.sup++; S.supSeats = tied; this.resetInnings(tied, 1);
+      this.base = shuffle(tied); S.ph = 'superIntro'; S.turn = -1;
+      this.until = Date.now() + (this.opts.fast ? 0 : 3200 + 2600); return;
+    }
+    const main = S.main || S.inn;
+    const ranking = [...Array(S.n).keys()].sort((a, b) => {
+      const sa = S.supSeats && S.supSeats.includes(a), sb = S.supSeats && S.supSeats.includes(b);
+      if (sa && sb) return S.inn[b].runs - S.inn[a].runs; if (sa !== sb) return sa ? -1 : 1;
+      return main[b].runs - main[a].runs;
+    });
+    const w = tied.length > 1 ? -1 : ranking[0];
+    let margin = '';
+    if (w >= 0 && S.n === 2 && !S.sup) { const l = 1 - w, d = S.inn[w].runs - S.inn[l].runs, spare = S.total - S.inn[w].balls; margin = !S.inn[w].done ? `won with ${spare} ball${spare === 1 ? '' : 's'} to spare` : `won by ${d} run${d === 1 ? '' : 's'}`; }
+    else if (w >= 0 && S.sup) margin = 'won the Super Over';
+    S.result = { ranking, w, margin, tie: w < 0 };
+    S.ph = 'over'; S.turn = -1;
+    if (!this.opts.fast) this.until = Date.now() + 2800;
+    this.stop();
+    if (this.opts.onEnd) this.opts.onEnd(S, this);
+  }
+  botShot(i) {
+    const S = this.S, I = S.inn[i];
+    if (I.free) return 'normal';
+    const left = S.total - I.balls, others = (S.supSeats || [...Array(S.n).keys()]).filter((j) => j !== i);
+    const best = Math.max(...others.map((j) => S.inn[j].runs)), othersDone = others.every((j) => S.inn[j].done);
+    const need = best - I.runs + 1, lastMan = I.wk === S.bats - 1;
+    if (othersDone && need > 0 && I.slog && need > left * 3) return 'slog';
+    if (othersDone && need <= 0) return I.def ? 'defend' : 'normal';
+    if (I.slog + I.def >= left) return I.slog && (!lastMan || I.runs < best) ? 'slog' : I.def ? 'defend' : 'normal';
+    if (lastMan && I.def && rnd(100) < 45) return 'defend';
+    if (I.slog && rnd(100) < 12) return 'slog';
+    if (I.def && rnd(100) < 14) return 'defend';
+    return 'normal';
+  }
+}
+// simulate a bots-only match instantly (tournaments)
+function simulate(players, overs) {
+  let out = null;
+  const m = new Match(players.map((p) => ({ ...p, bot: true })), { overs, fast: true, onEnd: (S) => (out = S) });
+  for (let g = 0; g < 2000 && !out; g++) {
+    const S = m.S;
+    if (S.ph === 'toss') m.act(S.toss.w, { t: 'toss', first: rnd(2) === 0 });
+    else if (S.ph === 'order') m.startPlay();
+    else if (S.ph === 'superIntro') { S.ph = 'play'; m.pos = -1; S.round = 0; S.order = m.orderFor(0); m.advance(); }
+    else if (S.ph === 'play') { m.until = 0; m.act(S.turn, { t: 'flip', shot: m.botShot(S.turn) }); }
+  }
+  return out;
+}
+
+// ---------- the view ----------
+let game = null;
+const screenEl = $('#screen');
+function showPage(html) { screenEl.innerHTML = `<div class="page">${html}</div>`; screenEl.hidden = false; screenEl.scrollTop = 0; }
+function hideScreen() { screenEl.hidden = true; screenEl.innerHTML = ''; }
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => (el.style.opacity = 0), 1800); setTimeout(() => el.remove(), 2300); }
+function banner(small, big, col) { const b = $('#banner'); b.innerHTML = `<small>${esc(small)}</small><b style="${col ? 'color:' + col : ''}">${esc(big)}</b>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function stamp(big, small, col) { const s = $('#stamp'); s.innerHTML = `<b style="--c:${col || '#fff'}">${esc(big)}</b>${small ? `<small>${esc(small)}</small>` : ''}`; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
+const setMsg = (h) => ($('#msg').innerHTML = h);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function sizeBook() {
+  const st = $('#stage'), w = st.clientWidth, h = st.clientHeight;
+  const bw = Math.max(220, Math.min(w * 0.9, 460, (h * 0.78) / 0.66));
+  const bk = $('#book'); bk.style.setProperty('--bw', bw + 'px'); bk.style.setProperty('--bh', bw * 0.66 + 'px');
+}
+addEventListener('resize', () => game && sizeBook());
+
+let voiceChat = null, voicePeers = new Map(), speakingSet = new Set();
+function renderMicBtn() {
+  const b = $('#micBtn');
+  if (!b) return;
+  const online = game && game.mode === 'online' && voiceChat;
+  b.hidden = !online;
+  if (!online) return;
+  const st = voiceChat.getState();
+  b.className = 'iconbtn' + (st.joined ? (st.muted ? ' vc-muted' : ' vc-on') : '');
+  b.style.opacity = st.joined ? '1' : '0.72';
+  b.innerHTML = ico(st.joined && st.muted ? 'micOff' : 'mic', 20);
+  b.setAttribute('aria-label', st.joined ? (st.muted ? 'Unmute mic' : 'Mute mic') : 'Join voice chat');
+}
+function refreshScoreVoiceTags() {
+  if (!game) return;
+  document.querySelectorAll('#score .tm').forEach((el) => {
+    const pid = el.dataset.pid || '';
+    const isMe = pid && pid === NET.myId;
+    const vc = isMe ? (voiceChat?.getState().joined ? (voiceChat.getState().muted ? 2 : 1) : 0) : (voicePeers.get(pid) || 0);
+    const localMuted = !isMe && pid && voiceChat?.isPeerMuted(pid);
+    const spk = pid && speakingSet.has(pid) && !localMuted && vc === 1;
+    el.classList.toggle('speaking', !!spk);
+    const tag = el.querySelector('.vtag');
+    if (tag) {
+      tag.innerHTML = localMuted ? ico('volOff', 13) : vc === 1 ? ico('mic', 13) : vc === 2 ? ico('micOff', 13) : '';
+    }
+  });
+}
+
+function startGame(players, opts) { // players: [{name, bot, remote, pid}], opts: {overs, mode, local: [seats], send, onEnd, mid, net}
+  stopGame();
+  hideScreen();
+  $('#top').hidden = false; $('#game').hidden = false;
+  game = { players, mode: opts.mode, local: opts.local, send: opts.send, opts, V: { lastN: 0, anim: false, ph: '', shot: 'normal' }, S: null, token: {} };
+  $('#score').className = 'n' + players.length;
+  resetBook(); sizeBook(); crowdFx.start(); renderMicBtn(); setMsg(''); $('#acts').innerHTML = '';
+}
+function stopGame() { if (game) game.token = null; game = null; renderMicBtn(); crowdFx.stop(); $('#top').hidden = true; $('#game').hidden = true; $('#game').classList.remove('gold'); $('#tv').className = ''; }
+function newSpread(leftArt) { setArt($('.pg.L'), leftArt || comic()); setArt($('.pg.R'), comic()); $('.pg.R').classList.remove('dim'); }
+function resetBook() {
+  newSpread();
+  $('#leaves').innerHTML = ''; $('.pg.L .no').textContent = ''; $('.pg.R .no').textContent = '';
+  const num = $('.pg .big .num'); num.className = 'num'; num.innerHTML = ''; $('.pg .big .lab').textContent = '';
+}
+function viewApply(S0) {
+  const g = game; if (!g) return;
+  const S = JSON.parse(JSON.stringify(S0)); // a frozen copy: the engine keeps changing its own
+  g.latest = S;
+  if (S.last && S.last.n !== g.V.lastN) { g.V.lastN = S.last.n; (g.queue = g.queue || []).push(S); }
+  if (!g.V.anim) playQueue(); // balls play one after another, never on top of each other
+}
+function playQueue() {
+  const g = game; if (!g) return;
+  const S = g.queue && g.queue.shift();
+  if (!S) return render(g.latest);
+  g.V.anim = true; renderControls();
+  renderScore(g.prevShown || S, true);
+  const tok = g.token;
+  animateBall(S.last, S).catch(() => {}).finally(() => { if (game !== g || g.token !== tok) return; g.V.anim = false; render(g.queue.length ? g.queue[0] : g.latest); playQueue(); });
+}
+function render(S) {
+  const g = game; if (!g) return;
+  g.prevShown = S;
+  const first = (ph) => g.V.ph !== ph && S.ph === ph;
+  renderScore(S);
+  if (first('toss')) tossUI(S);
+  if (S.ph === 'toss' && S.toss.choice && g.V.toss !== S.toss.choice) { g.V.toss = S.toss.choice; const P = S.players[S.toss.w]; banner(`${P.name} won the toss`, S.toss.choice === 'first' ? 'FLIPS FIRST' : 'FLIPS SECOND', '#ffd23f'); hideScreen(); $('#acts').innerHTML = ''; }
+  if (first('order')) { banner('Batting order', S.toss.order.map((i) => S.players[i].name).join(' → ').toUpperCase().slice(0, 40), '#ffd23f'); setMsg('Order changes every 3 balls'); sfx.bell(); }
+  if (first('play') && g.V.ph !== 'superIntro') { banner(`${S.curOvers}-over match`, 'PLAY!', '#3fd17a'); sfx.bell(); }
+  if (first('superIntro')) { banner(`Tie at the top · ${S.supSeats.map((i) => S.players[i].name).join(' vs ')}`, 'SUPER OVER!', '#ffd23f'); sfx.whistle(); crowdFx.level(0.07); shout('last', 2); resetBook(); }
+  if (S.ph === 'play') {
+    const P = S.players[S.turn], mine = g.local.includes(S.turn);
+    setMsg(mine ? `${g.local.length > 1 ? `<b>${esc(P.name)}</b>, your flip` : 'Your flip'}${S.inn[S.turn].free ? ' · <b style="color:#ffd23f">FREE HIT</b>' : ''}` : `${esc(P.name)} is flipping…`);
+    const I = S.inn[S.turn], others = (S.supSeats || [...Array(S.n).keys()]).filter((j) => j !== S.turn);
+    const lastBall = I.balls === S.total - 1 || I.wk === S.bats - 1 && others.every((j) => S.inn[j].done);
+    crowdFx.level(lastBall ? 0.07 : 0.035);
+  }
+  renderControls();
+  if (first('over')) { renderControls(); setTimeout(() => { if (game && game.latest === S) endMatch(S); }, 1400); }
+  g.V.ph = S.ph;
+}
+function renderScore(S, hold) {
+  const g = game; if (!g) return;
+  const seats = [...Array(S.n).keys()], inn = S.inn, sup = S.supSeats;
+  const rank = seats.slice().sort((a, b) => inn[b].runs - inn[a].runs);
+  $('#score').innerHTML = seats.map((i) => {
+    const I = inn[i], P = S.players[i], pid = g.players[i]?.pid || '', out = sup && !sup.includes(i);
+    const main = S.main && S.main[i];
+    const canMute = g.mode === 'online' && !P.bot && pid && pid !== NET.myId;
+    return `<div class="tm${S.turn === i && S.ph === 'play' ? ' on' : ''}${I.done || out ? ' done' : ''}${canMute ? ' vc-clickable' : ''}" data-seat="${i}"${pid ? ` data-pid="${esc(pid)}"` : ''} style="--c:${COLORS[P.color ?? i]}">
+      <div class="nm"><i></i>${esc(P.name)}${P.bot ? ' · bot' : ''}${g.local.includes(i) && g.local.length === 1 && P.name !== 'You' ? ' · you' : ''}<span class="vtag"></span></div>
+      <div class="rs">${I.runs}/${I.wk}<small>(${ovs(I.balls)})</small></div>
+      <div class="tk"><span>${ico('shield', 13)} ${I.def}</span><span>${ico('slog', 13)} ${I.slog}</span>${I.free ? '<span class="fh">FREE HIT</span>' : ''}${main && sup && sup.includes(i) ? `<span>main ${main.runs}</span>` : ''}</div>
+      ${S.n > 2 && S.ph !== 'toss' ? `<div class="rk">#${rank.indexOf(i) + 1}</div>` : ''}</div>`;
+  }).join('');
+  if (g.mode === 'online') {
+    document.querySelectorAll('#score .tm.vc-clickable').forEach((el) => {
+      el.onclick = () => {
+        if (!voiceChat) return;
+        const pid = el.dataset.pid || '';
+        const idx = Number(el.dataset.seat);
+        const nm = S.players[idx]?.name || 'Player';
+        if (!pid) return;
+        voiceChat.resumeAudio();
+        const mutedPeer = voiceChat.toggleMutePeer(pid);
+        toast(mutedPeer ? `Muted ${nm}` : `Unmuted ${nm}`);
+        refreshScoreVoiceTags();
+      };
+    });
+  }
+  refreshScoreVoiceTags();
+  $('#overTag').innerHTML = `${S.sup ? 'SUPER OVER' : `${S.curOvers} OVER${S.curOvers > 1 ? 'S' : ''}`}<small>${S.ph === 'play' && S.turn >= 0 ? esc(S.players[S.turn].name) + ' · ball ' + (inn[S.turn].balls + 1) + ' of ' + S.total : 'Book cricket'}</small>`;
+  // chase line
+  let need = '';
+  if (S.ph === 'play' && S.turn >= 0) {
+    const i = S.turn, I = inn[i], others = (sup || seats).filter((j) => j !== i), best = Math.max(...others.map((j) => inn[j].runs));
+    if (others.every((j) => inn[j].done)) { const nd = best - I.runs + 1; need = nd > 0 ? `${esc(S.players[i].name)} needs <b>${nd}</b> off <b>${S.total - I.balls}</b>` : ''; }
+    else if (S.n === 2) { const o = others[0], d = I.runs - inn[o].runs; need = d === 0 ? 'Scores level' : `${esc(S.players[d > 0 ? i : o].name)} leads by <b>${Math.abs(d)}</b>`; }
+  }
+  $('#need').innerHTML = need;
+  // over strip of the batter on strike
+  const i = S.ph === 'play' && S.turn >= 0 ? S.turn : S.last ? S.last.seat : 0, I = inn[i];
+  if (!I) return;
+  let legal = 0, cur = [], overIdx = Math.floor(Math.max(0, I.balls - (I.balls % 6 === 0 && I.balls > 0 && S.turn !== i ? 1 : 0)) / 6);
+  for (const e of I.log) { const ov = Math.floor(legal / 6); if (ov === overIdx) cur.push(e); if (e !== 'Wd' && e !== 'Nb') legal++; }
+  const shownLegal = cur.filter((e) => e !== 'Wd' && e !== 'Nb').length;
+  const chip = (e) => `<span class="bl ${e === 'W' ? 'w' : e === '4' ? 'b4' : e === '6' ? 'b6' : e === '7' ? 'b7' : e === 'Wd' || e === 'Nb' ? 'x' : ''}">${e === '0' ? '•' : e}</span>`;
+  $('#strip').innerHTML = `<span class="who" style="color:${COLORS[S.players[i].color ?? i]}">${esc(S.players[i].name)}</span>` + cur.map(chip).join('') + '<span class="bl empty"></span>'.repeat(Math.max(0, Math.min(6, S.total) - shownLegal));
+}
+function renderControls() {
+  const g = game, S = g && g.latest; if (!S) return;
+  const can = S.ph === 'play' && g.local.includes(S.turn) && !g.V.anim && !g.sent && !(g.queue && g.queue.length);
+  $('#ctrl').hidden = !(S.ph === 'play' && g.local.includes(S.turn));
+  if ($('#ctrl').hidden) return;
+  const I = S.inn[S.turn];
+  if ((g.V.shot === 'defend' && (!I.def || I.free)) || (g.V.shot === 'slog' && (!I.slog || I.free))) g.V.shot = 'normal';
+  document.querySelectorAll('.shot').forEach((b) => {
+    const k = b.dataset.shot, left = k === 'defend' ? I.def : k === 'slog' ? I.slog : 1;
+    b.classList.toggle('on', g.V.shot === k);
+    b.disabled = !can || (k !== 'normal' && (!left || I.free));
+    if (k === 'defend') b.querySelector('small').textContent = I.free ? 'not on free hit' : `${I.def} left · 1-3, safe`;
+    if (k === 'slog') b.querySelector('small').textContent = I.free ? 'not on free hit' : `${I.slog} left · 4/6 or OUT`;
+  });
+  $('#flip').disabled = !can;
+  $('#flipTxt').textContent = !can ? (g.V.anim ? '…' : 'WAIT') : g.V.shot === 'defend' ? 'DEFEND' : g.V.shot === 'slog' ? 'SLOG IT' : g.local.length > 1 ? `${S.players[S.turn].name.toUpperCase().slice(0, 10)}: HOLD & FLIP` : 'HOLD & FLIP';
+}
+document.querySelectorAll('.shot').forEach((b) => (b.onclick = () => { if (!game || b.disabled) return; game.V.shot = b.dataset.shot; sfx.pop(); renderControls(); }));
+let holding = false;
+const flipBtn = $('#flip');
+flipBtn.addEventListener('pointerdown', (e) => { if (flipBtn.disabled) return; holding = true; flipBtn.classList.add('hold'); $('#book').classList.add('hold'); sfx.page(0, 0.04); });
+const release = (fire) => {
+  if (!holding) return; holding = false; flipBtn.classList.remove('hold'); $('#book').classList.remove('hold');
+  if (fire) doFlip();
+};
+flipBtn.addEventListener('pointerup', () => release(true));
+flipBtn.addEventListener('pointerleave', () => release(false));
+flipBtn.addEventListener('pointercancel', () => release(false));
+flipBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doFlip(); } });
+function doFlip() {
+  const g = game, S = g && g.latest; if (!S || flipBtn.disabled) return;
+  const seat = S.turn, shot = g.V.shot;
+  g.V.shot = 'normal'; g.sent = true; renderControls();
+  setTimeout(() => { if (game === g) { g.sent = false; renderControls(); } }, 1500);
+  g.send(seat, { t: 'flip', shot });
+}
+function tossUI(S) {
+  const g = game, w = S.toss.w, P = S.players[w], mine = g.local.includes(w);
+  showPage(`<h2>The toss</h2><div class="coin">₹</div><p class="hand" id="tossRes" style="text-align:center;opacity:0;transition:opacity .3s"><b>${esc(P.name)}</b> won the toss!</p><div id="tossBtns"></div>`);
+  sfx.pop();
+  setTimeout(() => {
+    if (!game || game !== g || !$('#tossRes')) return;
+    $('#tossRes').style.opacity = 1; sfx.bell();
+    if (mine) {
+      $('#tossBtns').innerHTML = '<p class="hand">Flip first and put pressure, or flip second and know the score?</p><button class="btn primary" id="tFirst">Flip first</button><button class="btn" id="tSecond" style="justify-content:center">Flip second</button>';
+      $('#tFirst').onclick = () => { g.send(w, { t: 'toss', first: true }); hideScreen(); };
+      $('#tSecond').onclick = () => { g.send(w, { t: 'toss', first: false }); hideScreen(); };
+    } else $('#tossBtns').innerHTML = `<p class="hand" style="text-align:center">${esc(P.name)} is choosing…</p>`;
+  }, 1650);
+}
+
+// ---------- the book flip animation ----------
+function riffle(n, total, finalPage) {
+  const leaves = $('#leaves'); leaves.innerHTML = '';
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const t = k / Math.max(1, n - 1), delay = total * (0.55 * t + 0.45 * t * t * t); // fast in the middle, slow at the end
+    const d = 260 + 340 * t * t;
+    const el = document.createElement('div'); el.className = 'leaf';
+    const fake = 20 + rnd(470);
+    const artF = comic(), artB = comic();
+    el.innerHTML = `<div class="f"><div class="art" style='background-image:${artF}'></div><span>${fake}</span></div><div class="b"><div class="art" style='background-image:${artB}'></div><span>${k === n - 1 && finalPage ? finalPage - 1 : fake + 1}</span></div>`;
+    if (k === n - 1) leaves.dataset.lastBack = artB;
+    el.style.setProperty('--d', d + 'ms'); el.style.setProperty('--dl', delay + 'ms'); el.style.zIndex = n - k;
+    leaves.appendChild(el); void el.offsetWidth; el.classList.add('go');
+    sfx.page(delay / 1000, 0.05 + 0.04 * (1 - t));
+    out.push(delay + d);
+  }
+  return Math.max(...out);
+}
+function showPageNum(page, label) {
+  const num = $('.pg .big .num'), s = String(page);
+  $('.pg .big .lab').textContent = label || 'page';
+  num.className = 'num';
+  num.innerHTML = `${s.slice(0, -1)}<span class="last">${s.slice(-1)}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="46" ry="42"/></svg></span>`;
+  $('.pg.R .no').textContent = page; $('.pg.L .no').textContent = page - 1;
+  void num.offsetWidth; num.classList.add('show'); $('.pg.R').classList.add('dim');
+  setTimeout(() => num.classList.add('ring'), 260);
+}
+function showShotBadge(key, label) {
+  const num = $('.pg .big .num'); $('.pg .big .lab').textContent = label || '';
+  num.className = 'num'; num.innerHTML = ico(key, 64); void num.offsetWidth; num.classList.add('show'); $('.pg.R').classList.add('dim');
+}
+function clearNum() { const num = $('.pg .big .num'); num.className = 'num'; num.innerHTML = ''; $('.pg .big .lab').textContent = ''; $('.pg.R').classList.remove('dim'); }
+async function animateBall(L, S) {
+  const g = game, tok = g.token, P = S.players[L.seat], col = COLORS[P.color ?? L.seat], nm = `<b style="color:${col}">${esc(P.name)}</b>`;
+  const alive = () => game === g && g.token === tok;
+  const book = $('#book'), tv = $('#tv');
+  clearNum(); $('#game').classList.remove('gold');
+  const you = g.local.length === 1 && g.local[0] === L.seat;
+  setMsg(`${nm} ${L.shot === 'defend' ? (you ? 'defend…' : 'defends…') : L.shot === 'slog' ? (you ? 'go for the SLOG…' : 'goes for the SLOG…') : you ? 'flip…' : 'flips…'}`);
+  if (!g.local.includes(L.seat)) { book.classList.add('hold'); await wait(380); book.classList.remove('hold'); }
+  if (!alive()) return;
+  const say = (line) => setMsg(`${nm}: ${esc(pick(LINES[line]))}`);
+  const sound = () => { // the crowd and the commentary for each result
+    const k = L.kind;
+    if (k === 'out' || k === 'slogout' || k === 'drsout') { sfx.ooh(); setTimeout(() => sfx.boo(), 300); vib([80, 40, 80]); say(L.duck ? 'duck' : k === 'slogout' ? 'slogout' : k === 'drsout' ? 'drsout' : 'out'); }
+    else if (k === 'seven') { $('#game').classList.add('gold'); sfx.chant(); sfx.cheer(1.3); vib([60, 40, 60, 40, 160]); say('7'); shout('7'); }
+    else if (L.runs === 6) { sfx.cheer(1.2); vib([40, 30, 90]); say('6'); shout('6'); }
+    else if (L.runs === 4 && k !== 'defend') { sfx.cheer(0.8); vib(40); say('4'); }
+    else if (k === 'wide') say('wide');
+    else if (k === 'nb') { say('nb'); vib(30); }
+    else if (k === 'saved') { say('saved'); sfx.cheer(0.5); }
+    else if (k === 'drsin') { say('drsin'); sfx.cheer(0.7); }
+    else if (k === 'defend') say('defend');
+    else say(String(L.runs));
+  };
+  const n = L.shot === 'defend' ? 5 : L.shot === 'slog' ? 15 : 12;
+  const dur = riffle(n, L.shot === 'defend' ? 450 : 950, L.page);
+  await wait(dur + 40); if (!alive()) return;
+  newSpread($('#leaves').dataset.lastBack); $('#leaves').innerHTML = '';
+  sfx.thud();
+  if (L.shot !== 'normal') { showShotBadge(L.shot === 'defend' ? 'shield' : 'slog', L.shot); await wait(350); }
+  else {
+    showPageNum(L.page); await wait(650); if (!alive()) return;
+    if (L.digit === 9) { // DRS: the review flip decides
+      stamp('DRS!', 'appeal · going upstairs', '#ffd23f'); sfx.whistle(); crowdFx.level(0.06);
+      await wait(700); if (!alive()) return;
+      tv.className = 'on'; tv.querySelector('.t2').textContent = 'DRS'; tv.querySelector('.t3').textContent = 'Review flip: even = OUT, odd = NOT OUT'; sfx.heart(3);
+      await wait(1300); if (!alive()) return;
+      tv.className = ''; clearNum();
+      const d2 = riffle(9, 850, L.page2); await wait(d2 + 40); if (!alive()) return;
+      newSpread($('#leaves').dataset.lastBack); $('#leaves').innerHTML = ''; sfx.thud(); showPageNum(L.page2, 'review'); await wait(650); if (!alive()) return;
+    }
+  }
+  sound();
+  await playScene(L, P, col);
+  if (!alive()) return;
+  if (L.kind === 'seven') await wait(300);
+}
+
+// ---------- the comic action panel: what the page digit means on the ground ----------
+const SCENE_SVG = `<svg viewBox="0 0 400 250" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec4ff"/><stop offset="1" stop-color="#c8f0ff"/></linearGradient>
+    <pattern id="crowd" width="12" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.2" fill="#e8322f"/><circle cx="9" cy="5" r="2.2" fill="#2563eb"/><circle cx="5" cy="8.5" r="2" fill="#f2b705"/></pattern>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#0000001a"/></pattern>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <g id="sc-sun"><circle cx="350" cy="32" r="16" fill="#ffe066" stroke="#111" stroke-width="2.5"/></g>
+  <g id="sc-crowd"><path d="M-10 118 L-10 70 Q200 40 410 70 L410 118 Z" fill="#3b2f2a" stroke="#111" stroke-width="2.5"/><path d="M-10 116 L-10 74 Q200 46 410 74 L410 116 Z" fill="url(#crowd)"/></g>
+  <rect y="116" width="400" height="134" fill="#3f9b3b"/>
+  <g fill="#48aa44"><rect x="0" y="116" width="50" height="134"/><rect x="100" y="116" width="50" height="134"/><rect x="200" y="116" width="50" height="134"/><rect x="300" y="116" width="50" height="134"/></g>
+  <path id="sc-rope" d="M-5 126 Q200 112 405 126" fill="none" stroke="#fff" stroke-width="3.5"/>
+  <path d="M60 210 L340 210 L318 178 L82 178 Z" fill="#d8c38f" stroke="#111" stroke-width="2.5"/>
+  <line x1="78" y1="200" x2="122" y2="200" stroke="#fff" stroke-width="2.5"/><line x1="278" y1="200" x2="322" y2="200" stroke="#fff" stroke-width="2.5"/>
+  <g id="sc-stumpsA" stroke="#111" stroke-width="2.2" stroke-linecap="round">
+    <line id="sA1" x1="86" y1="196" x2="86" y2="158" stroke="#f4e3b5" stroke-width="4"/><line id="sA2" x1="93" y1="196" x2="93" y2="158" stroke="#f4e3b5" stroke-width="4"/><line id="sA3" x1="100" y1="196" x2="100" y2="158" stroke="#f4e3b5" stroke-width="4"/>
+    <line id="sAb1" x1="85" y1="156" x2="93" y2="156" stroke="#e8322f" stroke-width="3"/><line id="sAb2" x1="93" y1="156" x2="101" y2="156" stroke="#e8322f" stroke-width="3"/>
+  </g>
+  <g stroke-linecap="round"><line x1="300" y1="196" x2="300" y2="162" stroke="#f4e3b5" stroke-width="4"/><line x1="307" y1="196" x2="307" y2="162" stroke="#f4e3b5" stroke-width="4"/><line x1="314" y1="196" x2="314" y2="162" stroke="#f4e3b5" stroke-width="4"/><line x1="299" y1="160" x2="315" y2="160" stroke="#e8322f" stroke-width="3"/></g>
+  <g id="sc-ump" transform="translate(345 200)" stroke="#111" stroke-width="2.5" stroke-linecap="round">
+    <line x1="-5" y1="-26" x2="-7" y2="0"/><line x1="5" y1="-26" x2="7" y2="0"/>
+    <rect x="-10" y="-56" width="20" height="32" rx="5" fill="#fff"/>
+    <g id="sc-uL"><line x1="-8" y1="-50" x2="-14" y2="-30"/></g><g id="sc-uR"><line x1="8" y1="-50" x2="14" y2="-30"/></g>
+    <circle cy="-64" r="8" fill="#f1c27d"/><path d="M-11 -68 Q0 -82 11 -68 Z" fill="#fff"/><line x1="-13" y1="-68" x2="13" y2="-68"/>
+  </g>
+  <g id="sc-field" opacity="0" stroke="#111" stroke-width="2.5" stroke-linecap="round">
+    <line x1="-5" y1="-26" x2="-7" y2="0"/><line x1="5" y1="-26" x2="7" y2="0"/>
+    <rect x="-10" y="-56" width="20" height="32" rx="5" fill="#9333ea"/>
+    <line x1="-8" y1="-50" x2="-12" y2="-76"/><line x1="8" y1="-50" x2="12" y2="-76"/>
+    <circle cy="-64" r="8" fill="#c68642"/>
+  </g>
+  <g id="sc-bat" stroke="#111" stroke-width="2.5" stroke-linecap="round">
+    <g id="sc-legs"><line id="sc-l1" x1="0" y1="-30" x2="-7" y2="0" stroke-width="7" stroke="#fff"/><line id="sc-l2" x1="0" y1="-30" x2="7" y2="0" stroke-width="7" stroke="#fff"/></g>
+    <rect id="sc-jersey" x="-10" y="-60" width="20" height="33" rx="5" fill="#e8322f"/>
+    <rect x="-10" y="-60" width="20" height="33" rx="5" fill="url(#dots)"/>
+    <g id="sc-blade"><line x1="9" y1="-46" x2="9" y2="-34" stroke-width="3"/><rect x="5" y="-34" width="8" height="30" rx="2" fill="#f4d58d"/></g>
+    <line x1="-6" y1="-54" x2="9" y2="-44"/><line x1="6" y1="-54" x2="9" y2="-44"/>
+    <circle cy="-70" r="9" fill="#f1c27d"/><path d="M-10 -72 Q0 -88 10 -72 L12 -70 L-10 -70 Z" fill="#1e3a8a"/><line x1="4" y1="-67" x2="11" y2="-67" stroke-width="2"/>
+  </g>
+  <g id="sc-trail"></g>
+  <g id="sc-ball"><circle r="5" fill="#d92020" stroke="#111" stroke-width="1.8"/><path d="M-3 -2 Q0 0 -3 2 M3 -2 Q0 0 3 2" stroke="#fff" stroke-width="1" fill="none"/></g>
+  <g id="sc-bits"></g>
+  <g id="sc-burst" opacity="0"><polygon points="0,-52 14,-24 46,-34 26,-8 56,8 22,14 30,46 4,24 -18,50 -20,18 -54,22 -28,0 -50,-26 -16,-20" fill="#ffd23f" stroke="#111" stroke-width="3"/><text id="sc-bt" y="10" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="30" fill="#e8322f" stroke="#111" stroke-width="1.5" paint-order="stroke">SIX!</text></g>
+</svg>`;
+$('#scene').insertAdjacentHTML('beforeend', SCENE_SVG);
+const sc = (id) => document.getElementById(id);
+function tween(dur, fn, ease = (t) => t) {
+  return new Promise((res) => {
+    const t0 = performance.now(); let done = false;
+    const end = () => { if (done) return; done = true; fn(1); res(); };
+    const step = (now) => { if (done) return; const t = Math.min(1, (now - t0) / dur); fn(ease(t)); if (t < 1) requestAnimationFrame(step); else end(); };
+    requestAnimationFrame(step); setTimeout(end, dur + 120); // keeps going even if frames pause
+  });
+}
+const eOut = (t) => 1 - (1 - t) * (1 - t), eIn = (t) => t * t, eIO = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
+const lerp = (a, b, t) => a + (b - a) * t;
+let batX = 112;
+const setBat = (x, lean = 0) => { batX = x; sc('sc-bat').setAttribute('transform', `translate(${x} 200) rotate(${lean})`); };
+const setBlade = (a) => sc('sc-blade').setAttribute('transform', `rotate(${a} 9 -44)`);
+const setBall = (x, y, r = 1) => { sc('sc-ball').setAttribute('transform', `translate(${x} ${y}) scale(${r})`); };
+const legs = (p) => { const a = Math.sin(p) * 9; sc('sc-l1').setAttribute('x2', -a); sc('sc-l2').setAttribute('x2', a); };
+function resetScene(color, label) {
+  $('#scene .cap').textContent = label;
+  setBat(112); setBlade(25); legs(Math.PI / 2 * 0.8);
+  sc('sc-l1').setAttribute('x2', -7); sc('sc-l2').setAttribute('x2', 7);
+  sc('sc-jersey').setAttribute('fill', color);
+  sc('sc-ball').style.display = 'none'; sc('sc-trail').innerHTML = ''; sc('sc-bits').innerHTML = '';
+  ['sA1', 'sA2', 'sA3', 'sAb1', 'sAb2'].forEach((k) => sc(k).removeAttribute('transform'));
+  sc('sc-uL').removeAttribute('transform'); sc('sc-uR').removeAttribute('transform');
+  sc('sc-field').setAttribute('opacity', 0); sc('sc-burst').setAttribute('opacity', 0);
+  sc('sc-crowd').removeAttribute('transform'); sc('sc-rope').setAttribute('stroke', '#fff');
+}
+async function burstText(txt, col, x = 250, y = 70, size = 30) {
+  const b = sc('sc-burst'), t = sc('sc-bt'); t.textContent = txt; t.setAttribute('fill', col); t.setAttribute('font-size', size);
+  b.setAttribute('opacity', 1);
+  await tween(260, (k) => b.setAttribute('transform', `translate(${x} ${y}) scale(${lerp(0.2, 1.15, k)}) rotate(${lerp(-30, -6, k)})`), eOut);
+  await tween(120, (k) => b.setAttribute('transform', `translate(${x} ${y}) scale(${lerp(1.15, 1, k)}) rotate(-6)`));
+}
+async function deliver(wide) { // the ball comes in from the bowler's end
+  sc('sc-ball').style.display = '';
+  await tween(260, (k) => setBall(lerp(380, 215, k), lerp(150, 200, eIn(k))), (t) => t);
+  await tween(200, (k) => setBall(lerp(215, wide ? 120 : 128, k), lerp(200, wide ? 232 : 178, eOut(k))));
+}
+async function swing(from, to, ms = 160) { await tween(ms, (k) => setBlade(lerp(from, to, k)), eOut); }
+async function runBetween(n, onRun) {
+  for (let r = 0; r < n; r++) {
+    const a = r % 2 === 0 ? 112 : 292, b = r % 2 === 0 ? 292 : 112;
+    await tween(470, (k) => { setBat(lerp(a, b, eIO(k)), b > a ? 8 : -8); legs(k * Math.PI * 6); }, (t) => t);
+    sfx.page(0, 0.05); onRun && onRun(r + 1);
+  }
+  legs(0); sc('sc-l1').setAttribute('x2', -7); sc('sc-l2').setAttribute('x2', 7); setBat(batX, 0);
+}
+function crowdJump(times = 6) { const g = sc('sc-crowd'); let i = 0; const iv = setInterval(() => { g.setAttribute('transform', i % 2 ? '' : 'translate(0 -3)'); if (++i > times) { clearInterval(iv); g.removeAttribute('transform'); } }, 110); $('#stage').classList.add('cheer'); setTimeout(() => $('#stage').classList.remove('cheer'), 1600); }
+function shakePanel() { const p = $('#scene'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+async function stumpsFly() {
+  const parts = [['sA1', -38, -14, -30], ['sA2', 0, -24, -40], ['sA3', 36, 16, -26], ['sAb1', -160, -30, -70], ['sAb2', 200, 30, -80]];
+  sfx.stumps(); shakePanel();
+  await tween(650, (k) => parts.forEach(([id, rot, dx, dy]) => { const cx = id.startsWith('sAb') ? 93 : +sc(id).getAttribute('x1'); sc(id).setAttribute('transform', `translate(${dx * k} ${dy * Math.sin(k * Math.PI) + (id.startsWith('sAb') ? 60 * k * k : 0)}) rotate(${rot * k} ${cx} 196)`); }), eOut);
+}
+function umpire(sign) { // 'wide' both arms out, 'nb' one arm out, 'out' finger up, 'six' both arms up, 'four' wave
+  const L = sc('sc-uL'), R = sc('sc-uR');
+  if (sign === 'wide') { L.setAttribute('transform', 'rotate(70 -8 -50)'); R.setAttribute('transform', 'rotate(-70 8 -50)'); }
+  if (sign === 'nb') R.setAttribute('transform', 'rotate(-75 8 -50)');
+  if (sign === 'out') R.setAttribute('transform', 'rotate(-160 8 -50)');
+  if (sign === 'six') { L.setAttribute('transform', 'rotate(160 -8 -50)'); R.setAttribute('transform', 'rotate(-160 8 -50)'); }
+  if (sign === 'four') { let i = 0; const iv = setInterval(() => { R.setAttribute('transform', `rotate(${i % 2 ? -60 : -110} 8 -50)`); if (++i > 6) clearInterval(iv); }, 120); }
+}
+async function playScene(L, P, col) {
+  const panel = $('#scene'), book = $('#book');
+  const kind = L.kind === 'defend' ? 'defend' : L.kind;
+  resetScene(col, `${P.name} · ${L.shot === 'slog' ? 'SLOG' : L.shot === 'defend' ? 'DEFEND' : 'page ' + (L.page2 || L.page)}`);
+  book.classList.add('away'); panel.classList.add('on');
+  await wait(260);
+  if (kind === 'wide') { await deliver(true); setBall(60, 240); umpire('wide'); sfx.whistle(); await burstText('WIDE', '#111'); await wait(500); }
+  else if (kind === 'nb') { await deliver(); await swing(25, -10); umpire('nb'); sfx.whistle(); await burstText('NO BALL', '#e8322f', 250, 70, 24); await wait(150); await burstText('FREE HIT!', '#2563eb', 250, 70, 24); await wait(400); }
+  else if (kind === 'out') { await deliver(); await swing(25, -40, 120); await tween(160, (k) => setBall(lerp(128, 98, k), lerp(178, 182, k))); sc('sc-ball').style.display = 'none'; await stumpsFly(); umpire('out'); await burstText(L.duck ? 'DUCK!' : 'OUT!', '#e8322f'); setBat(112, 8); await wait(450); }
+  else if (kind === 'drsout') { await deliver(); await swing(25, -10); setBall(120, 190); umpire('out'); sfx.stumps(); await burstText('LBW!', '#e8322f'); await wait(500); }
+  else if (kind === 'drsin' || kind === 'saved' || (kind === 'runs' && L.runs === 0)) { await deliver(); await swing(25, 0, 120); await tween(300, (k) => setBall(lerp(128, 140, k), lerp(178, 200, eIn(k)))); await burstText(kind === 'drsin' ? 'NOT OUT' : kind === 'saved' ? 'SAVED!' : 'DOT', '#16a34a', 250, 70, kind === 'drsin' ? 24 : 30); await wait(500); }
+  else if (kind === 'slogout') { await deliver(); sfx.bat(); await swing(40, -140, 150); const f = sc('sc-field'); f.setAttribute('transform', 'translate(250 200)'); await tween(320, (k) => f.setAttribute('opacity', k)); await tween(700, (k) => setBall(lerp(130, 250, k), lerp(170, 124, k) - Math.sin(k * Math.PI) * 120)); sfx.stumps(); umpire('out'); await burstText('CAUGHT!', '#e8322f', 170, 70, 26); await wait(450); }
+  else if (kind === 'four') { await deliver(); sfx.bat(); await swing(40, -90, 140); await tween(520, (k) => setBall(lerp(130, 420, k), 196 - Math.abs(Math.sin(k * Math.PI * 3)) * 10 * (1 - k)), eOut); sc('sc-rope').setAttribute('stroke', '#ffd23f'); umpire('four'); crowdJump(4); await burstText('FOUR!', '#2563eb'); await wait(450); }
+  else if (kind === 'six' || kind === 'seven') {
+    await deliver(); sfx.bat(); await swing(40, -150, 140); shakePanel();
+    const trail = sc('sc-trail'), gold = kind === 'seven';
+    await tween(gold ? 1000 : 850, (k) => {
+      const x = lerp(130, 440, k), y = 172 - Math.sin(k * Math.PI * 0.85) * 190 + k * 40, r = lerp(1.1, 0.35, k);
+      setBall(x, y, r);
+      if (Math.random() < 0.6) trail.insertAdjacentHTML('beforeend', `<circle cx="${x}" cy="${y}" r="${(gold ? 5 : 3) * r}" fill="${gold ? '#ffb703' : '#ffffff'}" opacity=".7"/>`);
+    }, (t) => t);
+    umpire('six'); crowdJump(10); await burstText(gold ? '7 THALA!' : 'SIX!', gold ? '#f2b705' : '#16a34a', 200, 80, gold ? 26 : 34); await wait(gold ? 800 : 450);
+  } else { // 1, 2, 3 runs (and Defend)
+    await deliver(); sfx.bat();
+    if (L.shot === 'defend') await swing(25, 0, 120); else await swing(40, -60, 140);
+    const ballGo = tween(900, (k) => setBall(lerp(130, 360, eOut(k)), lerp(190, 236, k)));
+    await runBetween(L.runs, (r) => { const b = document.createElementNS('http://www.w3.org/2000/svg', 'text'); b.setAttribute('x', r % 2 ? 292 : 112); b.setAttribute('y', 112); b.setAttribute('text-anchor', 'middle'); b.setAttribute('font-family', 'Anton,sans-serif'); b.setAttribute('font-size', 24); b.setAttribute('fill', '#fff'); b.setAttribute('stroke', '#111'); b.setAttribute('stroke-width', 1.5); b.setAttribute('paint-order', 'stroke'); b.textContent = r; sc('sc-bits').appendChild(b); });
+    await ballGo;
+    await burstText(L.runs === 1 ? '1 RUN' : `${L.runs} RUNS`, '#111', 200, 70, 26); await wait(350);
+  }
+  panel.classList.remove('on'); book.classList.remove('away');
+  await wait(200);
+}
+
+// ---------- comic panels printed on the book's pages (original art, drawn in code) ----------
+const INK = '#111';
+function fig(pose, o = {}) { // a comic cricketer, feet at 0,0, about 130 units tall
+  const skin = o.skin || '#f1c27d', shirt = o.shirt || '#e8322f', pants = o.pants || '#ffffff', cap = o.cap || '#1e3a8a';
+  const P = {
+    stance: { l: [[-12, 0], [12, 0]], a: [[14, -64], [16, -62]], bat: [15, -63, 165], hip: -46 },
+    drive: { l: [[-24, 0], [22, -4]], a: [[30, -96], [26, -92]], bat: [28, -94, -35], hip: -44, lean: 8 },
+    pull: { l: [[-16, 0], [18, 0]], a: [[-26, -88], [-22, -86]], bat: [-24, -87, -150], hip: -46, lean: -6 },
+    bowl: { l: [[-20, 0], [22, -6]], a: [[8, -132], [-30, -66]], ball: [8, -138], hip: -46, lean: -10 },
+    appeal: { l: [[-14, 0], [14, 0]], a: [[-26, -128], [26, -128]], hip: -46, mouth: 'O' },
+    out: { l: [[-9, 0], [9, 0]], a: [[6, -134], [-14, -56]], hip: -46, coat: true },
+    catch: { l: [[-20, -14], [16, -6]], a: [[-10, -134], [12, -134]], ball: [1, -140], hip: -50, mouth: 'O' },
+    run: { l: [[-24, 0], [20, -10]], a: [[-20, -58], [24, -80]], bat: [24, -80, 120], hip: -46, lean: 10 },
+    cheer: { l: [[-14, 0], [14, 0]], a: [[-30, -124], [30, -124]], hip: -46, mouth: 'O' },
+    keeper: { l: [[-24, 0], [24, 0]], a: [[-20, -44], [20, -44]], hip: -30, gloves: true, mouth: 'O' },
+  }[pose];
+  const hip = P.hip, sh = hip - 34, head = sh - 14;
+  let s = `<g transform="rotate(${P.lean || 0})" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">`;
+  P.l.forEach(([x, y]) => { s += `<line x1="0" y1="${hip}" x2="${x}" y2="${y}" stroke="${INK}" stroke-width="13"/><line x1="0" y1="${hip}" x2="${x}" y2="${y}" stroke="${pants}" stroke-width="8"/>`; s += `<ellipse cx="${x + (x > 0 ? 4 : -4)}" cy="${y}" rx="8" ry="4" fill="#fff"/>`; });
+  s += P.coat ? `<rect x="-16" y="${sh - 4}" width="32" height="${hip - sh + 12}" rx="8" fill="#fff"/>` : `<rect x="-15" y="${sh - 4}" width="30" height="${hip - sh + 8}" rx="9" fill="${shirt}"/><text x="0" y="${hip - 12}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="15" fill="#fff" stroke="none">${o.no ?? 7}</text>`;
+  P.a.forEach(([x, y]) => { s += `<line x1="0" y1="${sh + 2}" x2="${x}" y2="${y}" stroke="${INK}" stroke-width="9"/><line x1="0" y1="${sh + 2}" x2="${x}" y2="${y}" stroke="${P.coat ? '#fff' : shirt}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${P.gloves ? 9 : 5}" fill="${P.gloves ? '#f4f1e6' : skin}"/>`; });
+  if (pose === 'out') s += `<line x1="${P.a[0][0]}" y1="${P.a[0][1]}" x2="${P.a[0][0]}" y2="${P.a[0][1] - 12}" stroke-width="4"/>`;
+  if (P.bat) { const [x, y, a] = P.bat; s += `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-3" y="-2" width="6" height="14" fill="#7a4a1f"/><rect x="-7" y="11" width="14" height="44" rx="3" fill="#f4d58d"/><line x1="0" y1="18" x2="0" y2="48" stroke-width="1.5"/></g>`; }
+  if (P.ball) s += `<circle cx="${P.ball[0]}" cy="${P.ball[1]}" r="7" fill="#d92020"/><path d="M${P.ball[0] - 4} ${P.ball[1] - 3} q4 3 0 6" fill="none" stroke="#fff" stroke-width="1.4"/>`;
+  s += `<circle cx="0" cy="${head}" r="15" fill="${skin}"/>`;
+  s += P.coat ? `<path d="M-17 ${head - 5} Q0 ${head - 26} 17 ${head - 5} Z" fill="#fff"/><line x1="-22" y1="${head - 5}" x2="22" y2="${head - 5}"/>` : `<path d="M-16 ${head - 3} Q0 ${head - 28} 16 ${head - 3} L22 ${head - 1} L-16 ${head - 1} Z" fill="${cap}"/>`;
+  s += `<circle cx="-5" cy="${head + 2}" r="2" fill="${INK}" stroke="none"/><circle cx="6" cy="${head + 2}" r="2" fill="${INK}" stroke="none"/>`;
+  s += P.mouth === 'O' ? `<ellipse cx="1" cy="${head + 9}" rx="4" ry="5" fill="#7a1f1d"/>` : `<path d="M-4 ${head + 8} q5 4 10 0" fill="none" stroke-width="2.5"/>`;
+  return s + '</g>';
+}
+const stumps = (x, y, fly = false) => fly
+  ? `<g stroke="${INK}" stroke-width="3"><rect x="${x - 16}" y="${y - 56}" width="7" height="56" fill="#f4e3b5" transform="rotate(-28 ${x - 12} ${y})"/><rect x="${x - 3}" y="${y - 70}" width="7" height="56" fill="#f4e3b5" transform="rotate(8 ${x} ${y - 20})"/><rect x="${x + 10}" y="${y - 56}" width="7" height="56" fill="#f4e3b5" transform="rotate(30 ${x + 12} ${y})"/><rect x="${x - 26}" y="${y - 92}" width="16" height="6" rx="2" fill="#e8322f" transform="rotate(-40 ${x - 18} ${y - 90})"/><rect x="${x + 12}" y="${y - 100}" width="16" height="6" rx="2" fill="#e8322f" transform="rotate(50 ${x + 20} ${y - 98})"/></g>`
+  : `<g stroke="${INK}" stroke-width="3"><rect x="${x - 14}" y="${y - 58}" width="7" height="58" fill="#f4e3b5"/><rect x="${x - 3}" y="${y - 58}" width="7" height="58" fill="#f4e3b5"/><rect x="${x + 8}" y="${y - 58}" width="7" height="58" fill="#f4e3b5"/><rect x="${x - 15}" y="${y - 63}" width="15" height="5" rx="2" fill="#e8322f"/><rect x="${x}" y="${y - 63}" width="15" height="5" rx="2" fill="#e8322f"/></g>`;
+const ballAt = (x, y, r = 8) => `<g stroke="${INK}" stroke-width="2.5"><circle cx="${x}" cy="${y}" r="${r}" fill="#d92020"/><path d="M${x - r * 0.5} ${y - r * 0.6} q${r * 0.6} ${r * 0.6} 0 ${r * 1.2}" fill="none" stroke="#fff" stroke-width="1.5"/></g>`;
+const speed = (x, y, n = 4, dir = -1) => Array.from({ length: n }, (_, i) => `<line x1="${x}" y1="${y - 12 + i * 8}" x2="${x + dir * (30 + i * 10)}" y2="${y - 12 + i * 8}" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+const rays = (cx, cy, col) => Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2, b = a + 0.12; return `<polygon points="${cx},${cy} ${cx + Math.cos(a) * 320},${cy + Math.sin(a) * 320} ${cx + Math.cos(b) * 320},${cy + Math.sin(b) * 320}" fill="${col}"/>`; }).join('');
+const sfxWord = (txt, x, y, col, size = 34, rot = -8) => `<g transform="translate(${x} ${y}) rotate(${rot})"><text text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${size}" fill="${col}" stroke="${INK}" stroke-width="7" stroke-linejoin="round" paint-order="stroke" letter-spacing="1">${txt}</text></g>`;
+const bubble = (txt, x, y, w = 110, tail = 'left') => `<g stroke="${INK}" stroke-width="3"><rect x="${x}" y="${y}" width="${w}" height="34" rx="16" fill="#fff"/><path d="M${tail === 'left' ? x + 22 : x + w - 30} ${y + 32} l${tail === 'left' ? -10 : 10} 16 l14 -14" fill="#fff"/></g><text x="${x + w / 2}" y="${y + 23}" text-anchor="middle" font-family="'Patrick Hand',cursive" font-size="19" fill="${INK}">${txt}</text>`;
+const ground = (y, col = '#48aa44') => `<rect x="0" y="${y}" width="200" height="${260 - y}" fill="${col}"/><line x1="0" y1="${y}" x2="200" y2="${y}" stroke="${INK}" stroke-width="3"/>`;
+const crowdRow = (y, n, seed) => Array.from({ length: n }, (_, i) => { const x = 8 + i * (190 / n), c = ['#e8322f', '#2563eb', '#f2b705', '#16a34a', '#9333ea'][(i + seed) % 5], sk = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69'][(i * 3 + seed) % 4]; return `<g stroke="${INK}" stroke-width="2.5"><rect x="${x - 9}" y="${y}" width="18" height="24" rx="6" fill="${c}"/><circle cx="${x}" cy="${y - 7}" r="8" fill="${sk}"/>${(i + seed) % 3 === 0 ? `<line x1="${x + 7}" y1="${y + 4}" x2="${x + 14}" y2="${y - 18}"/>` : ''}</g>`; }).join('');
+const panel = (bg, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice"><defs><pattern id="h" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.3" fill="#0000001c"/></pattern></defs><rect width="200" height="260" fill="${bg}"/>${body}<rect width="200" height="260" fill="url(#h)"/><rect x="3" y="3" width="194" height="254" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
+const COMICS = [
+  panel('#ffd23f', rays(110, 120, '#ffe680') + ground(205) + `<g transform="translate(95 205)">${fig('drive', { shirt: '#2563eb', no: 18 })}</g>` + speed(150, 70, 3, 1) + ballAt(172, 52) + sfxWord('WHACK!', 70, 60, '#e8322f', 40)),
+  panel('#8fd8ff', ground(200) + stumps(150, 200) + `<g transform="translate(60 200)">${fig('appeal', { shirt: '#e8322f', no: 10 })}</g>` + `<g transform="translate(162 200) scale(.8)">${fig('out')}</g>` + bubble('HOWZAT!!', 12, 18, 118)),
+  panel('#e8322f', rays(100, 150, '#ff6b5b') + ground(215, '#3f9b3b') + stumps(100, 215, true) + ballAt(70, 170) + speed(62, 170, 3, -1) + sfxWord('BOWLED!', 100, 70, '#ffd23f', 42, -6)),
+  panel('#5ec4ff', `<circle cx="160" cy="40" r="22" fill="#ffe066" stroke="${INK}" stroke-width="3"/>` + ground(215) + `<g transform="translate(100 200)">${fig('catch', { shirt: '#16a34a', no: 3, skin: '#c68642' })}</g>` + sfxWord('CAUGHT IT!', 100, 245, '#fff', 30, -4)),
+  panel('#ffb347', rays(30, 130, '#ffc46b') + ground(212) + `<g transform="translate(110 212)">${fig('bowl', { shirt: '#9333ea', no: 45, skin: '#8d5524' })}</g>` + speed(80, 150, 5, -1) + sfxWord('ZOOM', 50, 60, '#fff', 38, -12)),
+  panel('#2a2320', crowdRow(70, 6, 1) + crowdRow(130, 6, 3) + crowdRow(190, 6, 2) + `<g stroke="${INK}" stroke-width="3"><rect x="20" y="20" width="56" height="40" fill="#fff" transform="rotate(-8 48 40)"/><rect x="124" y="16" width="56" height="40" fill="#ffd23f" transform="rotate(7 152 36)"/></g>` + sfxWord('6', 48, 54, '#16a34a', 32, -8) + sfxWord('RAGE', 152, 48, '#e8322f', 24, 7)),
+  panel('#c8f0ff', ground(215) + stumps(140, 215) + `<g transform="translate(70 215)">${fig('keeper', { shirt: '#f2b705', no: 1 })}</g>` + ballAt(100, 160) + speed(110, 160, 3, 1) + bubble('Tak!', 96, 22, 78, 'left')),
+  panel('#16a34a', Array.from({ length: 22 }, (_, i) => `<rect x="${(i * 37) % 190}" y="${(i * 53) % 240}" width="7" height="12" fill="${['#ffd23f', '#e8322f', '#fff', '#2563eb'][i % 4]}" transform="rotate(${i * 33} ${(i * 37) % 190} ${(i * 53) % 240})"/>`).join('') + ground(222, '#3f9b3b') + `<g transform="translate(100 222)">${fig('cheer', { shirt: '#e8322f', no: 7 })}</g>` + `<g stroke="${INK}" stroke-width="3" transform="translate(100 62)"><path d="M-18 -16 h36 v10 q0 22 -18 26 q-18 -4 -18 -26 Z" fill="#ffd23f"/><rect x="-4" y="20" width="8" height="10" fill="#ffd23f"/><rect x="-12" y="30" width="24" height="7" fill="#7a4a1f"/></g>` + sfxWord('CHAMPIONS!', 100, 30, '#ffd23f', 26, -4)),
+  panel('#ff8fc7', rays(100, 200, '#ffb3d9') + ground(220, '#d8c38f') + stumps(170, 220) + `<g transform="translate(95 214) rotate(-62)">${fig('run', { shirt: '#2563eb', no: 21 })}</g>` + sfxWord('DIVE!', 70, 60, '#fff', 40, -10)),
+  panel('#1d2433', `<circle cx="40" cy="40" r="18" fill="#fffbe0" stroke="${INK}" stroke-width="3"/>` + Array.from({ length: 4 }, (_, i) => `<g stroke="${INK}" stroke-width="3"><rect x="${120 + i * 18}" y="20" width="14" height="10" fill="#fff8b0"/><line x1="${127 + i * 18}" y1="30" x2="${127 + i * 18}" y2="90"/></g>`).join('') + `<path d="M0 150 Q100 120 200 150 L200 260 L0 260 Z" fill="#2f7a2c" stroke="${INK}" stroke-width="3"/>` + `<path d="M40 210 Q90 40 175 60" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/>` + ballAt(175, 60, 9) + sfxWord('SIX!', 110, 200, '#ffd23f', 52, -8)),
+  panel('#ffd23f', ground(210) + `<g transform="translate(80 210)">${fig('pull', { shirt: '#e8322f', no: 99, skin: '#e0ac69' })}</g>` + ballAt(30, 70) + speed(40, 70, 3, 1) + sfxWord('BOOM!', 140, 80, '#2563eb', 38, 8)),
+  panel('#bde0fe', ground(205) + `<g transform="translate(60 205)">${fig('run', { shirt: '#16a34a', no: 5 })}</g>` + `<g transform="translate(150 205)">${fig('run', { shirt: '#16a34a', no: 8, skin: '#c68642' })}</g>` + bubble('Yes! Run!', 40, 20, 110) + sfxWord('2', 170, 90, '#e8322f', 40, 10)),
+].map((svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+const comic = () => COMICS[rnd(COMICS.length)];
+function setArt(el, art) { let a = el.querySelector(':scope > .art'); if (!a) { a = document.createElement('div'); a.className = 'art'; el.prepend(a); } a.style.backgroundImage = art; }
+
+// ---------- result + scorecard + RageBeat streak ----------
+function savePageStreak(humanWon, onceKey) {
+  recordPageResult(humanWon, onceKey).then((res) => {
+    const el = $('#rbStreakNote');
+    if (!el) return;
+    if (res && !res.skipped) el.innerHTML = `Daily RageBeat streak updated ${ico('flame', 15)}`;
+    else if (getPageUser()) el.innerHTML = `Recorded on Last Bench (RAGE Page) ${ico('flame', 15)}`;
+  }).catch(() => {});
+}
+function scoreRows(S) {
+  const main = S.main || S.inn;
+  return S.result.ranking.map((i, k) => {
+    const I = main[i], P = S.players[i];
+    const bats = I.batsmen.map((b, j) => `#${j + 1} ${b.r}${b.out ? '' : '*'}(${b.b})`).join(' · ');
+    return { i, k, P, I, bats, sup: S.supSeats && S.supSeats.includes(i) ? S.inn[i] : null };
+  });
+}
+function endMatch(S) {
+  const g = game; if (!g) return;
+  crowdFx.level(0.02);
+  const R = S.result, w = R.w, W = w >= 0 ? S.players[w] : null;
+  const youWin = w >= 0 && g.local.length === 1 && g.local[0] === w;
+  if (w >= 0) { sfx.fanfare(); sfx.cheer(1.3); shout('win', 2); vib([60, 40, 60, 40, 160]); } else sfx.ooh();
+  const title = !W ? 'It’s a tie!' : youWin ? 'You win!' : `${W.name} wins!`;
+  const C = makeCard(S, title, R.margin);
+  if (g.opts.onEnd) return g.opts.onEnd(S, C, title);
+  showPage(`<div class="lbl">${S.n} players · ${S.overs} over${S.overs > 1 ? 's' : ''}${S.sup ? ` · ${S.sup} Super Over${S.sup > 1 ? 's' : ''}` : ''}</div>
+    <img class="card-img" alt="Scorecard: ${esc(title)}" src="${C.toDataURL('image/png')}">
+    <div id="rbStreakNote" class="rb-streak"></div>
+    ${scorecardHTML(S)}
+    <button class="btn primary" id="share">Share scorecard</button>${g.opts.endButtons || ''}`);
+  $('#share').onclick = () => shareCard(C, `${title} ${R.margin} · RAGE Page book cricket on www.ragebeat.space/page`);
+  if (g.opts.bindEnd) g.opts.bindEnd();
+  if (g.local && g.local.length) {
+    const humanWon = w >= 0 && g.local.includes(w);
+    const onceKey = g.mode === 'online' ? `page-online-${NET.code}-${S.mid || 0}` : null;
+    savePageStreak(humanWon, onceKey);
+  }
+}
+function scorecardHTML(S) {
+  const rows = scoreRows(S);
+  return `<table class="pts"><tr><th>#</th><th>Player</th><th class="n">Runs</th><th class="n">4s</th><th class="n">6s</th><th class="n">7s</th></tr>
+    ${rows.map((r) => `<tr><td>${r.k + 1}</td><td><b style="color:${COLORS[r.P.color ?? r.i]}">●</b> ${esc(r.P.name)}<br><small style="color:#6b6f7c">${r.bats}${r.I.extras ? ` · extras ${r.I.extras}` : ''}${r.sup ? ` · Super Over ${r.sup.runs}/${r.sup.wk}` : ''}</small></td><td class="n">${r.I.runs}/${r.I.wk}<br><small>(${ovs(r.I.balls)})</small></td><td class="n">${r.I.fours}</td><td class="n">${r.I.sixes}</td><td class="n">${r.I.sevens}</td></tr>`).join('')}</table>`;
+}
+function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function drawCanvasTrophy(x, cx, cy) {
+  x.save();
+  x.translate(cx, cy);
+  x.fillStyle = '#ffd23f';
+  x.strokeStyle = '#111';
+  x.lineWidth = 7;
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(-54, -56);
+  x.lineTo(54, -56);
+  x.lineTo(54, -10);
+  x.quadraticCurveTo(54, 34, 0, 46);
+  x.quadraticCurveTo(-54, 34, -54, -10);
+  x.closePath();
+  x.fill();
+  x.stroke();
+  x.beginPath();
+  x.moveTo(-54, -42);
+  x.quadraticCurveTo(-82, -42, -82, -16);
+  x.quadraticCurveTo(-82, 8, -46, 12);
+  x.moveTo(54, -42);
+  x.quadraticCurveTo(82, -42, 82, -16);
+  x.quadraticCurveTo(82, 8, 46, 12);
+  x.stroke();
+  x.fillStyle = '#f2b705';
+  x.fillRect(-14, 46, 28, 34);
+  x.strokeRect(-14, 46, 28, 34);
+  x.fillStyle = '#d4a017';
+  rrect(x, -44, 78, 88, 22, 8);
+  x.fill();
+  x.stroke();
+  x.restore();
+}
+function makeCard(S, title, margin) {
+  const C = document.createElement('canvas'); C.width = 1080; C.height = 1350;
+  const x = C.getContext('2d'), R = S.result, w = R.w, rows = scoreRows(S);
+  x.fillStyle = '#16110e'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#ffffff08'; for (let i = -1350; i < 1080; i += 70) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 26, 0); x.lineTo(i + 1376, 1350); x.lineTo(i + 1350, 1350); x.fill(); }
+  const wc = w >= 0 ? COLORS[S.players[w].color ?? w] : '#f2b705';
+  const gl = x.createRadialGradient(540, 330, 20, 540, 330, 520); gl.addColorStop(0, wc + '55'); gl.addColorStop(1, 'transparent'); x.fillStyle = gl; x.fillRect(0, 0, 1080, 1350);
+  x.font = '400 92px Anton, Impact, sans-serif'; const w1 = x.measureText('RAGE').width, w2 = x.measureText('PAGE').width, sx = 540 - (w1 + 22 + w2) / 2;
+  x.textAlign = 'left'; x.fillStyle = '#e8322f'; x.fillText('RAGE', sx, 120); x.fillStyle = '#fbf7ea'; x.fillText('PAGE', sx + w1 + 22, 120);
+  x.textAlign = 'center'; x.font = '30px "Patrick Hand", cursive'; x.fillStyle = '#7fb0ff'; x.fillText(`Book cricket · ${S.overs} over${S.overs > 1 ? 's' : ''}`, 540, 168);
+  let fs = 130; const T = title.toUpperCase(); x.font = `400 ${fs}px Anton, Impact, sans-serif`; while (x.measureText(T).width > 960 && fs > 56) { fs -= 8; x.font = `400 ${fs}px Anton, Impact, sans-serif`; }
+  x.fillStyle = wc; x.fillText(T, 540, 330);
+  x.font = '600 34px Inter, sans-serif'; x.fillStyle = '#ffffffcc'; x.fillText(margin || (R.tie ? 'Scores level' : ''), 540, 392);
+  const n = rows.length, h = n > 2 ? 170 : 220, y0 = 450;
+  rows.forEach((r, k) => {
+    const y = y0 + k * (h + 20), X = 110, W = 860;
+    x.save(); x.translate(540, y + h / 2); x.rotate((k % 2 ? 1 : -1) * 0.012); x.translate(-540, -(y + h / 2));
+    x.fillStyle = '#fbf7ea'; rrect(x, X, y, W, h, 10); x.fill();
+    x.strokeStyle = '#c9d8ef'; x.lineWidth = 2; for (let l = y + 34; l < y + h; l += 34) { x.beginPath(); x.moveTo(X + 10, l); x.lineTo(X + W - 10, l); x.stroke(); }
+    x.restore();
+    x.textAlign = 'left'; x.fillStyle = COLORS[r.P.color ?? r.i]; x.beginPath(); x.arc(X + 40, y + 52, 15, 0, 7); x.fill();
+    x.fillStyle = '#1d2433'; x.font = '46px "Patrick Hand", cursive'; x.fillText(r.P.name, X + 70, y + 66);
+    x.textAlign = 'right'; x.font = '400 72px Anton, sans-serif'; x.fillText(`${r.I.runs}/${r.I.wk}`, X + W - 30, y + 82);
+    x.font = '600 26px Inter, sans-serif'; x.fillStyle = '#5b6274'; x.fillText(`(${ovs(r.I.balls)} ov)`, X + W - 30, y + 118);
+    x.textAlign = 'left'; x.font = '600 26px Inter, sans-serif';
+    x.fillText(`4s ${r.I.fours} · 6s ${r.I.sixes}${r.I.sevens ? ` · 7s ${r.I.sevens}` : ''}${r.I.ducks ? ` · ducks ${r.I.ducks}` : ''}`, X + 40, y + 112);
+    if (h > 180) { x.font = '26px "Patrick Hand", cursive'; x.fillText(r.bats + (r.sup ? `   ·   Super Over ${r.sup.runs}/${r.sup.wk}` : ''), X + 40, y + 160); }
+    if (k === 0 && w >= 0) { x.save(); x.translate(X + W - 210, y + 40); x.rotate(-0.15); x.strokeStyle = '#e8322fcc'; x.lineWidth = 5; rrect(x, -70, -26, 140, 52, 8); x.stroke(); x.fillStyle = '#e8322fcc'; x.font = '400 36px Anton, sans-serif'; x.textAlign = 'center'; x.fillText('WINNER', 0, 13); x.restore(); }
+  });
+  x.textAlign = 'center'; x.font = '600 26px Inter, sans-serif'; x.fillStyle = '#ffffff66'; x.fillText('Last Bench  ·  www.ragebeat.space/page', 540, 1310);
+  return C;
+}
+async function shareCard(C, text) {
+  try {
+    const blob = await new Promise((r) => C.toBlob(r, 'image/png')), file = new File([blob], 'rage-page-scorecard.png', { type: 'image/png' });
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename: file.name, data: blob }); toast('Card saved'); } catch (er) { toast(er && er.code === 'declined' ? 'Save cancelled' : 'Long-press the card to save it'); } return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Saving the card… if nothing happens, long-press it');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Long-press the card to save it'); }
+}
+
+// ---------- local matches (vs bots, pass and play) ----------
+let match = null;
+function playLocal(players, overs, extra = {}) {
+  if (match) match.stop();
+  const local = players.map((p, i) => (p.bot ? -1 : i)).filter((i) => i >= 0);
+  startGame(players, { overs, mode: extra.mode || 'local', local, send: (seat, a) => match && match.act(seat, a), onEnd: extra.onEnd,
+    endButtons: extra.endButtons ?? '<button class="btn" id="again" style="justify-content:center">Play again</button><button class="btn ghost" id="menu">Menu</button>',
+    bindEnd: extra.bindEnd || (() => { $('#again').onclick = () => playLocal(players, overs, extra); $('#menu').onclick = showMenu; }) });
+  match = new Match(players, { overs, onState: (S, m) => { if (m === match) viewApply(S); } });
+}
+
+// ---------- menus ----------
+let settings = { overs: 2, bots: 1, diff: 'normal' };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('ragepage.settings') || '{}')); } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem('ragepage.settings', JSON.stringify(settings)); } catch (e) {} };
+function segHTML(name, opts, cur) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
+function bindSegs(cb) { screenEl.querySelectorAll('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; if (cb) cb(seg.dataset.seg, v); else { settings[seg.dataset.seg] = v; saveSettings(); } })); }
+const OVERS_SEG = [[1, '1 over · 2 bats'], [2, '2 overs · 3 bats'], [3, '3 overs · 4 bats']];
+function showMenu() {
+  if (match) match.stop(); match = null;
+  if (typeof cupAbort === 'function') cupAbort();
+  if (NET.t) netLeave();
+  stopGame();
+  showPage(`<a href="/" class="rb-back-link">← RageBeat Home</a>
+    <h1 class="logo"><span class="r">RAGE</span> PAGE</h1><div class="tag">Book cricket ${ico('pencil', 20)}</div>
+    <button class="btn" id="mBot"><span>vs Bots<small>You against 1, 2 or 3 bots</small></span></button>
+    <button class="btn" id="mPass"><span>Pass &amp; Play<small>2 to 4 friends on one phone</small></span></button>
+    <button class="btn" id="mOnline"><span>Play online<small>Share a link, everyone on their own phone</small></span></button>
+    <button class="btn" id="mCup"><span>Tournament<small>League + Final · Knockout · Mahol Cup</small></span></button>
+    <button class="btn ghost" id="mRules">How to play</button>
+    <div class="foot">Last Bench · RageBeat</div>`);
+  $('#mBot').onclick = botSetup; $('#mPass').onclick = passSetup; $('#mOnline').onclick = () => onlineHome(); $('#mCup').onclick = cupSetup; $('#mRules').onclick = rules;
+}
+function rules() {
+  showPage(`<h2>How to play</h2>
+    <p class="hand">Flip the book. The <b>last digit of the page</b> is what happens:</p>
+    <table class="pts"><tr><th>Digit</th><th>Result</th></tr>
+    <tr><td>0</td><td><b>OUT</b></td></tr><tr><td>1 2 3 4</td><td>runs</td></tr><tr><td>5</td><td>Wide: +1, flip again</td></tr>
+    <tr><td>6</td><td><b>SIX</b></td></tr><tr><td>7</td><td><b>Thala for a reason</b>: 7 runs (only 1 in 40)</td></tr>
+    <tr><td>8</td><td>No ball: +1, flip again, next ball is a FREE HIT</td></tr><tr><td>9</td><td><b>DRS</b>: review flip, even = OUT, odd = NOT OUT</td></tr></table>
+    <p class="hand">${ico('shield', 18)} <b>Defend</b>: sure 1, 2 or 3 runs, never out.<br>${ico('slog', 18)} <b>Slog</b>: 4 or 6, or OUT (50/50).<br>You get 1 Defend and 1 Slog per over. Use them on any ball, but not on a free hit.</p>
+    <p class="hand">Everyone bats at the same time, one ball each in turn. Who flips first swaps every 3 balls. 1 over = 2 batsmen, 2 overs = 3, 3 overs = 4, and the last man bats too: you are all out only when every batsman is out. Highest score wins; a tie at the top goes to a Super Over.</p>
+    <button class="btn primary" id="back">Got it</button>`);
+  $('#back').onclick = showMenu;
+}
+function botSetup() {
+  showPage(`<h2>vs Bots</h2>
+    <div class="lbl">Match</div>${segHTML('overs', OVERS_SEG, settings.overs)}
+    <div class="lbl">Opponents</div>${segHTML('bots', [[1, '1 bot'], [2, '2 bots'], [3, '3 bots']], settings.bots)}
+    <button class="btn primary" id="go">Toss the coin</button><button class="btn ghost" id="back">Back</button>`);
+  bindSegs();
+  $('#go').onclick = () => playLocal([{ name: 'You' }, ...BOT_NAMES.slice(0, settings.bots).map((n) => ({ name: n, bot: true }))], settings.overs, { mode: 'bot' });
+  $('#back').onclick = showMenu;
+}
+let passSeats = [{ name: 'Player 1', bot: false }, { name: 'Player 2', bot: false }];
+function passSetup() {
+  const draw = () => {
+    showPage(`<h2>Pass &amp; Play</h2><p class="hand">One phone. Pass it after every ball.</p>
+      <div class="lbl">Players</div>
+      ${passSeats.map((s, i) => `<div class="seatrow"><i style="background:${COLORS[i]}"></i><input data-i="${i}" maxlength="12" value="${esc(s.name)}" aria-label="Player ${i + 1} name"><button data-bot="${i}" class="${s.bot ? 'bot' : ''}">${s.bot ? 'Bot' : 'Human'}</button>${i > 1 ? `<button data-rm="${i}" aria-label="Remove player ${i + 1}" style="min-width:44px">&times;</button>` : ''}</div>`).join('')}
+      ${passSeats.length < 4 ? '<button class="btn ghost" id="add">+ Add player</button>' : ''}
+      <div class="lbl">Match</div>${segHTML('overs', OVERS_SEG, settings.overs)}
+      <button class="btn primary" id="go">Toss the coin</button><button class="btn ghost" id="back">Back</button>`);
+    screenEl.querySelectorAll('input[data-i]').forEach((el) => (el.oninput = () => (passSeats[+el.dataset.i].name = el.value)));
+    screenEl.querySelectorAll('[data-bot]').forEach((b) => (b.onclick = () => { const s = passSeats[+b.dataset.bot]; s.bot = !s.bot; if (s.bot && /^Player/.test(s.name)) s.name = BOT_NAMES[+b.dataset.bot]; draw(); }));
+    screenEl.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { passSeats.splice(+b.dataset.rm, 1); draw(); }));
+    if ($('#add')) $('#add').onclick = () => { passSeats.push({ name: `Player ${passSeats.length + 1}`, bot: false }); draw(); };
+    bindSegs();
+    $('#go').onclick = () => {
+      const ps = passSeats.map((s, i) => ({ name: (s.name || '').trim().slice(0, 12) || `Player ${i + 1}`, bot: s.bot }));
+      if (!ps.some((p) => !p.bot)) return toast('Keep at least one human');
+      playLocal(ps, settings.overs, { mode: 'pass' });
+    };
+    $('#back').onclick = showMenu;
+  };
+  draw();
+}
+$('#quit').onclick = () => { if (cup && cup.live) return cupHome(); showMenu(); };
+const setMute = () => ($('#mute').style.opacity = muted ? 0.4 : 1);
+$('#mute').onclick = () => { muted = !muted; try { localStorage.setItem('ragepage.mute', muted ? '1' : '0'); } catch (e) {} setMute(); if (muted) crowdFx.stop(); else if (game) crowdFx.start(); };
+setMute();
+
+// ---------- tournament ----------
+let cup = null;
+function cupAbort() { if (cup) cup.live = false; }
+let cupSeats = [{ name: 'You', bot: false }, { name: 'Bunty', bot: true }, { name: 'Pinky', bot: true }, { name: 'Golu', bot: true }];
+let cupOpt = { format: 'league', overs: 1, finalOvers: 3 };
+const CUP_INFO = { league: 'Everyone plays everyone. Win 2 pts, tie 1. Top 2 play the Final. 3 to 6 players.', knockout: 'Lose and you are out. 4 or 8 players.', mahol: 'All players in every match. 3 matches, points 5 / 3 / 1 / 0. 3 or 4 players.' };
+function cupSetup() {
+  if (cup && cup.live) return cupHome();
+  const draw = () => {
+    showPage(`<h2>Tournament</h2>
+      <div class="lbl">Format</div>${segHTML('format', [['league', 'League + Final'], ['knockout', 'Knockout'], ['mahol', 'Mahol Cup']], cupOpt.format)}
+      <p class="tip">${CUP_INFO[cupOpt.format]}</p>
+      <div class="lbl">Players (${cupSeats.length})</div>
+      ${cupSeats.map((s, i) => `<div class="seatrow"><i style="background:${COLORS[i]}"></i><input data-i="${i}" maxlength="12" value="${esc(s.name)}" aria-label="Player ${i + 1} name"><button data-bot="${i}" class="${s.bot ? 'bot' : ''}">${s.bot ? 'Bot' : 'Human'}</button><button data-rm="${i}" aria-label="Remove player ${i + 1}" style="min-width:44px">&times;</button></div>`).join('')}
+      ${cupSeats.length < 8 ? '<button class="btn ghost" id="add">+ Add player</button>' : ''}
+      <div class="lbl">Matches</div>${segHTML('overs', [[1, '1 over'], [2, '2 overs'], [3, '3 overs']], cupOpt.overs)}
+      ${cupOpt.format !== 'mahol' ? `<div class="lbl">Final</div>${segHTML('finalOvers', [[1, '1 over'], [2, '2 overs'], [3, '3 overs']], cupOpt.finalOvers)}` : ''}
+      <button class="btn primary" id="go">Start tournament</button><button class="btn ghost" id="back">Back</button>`);
+    screenEl.querySelectorAll('input[data-i]').forEach((el) => (el.oninput = () => (cupSeats[+el.dataset.i].name = el.value)));
+    screenEl.querySelectorAll('[data-bot]').forEach((b) => (b.onclick = () => { const s = cupSeats[+b.dataset.bot]; s.bot = !s.bot; draw(); }));
+    screenEl.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { if (cupSeats.length <= 2) return toast('Need at least 2 players'); cupSeats.splice(+b.dataset.rm, 1); draw(); }));
+    if ($('#add')) $('#add').onclick = () => { const used = new Set(cupSeats.map((s) => s.name)); cupSeats.push({ name: BOT_NAMES.find((n) => !used.has(n)) || `Player ${cupSeats.length + 1}`, bot: true }); draw(); };
+    bindSegs((k, v) => { cupOpt[k] = v; if (k === 'format') draw(); });
+    $('#go').onclick = () => {
+      const n = cupSeats.length, f = cupOpt.format;
+      if (f === 'league' && (n < 3 || n > 6)) return toast('League needs 3 to 6 players');
+      if (f === 'knockout' && n !== 4 && n !== 8) return toast('Knockout needs 4 or 8 players');
+      if (f === 'mahol' && (n < 3 || n > 4)) return toast('Mahol Cup needs 3 or 4 players');
+      startCup();
+    };
+    $('#back').onclick = showMenu;
+  };
+  draw();
+}
+function startCup() {
+  const ps = cupSeats.map((s, i) => ({ id: i, name: (s.name || '').trim().slice(0, 12) || `Player ${i + 1}`, bot: s.bot, color: i }));
+  cup = { live: true, format: cupOpt.format, overs: cupOpt.overs, finalOvers: cupOpt.finalOvers, ps, stats: ps.map(() => ({ runs: 0, sixes: 0, sevens: 0, ducks: 0, played: 0 })), log: [], done: false };
+  if (cup.format === 'league') {
+    const fx = []; for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) fx.push([a, b]);
+    cup.fixtures = shuffle(fx).map((f) => ({ ids: rnd(2) ? f : [f[1], f[0]], overs: cup.overs, res: null }));
+    cup.table = ps.map(() => ({ p: 0, w: 0, l: 0, t: 0, pts: 0, rf: 0, bf: 0, ra: 0, ba: 0 }));
+  } else if (cup.format === 'knockout') {
+    const order = shuffle(ps.map((p) => p.id)); cup.rounds = [[]];
+    for (let i = 0; i < order.length; i += 2) cup.rounds[0].push({ ids: [order[i], order[i + 1]], overs: order.length === 2 ? cup.finalOvers : cup.overs, res: null });
+  } else {
+    cup.fixtures = [0, 1, 2].map(() => ({ ids: shuffle(ps.map((p) => p.id)), overs: cup.overs, res: null }));
+    cup.points = ps.map(() => 0);
+  }
+  cupHome();
+}
+const nrr = (r) => (r.bf ? (r.rf / r.bf) * 6 : 0) - (r.ba ? (r.ra / r.ba) * 6 : 0);
+function leagueOrder() { return cup.ps.map((p) => p.id).sort((a, b) => cup.table[b].pts - cup.table[a].pts || nrr(cup.table[b]) - nrr(cup.table[a]) || cup.stats[b].runs - cup.stats[a].runs); }
+function nextFixture() {
+  if (cup.format === 'league') {
+    const f = cup.fixtures.find((x) => !x.res); if (f) return f;
+    if (!cup.final) { const o = leagueOrder(); cup.final = { ids: [o[0], o[1]], overs: cup.finalOvers, res: null, final: true }; }
+    return cup.final.res ? null : cup.final;
+  }
+  if (cup.format === 'knockout') {
+    const rd = cup.rounds[cup.rounds.length - 1], f = rd.find((x) => !x.res); if (f) return f;
+    if (rd.length === 1) return null;
+    const next = []; for (let i = 0; i < rd.length; i += 2) next.push({ ids: [rd[i].res.w, rd[i + 1].res.w], overs: rd.length === 2 ? cup.finalOvers : cup.overs, res: null, final: rd.length === 2 });
+    cup.rounds.push(next); return next[0];
+  }
+  return cup.fixtures.find((x) => !x.res) || null;
+}
+function record(f, S) {
+  const main = S.main || S.inn, ids = f.ids;
+  ids.forEach((id, i) => { const st = cup.stats[id], I = main[i]; st.runs += I.runs; st.sixes += I.sixes; st.sevens += I.sevens; st.ducks += I.ducks; st.played++; });
+  let w = S.result.w >= 0 ? ids[S.result.w] : -1;
+  if (w < 0 && cup.format === 'knockout') { w = ids[rnd(2)]; f.coin = true; } // still level after Super Overs: coin decides
+  f.res = { w, ranking: S.result.ranking.map((i) => ids[i]), scores: ids.map((id, i) => `${main[i].runs}/${main[i].wk}`), margin: S.result.margin };
+  if (cup.format === 'league' && !f.final) {
+    const [a, b] = ids;
+    [[a, 0, 1], [b, 1, 0]].forEach(([id, i, j]) => { const T = cup.table[id]; T.p++; T.rf += main[i].runs; T.bf += main[i].wk >= S.bats ? S.total : main[i].balls; T.ra += main[j].runs; T.ba += main[j].wk >= S.bats ? S.total : main[j].balls; });
+    if (w < 0) { cup.table[a].t++; cup.table[b].t++; cup.table[a].pts++; cup.table[b].pts++; } else { cup.table[w].w++; cup.table[w].pts += 2; cup.table[w === a ? b : a].l++; }
+  }
+  if (cup.format === 'mahol') f.res.ranking.forEach((id, k) => (cup.points[id] += [5, 3, 1, 0][k]));
+  const nm = (id) => cup.ps[id].name;
+  cup.log.push(`${f.final ? 'Final: ' : ''}${ids.map((id, i) => `${nm(id)} ${f.res.scores[i]}`).join(' vs ')} → ${w >= 0 ? nm(w) + (f.coin ? ' (coin)' : '') : 'tie'}`);
+}
+function champion() {
+  if (cup.format === 'league') return cup.final && cup.final.res ? cup.final.res.w : -1;
+  if (cup.format === 'knockout') { const rd = cup.rounds[cup.rounds.length - 1]; return rd.length === 1 && rd[0].res ? rd[0].res.w : -1; }
+  const o = cup.ps.map((p) => p.id).sort((a, b) => cup.points[b] - cup.points[a] || cup.stats[b].runs - cup.stats[a].runs);
+  return o[0];
+}
+function standingsHTML() {
+  const nm = (id) => `<b style="color:${COLORS[id]}">●</b> ${esc(cup.ps[id].name)}`;
+  if (cup.format === 'league') {
+    return `<table class="pts"><tr><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">L</th><th class="n">T</th><th class="n">Pts</th><th class="n">NRR</th></tr>
+      ${leagueOrder().map((id, k) => { const T = cup.table[id]; return `<tr class="${k < 2 ? 'me' : ''}"><td>${nm(id)}</td><td class="n">${T.p}</td><td class="n">${T.w}</td><td class="n">${T.l}</td><td class="n">${T.t}</td><td class="n">${T.pts}</td><td class="n">${nrr(T) >= 0 ? '+' : ''}${nrr(T).toFixed(2)}</td></tr>`; }).join('')}</table>
+      <p class="tip">Top 2 (highlighted) play the Final.</p>`;
+  }
+  if (cup.format === 'knockout') {
+    const names = ['Round 1', 'Quarter-finals', 'Semi-finals', 'Final'];
+    const label = (k) => { const left = cup.rounds[k].length; return left === 1 ? 'Final' : left === 2 ? 'Semi-finals' : left === 4 ? 'Quarter-finals' : names[k]; };
+    return `<div class="bracket">${cup.rounds.map((rd, k) => `<div class="rd"><div class="lbl">${label(k)}</div>${rd.map((m) => `<div class="m"><span class="${m.res && m.res.w === m.ids[0] ? 'w' : ''}">${esc(cup.ps[m.ids[0]].name)}${m.res ? ' ' + m.res.scores[0] : ''}</span><span>vs</span><span class="${m.res && m.res.w === m.ids[1] ? 'w' : ''}">${esc(cup.ps[m.ids[1]].name)}${m.res ? ' ' + m.res.scores[1] : ''}</span></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  const o = cup.ps.map((p) => p.id).sort((a, b) => cup.points[b] - cup.points[a] || cup.stats[b].runs - cup.stats[a].runs);
+  return `<table class="pts"><tr><th>Player</th><th class="n">Pts</th><th class="n">Runs</th></tr>${o.map((id) => `<tr><td>${nm(id)}</td><td class="n">${cup.points[id]}</td><td class="n">${cup.stats[id].runs}</td></tr>`).join('')}</table>
+    <p class="tip">Match ${Math.min(3, cup.fixtures.filter((f) => f.res).length + 1)} of 3 · 1st 5 pts, 2nd 3, 3rd 1, 4th 0.</p>`;
+}
+function cupHome() {
+  if (!cup) return cupSetup();
+  if (match) match.stop(); match = null; stopGame();
+  // bots-only matches are played instantly
+  let simmed = 0, f;
+  while ((f = nextFixture()) && f.ids.every((id) => cup.ps[id].bot) && simmed < 40) { record(f, simulate(f.ids.map((id) => cup.ps[id]), f.overs)); simmed++; }
+  f = nextFixture();
+  if (!f) return cupEnd();
+  const vs = f.ids.map((id) => `<b style="color:${COLORS[id]}">${esc(cup.ps[id].name)}</b>`).join(' vs ');
+  showPage(`<h2>${cup.format === 'league' ? 'League' : cup.format === 'knockout' ? 'Knockout' : 'Mahol Cup'}</h2>
+    ${standingsHTML()}
+    ${cup.log.length ? `<div class="lbl">Results</div><p class="hand" style="font-size:17px;line-height:26px">${cup.log.slice(-5).map(esc).join('<br>')}</p>` : ''}
+    <div class="lbl">${f.final ? `${ico('trophy', 15)} The Final` : 'Next match'} · ${f.overs} over${f.overs > 1 ? 's' : ''}</div>
+    <p class="hand">${vs}</p>
+    <button class="btn primary" id="play">Play this match</button><button class="btn ghost" id="quitCup">Quit tournament</button>`);
+  $('#play').onclick = () => {
+    if (f.final) banner('The big one', 'FINAL!', '#ffd23f');
+    playLocal(f.ids.map((id) => ({ ...cup.ps[id] })), f.overs, {
+      mode: 'cup',
+      onEnd: (S, C, title) => {
+        record(f, S);
+        showPage(`<div class="lbl">${f.final ? 'The Final' : 'Tournament match'}</div><img class="card-img" alt="Scorecard: ${esc(title)}" src="${C.toDataURL('image/png')}">${scorecardHTML(S)}
+          <button class="btn primary" id="cont">Continue tournament</button><button class="btn ghost" id="share">Share scorecard</button>`);
+        $('#cont').onclick = cupHome; $('#share').onclick = () => shareCard(C, `${title} · RAGE Page tournament · www.ragebeat.space/page`);
+      },
+    });
+  };
+  $('#quitCup').onclick = () => { cup = null; showMenu(); };
+}
+function cupEnd() {
+  const ch = champion(), P = cup.ps[ch], st = cup.stats;
+  const best = (k) => cup.ps.map((p) => p.id).sort((a, b) => st[b][k] - st[a][k])[0];
+  const aw = [
+    { icon: 'cap', label: 'Orange Cap', id: best('runs'), k: 'runs' },
+    { icon: 'slog', label: 'Most sixes', id: best('sixes'), k: 'sixes' },
+    { icon: 'flame', label: 'Thala moments', id: best('sevens'), k: 'sevens' },
+    { icon: 'duck', label: 'Duck King', id: best('ducks'), k: 'ducks' },
+  ].filter((a) => st[a.id][a.k] > 0);
+  cup.live = false;
+  const C = document.createElement('canvas'); C.width = 1080; C.height = 1350;
+  const x = C.getContext('2d');
+  x.fillStyle = '#16110e'; x.fillRect(0, 0, 1080, 1350);
+  const gl = x.createRadialGradient(540, 420, 20, 540, 420, 560); gl.addColorStop(0, COLORS[ch] + '66'); gl.addColorStop(1, 'transparent'); x.fillStyle = gl; x.fillRect(0, 0, 1080, 1350);
+  x.textAlign = 'center'; x.font = '400 92px Anton, Impact, sans-serif'; x.fillStyle = '#e8322f'; x.fillText('RAGE PAGE', 540, 130);
+  x.font = '34px "Patrick Hand", cursive'; x.fillStyle = '#7fb0ff'; x.fillText(cup.format === 'league' ? 'League champion' : cup.format === 'knockout' ? 'Knockout champion' : 'Mahol Cup champion', 540, 185);
+  drawCanvasTrophy(x, 540, 355);
+  let fs = 140; x.font = `400 ${fs}px Anton, sans-serif`; while (x.measureText(P.name.toUpperCase()).width > 960 && fs > 60) { fs -= 8; x.font = `400 ${fs}px Anton, sans-serif`; }
+  x.fillStyle = COLORS[ch]; x.fillText(P.name.toUpperCase(), 540, 590);
+  aw.forEach((a, i) => { const y = 700 + i * 120; x.fillStyle = '#fbf7ea'; rrect(x, 140, y, 800, 96, 10); x.fill(); x.textAlign = 'left'; x.fillStyle = '#1d2433'; x.font = '40px "Patrick Hand", cursive'; x.fillText(`${a.label}: ${cup.ps[a.id].name}`, 180, y + 62); x.textAlign = 'right'; x.font = '400 46px Anton, sans-serif'; x.fillText(String(st[a.id][a.k]), 900, y + 66); });
+  x.textAlign = 'center'; x.font = '600 26px Inter, sans-serif'; x.fillStyle = '#ffffff66'; x.fillText('Last Bench  ·  www.ragebeat.space/page', 540, 1310);
+  sfx.fanfare(); sfx.cheer(1.4); shout('win', 3);
+  const hasHuman = cup.ps.some((p) => !p.bot);
+  showPage(`<h2>${ico('trophy', 28)} ${esc(P.name)} wins!</h2><img class="card-img" alt="${esc(P.name)} is the champion" src="${C.toDataURL('image/png')}">
+    <div id="rbStreakNote" class="rb-streak"></div>
+    ${standingsHTML()}
+    ${aw.map((a) => `<p class="hand" style="margin:0">${ico(a.icon, 18)} ${a.label}: <b>${esc(cup.ps[a.id].name)}</b> (${st[a.id][a.k]})</p>`).join('')}
+    <button class="btn primary" id="share" style="margin-top:12px">Share champion card</button><button class="btn" id="again" style="justify-content:center">New tournament</button><button class="btn ghost" id="menu">Menu</button>`);
+  $('#share').onclick = () => shareCard(C, `${P.name} won the RAGE Page tournament! www.ragebeat.space/page`);
+  $('#again').onclick = () => { cup = null; cupSetup(); };
+  $('#menu').onclick = () => { cup = null; showMenu(); };
+  if (hasHuman) savePageStreak(!P.bot, null);
+}
+
+// ---------- online rooms you join by link ----------
+const ARTIFACT_URL = 'https://claude.ai/artifact/7MyBqa7sHKGEfqix9yusJw';
+const CODE_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+const NET = { t: null, kind: '', code: '', myId: null, host: false, seats: [], mid: 0, n: 0, q: [], seen: {}, present: new Set(), curMid: -1, lastV: -1, sawHost: false, lostAt: 0, overs: 2, inGame: false, lobbyShown: false };
+let myName = '';
+try { myName = localStorage.getItem('ragepage.name') || ''; } catch (e) {}
+bootRageBeatPage((u) => {
+  if (u && !myName && u.name) {
+    myName = u.name.slice(0, 12);
+    try { localStorage.setItem('ragepage.name', myName); } catch (e) {}
+  }
+});
+function localNet(code) { // two tabs of one browser, for testing (?net=local)
+  const id = Math.random().toString(36).slice(2, 10), bc = new BroadcastChannel('rpage-' + code), peers = new Map(), cbs = [];
+  let mine = {};
+  const list = () => [{ id, me: true, d: mine }, ...[...peers].filter(([, v]) => Date.now() - v.t < 4000).map(([k, v]) => ({ id: k, me: false, d: v.d }))];
+  const fire = () => { const l = list(); cbs.forEach((f) => f(l)); };
+  bc.onmessage = (e) => { const m = e.data; if (m.bye) peers.delete(m.id); else peers.set(m.id, { d: m.d, t: Date.now() }); if (m.hello) bc.postMessage({ id, d: mine }); fire(); };
+  const send = (hello) => bc.postMessage({ id, d: mine, hello });
+  const iv = setInterval(() => { send(false); fire(); }, 1000); send(true);
+  return { kind: 'local', set(patch) { mine = { ...mine }; for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } send(false); fire(); }, onPeers(f) { cbs.push(f); setTimeout(fire, 0); }, leave() { clearInterval(iv); bc.postMessage({ id, bye: 1 }); bc.close(); } };
+}
+async function roomNet(code) { // inside Claude: the artifact's live room
+  if (!window.claude || !window.claude.use) return null;
+  const room = await Promise.race([window.claude.use('room'), new Promise((r) => setTimeout(() => r(null), 8000))]);
+  if (!room) return null;
+  const r = await room.join('page-' + code);
+  return { kind: 'room', set(patch) { r.presence(patch).catch(() => {}); }, onPeers(f) { r.onPeers((ch) => f(ch.peers.map((p) => ({ id: p.peer, me: p.isMe && p.sameTab, d: p.presence || {} })))); }, leave() { r.leave().catch(() => {}); } };
+}
+async function netOpen(code, asHost) {
+  if (/[?&]net=local/.test(location.search)) return localNet(code);
+  try { const r = await roomNet(code); if (r) return r; } catch (e) {}
+  if (isFirebaseConfigured()) return await createFirestorePageTransport(code, asHost);
+  return null;
+}
+function inviteLink(code) {
+  if (NET.kind === 'room') return `${ARTIFACT_URL}#room-${code}`;
+  if (NET.kind === 'local') return `${location.href.split('#')[0]}#room-${code}`;
+  return `${location.origin}${location.pathname}?room=${code}`;
+}
+const netSet = (patch) => NET.t && NET.t.set(patch);
+function netIntent(seat, a) { a.n = ++NET.n; NET.q = [...NET.q.slice(-7), a]; netSet({ it: NET.q }); }
+function netLeave() {
+  if (match) match.stop();
+  match = null;
+  if (voiceChat) { try { voiceChat.leave(); } catch (e) {} voiceChat = null; }
+  voicePeers.clear(); speakingSet.clear(); renderMicBtn();
+  if (NET.t) try { NET.t.leave(); } catch (e) {}
+  Object.assign(NET, { t: null, code: '', host: false, seats: [], seen: {}, present: new Set(), curMid: -1, lastV: -1, sawHost: false, myId: null, inGame: false, lostAt: 0, q: [], lobbyShown: false });
+}
+function hostPublishLobby() { netSet({ host: true, name: myName, g: { ph: 'lobby', code: NET.code, mid: NET.mid, seats: NET.seats.map((s) => ({ pid: s.pid, name: s.name, bot: !!s.bot })) } }); }
+async function netEnter(code, asHost) {
+  netLeave(); stopGame();
+  showPage(`<h2>Connecting…</h2><p class="hand">Opening room ${esc(code.toUpperCase())}</p>`);
+  let t = null;
+  try { t = await netOpen(code, asHost); }
+  catch (err) {
+    if (err && err.message === 'SIGN_IN_REQUIRED') {
+      showPage(`<h2>Sign in to play online</h2><p class="hand">Sign in with Google on RageBeat so friends see your name in room <b>${esc(code.toUpperCase())}</b>.</p>
+        <button class="btn primary" id="gsign">Sign in with Google</button>
+        <button class="btn ghost" id="back">Back</button>`);
+      $('#gsign').onclick = async () => {
+        try {
+          const u = await ensurePageSignIn();
+          if (u) {
+            if (!myName && u.name) { myName = u.name.slice(0, 12); try { localStorage.setItem('ragepage.name', myName); } catch (e) {} }
+            netEnter(code, asHost);
+          }
+        } catch (e) { toast('Google sign-in cancelled'); }
+      };
+      $('#back').onclick = () => onlineHome(code);
+      return;
+    }
+  }
+  if (!t) {
+    showPage('<h2>Play online</h2><p class="hand">Online rooms work on www.ragebeat.space, or with ?net=local for tab testing. This copy can\'t connect right now.</p><button class="btn primary" id="back">Back</button>');
+    $('#back').onclick = showMenu; return;
+  }
+  Object.assign(NET, { t, kind: t.kind, code, host: asHost, seats: [], seen: {}, mid: 0, curMid: -1, lastV: -1, lobbyShown: false });
+  netSet({ name: myName, want: code, host: asHost || null });
+  t.onPeers(onNetPeers);
+  if (asHost) lobbyPage();
+  else { showPage(`<h2>Joining room</h2><div class="big">${esc(code.toUpperCase())}</div><p class="hand">Looking for the host…</p><button class="btn ghost" id="lv">Leave</button>`); $('#lv').onclick = () => { netLeave(); showMenu(); }; }
+}
+function ensureVoiceInstance() {
+  if (voiceChat || !NET.t || !NET.code || !NET.myId) return;
+  voiceChat = createVoiceMesh({
+    kind: NET.kind,
+    code: NET.code,
+    myPid: NET.myId,
+    onState: (st) => {
+      netSet({ vc: st.joined ? (st.muted ? 2 : 1) : null });
+      renderMicBtn();
+      refreshScoreVoiceTags();
+      if (!NET.inGame && NET.lobbyShown) lobbyPage();
+    },
+    onSpeaking: (spk) => {
+      speakingSet = spk;
+      refreshScoreVoiceTags();
+    },
+    onError: (msg) => toast(msg),
+  });
+  renderMicBtn();
+}
+function updateLobbyVoiceBadges() {
+  document.querySelectorAll('[data-vc-pid]').forEach((el) => {
+    const pid = el.dataset.vcPid || '';
+    const isMe = pid === NET.myId;
+    const vc = isMe ? (voiceChat?.getState().joined ? (voiceChat.getState().muted ? 2 : 1) : 0) : (voicePeers.get(pid) || 0);
+    el.innerHTML = vc === 1 ? ico('mic', 15) : vc === 2 ? ico('micOff', 15) : '';
+  });
+}
+function onNetPeers(list) {
+  const me = list.find((p) => p.me); if (me) NET.myId = me.id;
+  NET.present = new Set(list.map((p) => p.id));
+  if (NET.myId) ensureVoiceInstance();
+  voicePeers.clear();
+  for (const p of list) {
+    if (!p.me && p.d && p.d.vc > 0) voicePeers.set(p.id, p.d.vc);
+  }
+  if (voiceChat) voiceChat.syncPeers([...voicePeers.keys()]);
+  refreshScoreVoiceTags();
+  if (!NET.inGame && NET.lobbyShown) updateLobbyVoiceBadges();
+  if (NET.host) {
+    if (!NET.myId) return;
+    if (!NET.seats.length) NET.seats = [{ pid: NET.myId, name: myName }];
+    if (!NET.inGame) {
+      let changed = false;
+      NET.seats = NET.seats.filter((s) => { const keep = s.bot || NET.present.has(s.pid); changed = changed || !keep; return keep; });
+      for (const p of list) if (!p.me && p.d.want === NET.code && p.d.name && !NET.seats.some((s) => s.pid === p.id) && NET.seats.length < 4) { NET.seats.push({ pid: p.id, name: String(p.d.name).slice(0, 12) }); changed = true; }
+      if (changed || !NET.lobbyShown) { NET.lobbyShown = true; hostPublishLobby(); lobbyPage(); }
+    }
+    for (const p of list) { // moves from players: a short queue, newest last
+      if (p.me || !p.d || !Array.isArray(p.d.it)) continue;
+      const seat = NET.seats.findIndex((s) => s.pid === p.id);
+      for (const a of p.d.it) { if (!a || !Number.isFinite(a.n) || a.n <= (NET.seen[p.id] || 0)) continue; NET.seen[p.id] = a.n; if (match && seat > 0 && NET.inGame) match.act(seat, a); }
+    }
+    return;
+  }
+  const h = list.find((p) => !p.me && p.d && p.d.host && p.d.g);
+  if (!h) { if (NET.sawHost && !NET.lostAt) { NET.lostAt = Date.now(); setTimeout(() => { if (NET.lostAt && NET.t && !NET.host) { toast('The host left the room'); netLeave(); showMenu(); } }, 6000); } return; }
+  NET.sawHost = true; NET.lostAt = 0;
+  const S = h.d.g;
+  if (S.ph === 'lobby') {
+    if (NET.inGame) { NET.inGame = false; stopGame(); NET.lobbyKey = ''; }
+    NET.curMid = -1; NET.seats = S.seats || [];
+    const key = JSON.stringify(NET.seats); if (key !== NET.lobbyKey) { NET.lobbyKey = key; lobbyPage(); }
+    return;
+  }
+  const seats = S.seats || [], mySeat = seats.findIndex((s) => s.pid === NET.myId);
+  if (mySeat < 0) return;
+  if (S.mid !== NET.curMid) {
+    NET.curMid = S.mid; NET.lastV = -1; NET.inGame = true;
+    startGame(seats.map((s) => ({ name: s.name, bot: s.bot, pid: s.pid })), { overs: S.overs, mode: 'online', local: [mySeat], send: netIntent,
+      endButtons: '<p class="hand">Waiting for the host to start a rematch…</p><button class="btn ghost" id="menu">Leave room</button>',
+      bindEnd: () => { $('#menu').onclick = () => { netLeave(); showMenu(); }; } });
+  }
+  if (S.v === NET.lastV || !game) return;
+  NET.lastV = S.v;
+  viewApply(S);
+}
+function lobbyPage() {
+  if (NET.inGame) return;
+  NET.lobbyShown = true;
+  const isHost = NET.host, link = inviteLink(NET.code);
+  const vst = voiceChat ? voiceChat.getState() : { joined: false, muted: false };
+  showPage(`<h2>Online room</h2><div class="lbl">Room code</div>
+    <div class="big" style="font-size:52px;letter-spacing:6px">${esc(NET.code.toUpperCase())}</div>
+    <button class="btn" id="copy" style="justify-content:center">Copy invite link</button>
+    <div class="lbl">Voice chat</div>
+    <div class="vc-bar">${!vst.joined
+      ? `<button class="btn" id="vcJoin" style="justify-content:center">${ico('mic', 18)} Join voice chat</button>`
+      : `<button class="btn ${vst.muted ? '' : 'primary'}" id="vcMute" style="justify-content:center">${ico(vst.muted ? 'micOff' : 'mic', 18)} ${vst.muted ? 'Mic muted · Unmute' : 'Mic live · Mute'}</button><button class="btn ghost" id="vcLeave" style="flex:0 0 auto;width:auto;padding:0 14px">Leave</button>`
+    }</div>
+    <div class="lbl">Players (${NET.seats.length}/4)</div>
+    ${NET.seats.map((s, i) => `<div class="seatrow"><i style="background:${COLORS[i]}"></i><input value="${esc(s.name)}${s.pid === NET.myId ? ' (you)' : ''}${i === 0 ? ' · host' : ''}${s.bot ? ' · bot' : ''}" disabled aria-label="Player ${i + 1}"><span data-vc-pid="${esc(s.pid)}" style="display:inline-flex;align-items:center"></span></div>`).join('')}
+    ${isHost ? `${NET.seats.length < 4 ? '<button class="btn ghost" id="addBot">+ Add a bot</button>' : ''}
+      <div class="lbl">Match</div>${segHTML('overs', OVERS_SEG, NET.overs)}
+      <button class="btn primary" id="start" ${NET.seats.length < 2 ? 'disabled' : ''}>${NET.seats.length < 2 ? 'Waiting for friends…' : `Start with ${NET.seats.length} players`}</button>`
+      : '<p class="hand">Waiting for the host to start…</p>'}
+    <button class="btn ghost" id="lv">Leave room</button>`);
+  updateLobbyVoiceBadges();
+  if ($('#vcJoin')) $('#vcJoin').onclick = async () => { ensureVoiceInstance(); if (voiceChat) { voiceChat.resumeAudio(); await voiceChat.join(); } };
+  if ($('#vcMute')) $('#vcMute').onclick = () => { if (voiceChat) { voiceChat.resumeAudio(); voiceChat.toggleMute(); } };
+  if ($('#vcLeave')) $('#vcLeave').onclick = () => { if (voiceChat) { voiceChat.leave(); voiceChat = null; netSet({ vc: null }); renderMicBtn(); lobbyPage(); } };
+  $('#copy').onclick = async () => { const txt = `Book cricket on the last bench! Join my RAGE Page room ${NET.code.toUpperCase()}: ${link}`; try { await navigator.clipboard.writeText(txt); toast('Invite copied. Paste it in WhatsApp!'); } catch (e) { toast(link); } };
+  $('#lv').onclick = () => { netLeave(); showMenu(); };
+  if (isHost) {
+    bindSegs((k, v) => { NET[k] = v; });
+    if ($('#addBot')) $('#addBot').onclick = () => { const used = new Set(NET.seats.map((s) => s.name)); NET.seats.push({ pid: 'bot-' + NET.seats.length + '-' + Date.now(), name: BOT_NAMES.find((n) => !used.has(n)) || 'Bot', bot: true }); hostPublishLobby(); lobbyPage(); };
+    $('#start').onclick = () => { if (NET.seats.length >= 2) hostStartMatch(); };
+  }
+}
+function hostStartMatch() {
+  NET.mid++; NET.inGame = true;
+  const players = NET.seats.map((s, i) => ({ name: s.name, bot: !!s.bot, remote: !s.bot && i > 0, pid: s.pid }));
+  const pub = NET.seats.map((s) => ({ pid: s.pid, name: s.name, bot: !!s.bot })), mid = NET.mid;
+  if (match) match.stop();
+  startGame(players, { overs: NET.overs, mode: 'online', local: [0], send: (seat, a) => match && match.act(seat, a),
+    endButtons: '<button class="btn" id="again" style="justify-content:center">Rematch</button><button class="btn ghost" id="lobby">Back to lobby</button><button class="btn ghost" id="menu">Leave room</button>',
+    bindEnd: () => { $('#again').onclick = hostStartMatch; $('#lobby').onclick = () => { if (match) match.stop(); match = null; stopGame(); NET.inGame = false; hostPublishLobby(); lobbyPage(); }; $('#menu').onclick = () => { netLeave(); showMenu(); }; } });
+  match = new Match(players, { overs: NET.overs, mid, present: (pid) => NET.present.has(pid),
+    onState: (S, m) => { if (m !== match) return; viewApply(S); netSet({ host: true, g: { ...S, seats: pub } }); } });
+}
+function newCode() { let c = ''; for (let i = 0; i < 5; i++) c += CODE_ABC[rnd(CODE_ABC.length)]; return c; }
+function onlineHome(prefill = '') {
+  stopGame();
+  const u = getPageUser();
+  if (u && !myName && u.name) { myName = u.name.slice(0, 12); try { localStorage.setItem('ragepage.name', myName); } catch (e) {} }
+  const needsAuth = isFirebaseConfigured() && !/[?&]net=local/.test(location.search) && !(window.claude && window.claude.use) && !u;
+  showPage(`<h2>Play online</h2><p class="hand">Make a room, send the link on WhatsApp, and up to 4 friends play from their own phones.</p>
+    ${needsAuth ? '<p class="tip">Google sign-in connects you to live rooms on www.ragebeat.space &amp; saves your daily streak.</p><button class="btn primary" id="gsign">Sign in with Google</button>' : ''}
+    <div class="lbl">Your name</div><div class="seatrow"><input id="nm" maxlength="12" placeholder="Your name" value="${esc(myName)}" aria-label="Your name"></div>
+    <button class="btn primary" id="create">Create a room</button>
+    <div class="lbl">Got a code?</div><div class="seatrow"><input id="code" maxlength="5" placeholder="Room code" value="${esc(prefill.toUpperCase())}" aria-label="Room code" style="text-transform:uppercase;letter-spacing:3px"><button id="join">Join</button></div>
+    <button class="btn ghost" id="back">Back</button>`);
+  if ($('#gsign')) {
+    $('#gsign').onclick = async () => {
+      try {
+        const signed = await ensurePageSignIn();
+        if (signed) {
+          if (!myName && signed.name) { myName = signed.name.slice(0, 12); try { localStorage.setItem('ragepage.name', myName); } catch (e) {} }
+          onlineHome(prefill);
+        }
+      } catch (e) { toast('Google sign-in cancelled'); }
+    };
+  }
+  const nameOk = () => { myName = ($('#nm').value || '').trim().slice(0, 12); if (!myName) { toast('Type your name first'); return false; } try { localStorage.setItem('ragepage.name', myName); } catch (e) {} return true; };
+  $('#create').onclick = () => { if (nameOk()) netEnter(newCode(), true); };
+  $('#join').onclick = () => { const c = ($('#code').value || '').trim().toLowerCase(); if (!nameOk()) return; if (!/^[a-z0-9]{5}$/.test(c)) return toast('Room codes have 5 letters'); netEnter(c, false); };
+  $('#back').onclick = showMenu;
+}
+function inviteFromUrl() {
+  const m = location.hash.match(/^#room-([a-z0-9]{5})$/i) || location.search.match(/[?&]room=([a-z0-9]{5})/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
+// test hook for automated checks
+window.__ragepage = { get game() { return game; }, get match() { return match; }, get cup() { return cup; }, Match, simulate, rollDigit, NET, settings };
+$('#micBtn').onclick = async () => {
+  if (!voiceChat) return;
+  voiceChat.resumeAudio();
+  if (!voiceChat.getState().joined) await voiceChat.join();
+  else voiceChat.toggleMute();
+};
+document.addEventListener('pointerdown', () => voiceChat && voiceChat.resumeAudio(), { passive: true });
+showMenu();
+const intro = $('#intro');
+const endIntro = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); const c = inviteFromUrl(); if (c) onlineHome(c); };
+intro.addEventListener('click', endIntro);
+setTimeout(endIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2900);
+</script>
+</body>
+</html>
