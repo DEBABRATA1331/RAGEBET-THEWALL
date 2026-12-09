@@ -101,3 +101,27 @@ test('RAGE Page peer payload avoids Firestore nested-array rejection', () => {
   assert.equal(encoded.at, 1700000000000);
   assert.deepEqual(decodePeerPayload(encoded), hostState);
 });
+
+test('RAGE Page thumb flip: pointer drag, 4 bent pages, flick speed, hint & bot thumb pull', () => {
+  const htmlSrc = fs.readFileSync(new URL('../page/index.html', import.meta.url), 'utf8');
+  for (const token of [
+    'touch-action:none',
+    '#thumb',
+    '#thumbHint',
+    '#bendPages',
+    '#thumbHit',
+    'Drag the corner with your thumb',
+    'Pull the corner further, then let go',
+    'TAP TO FLIP',
+    'animateBotThumbPull',
+    'calcRiffleMs',
+    'canFlipNow',
+    'rotate(-24deg)',
+    'ratio >= 0.3',
+  ]) {
+    assert.ok(htmlSrc.includes(token), `Missing thumb flip token in page/index.html: ${token}`);
+  }
+  const bookRule = htmlSrc.match(/#book\{[^}]+\}/)?.[0] || '';
+  assert.ok(bookRule.includes('touch-action:none'), '#book should set touch-action:none');
+  assert.equal(/\p{Extended_Pictographic}|[\u2700-\u27BF]/u.test(htmlSrc), false, 'page/index.html must contain zero Unicode emojis/Dingbats');
+});

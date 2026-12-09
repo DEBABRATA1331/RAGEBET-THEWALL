@@ -66,7 +66,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 #score.n3 .tm .rs,#score.n4 .tm .rs{font-size:24px}
 #need{color:#fff;text-align:center;font:400 20px 'Patrick Hand',cursive;min-height:26px;margin-top:4px}
 #need b{color:var(--gold);font-weight:400}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;touch-action:none}
 #bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px}
 #strip{display:flex;gap:5px;justify-content:center;min-height:34px;align-items:center;flex-wrap:wrap}
 #strip .who{color:#ffffffaa;font:700 12px Inter,sans-serif;margin-right:2px}
@@ -112,7 +112,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .cheer #stands{animation:crowd .25s steps(2) 6}
 @keyframes crowd{50%{background-position:1px -2px,6px 2px,2px 5px,0 0}}
 /* the comic book */
-#book{position:relative;width:var(--bw,340px);height:var(--bh,230px);perspective:1600px;transform:rotateX(16deg);transform-style:preserve-3d;transition:transform .35s,opacity .35s}
+#book{position:relative;width:var(--bw,340px);height:var(--bh,230px);perspective:1600px;transform:rotateX(16deg);transform-style:preserve-3d;transition:transform .35s,opacity .35s;touch-action:none}
+#book.can-flip{cursor:grab}
+#book.dragging{cursor:grabbing}
 #book.shake{animation:bshake .45s}
 #book.away{transform:rotateX(16deg) scale(.82) translateY(-14px);opacity:.25}
 @keyframes bshake{20%{transform:rotateX(16deg) translateX(-8px) rotate(-1.5deg)}50%{transform:rotateX(16deg) translateX(7px) rotate(1.2deg)}80%{transform:rotateX(16deg) translateX(-3px)}}
@@ -143,8 +145,22 @@ button{font:inherit;cursor:pointer;color:inherit}
 .leaf .f i,.leaf .b i{position:absolute;left:12%;top:12%;font:400 18px Anton,sans-serif;font-style:normal;color:#111;background:#fff;border:2px solid #111;padding:0 5px;transform:rotate(-6deg)}
 .leaf.go{animation:lf var(--d) cubic-bezier(.35,.05,.45,1) var(--dl) both}
 @keyframes lf{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
-#book .curl{position:absolute;right:0;bottom:0;width:0;height:0;background:linear-gradient(135deg,#fffdf3 45%,#d9d2bd 50%,#0000 52%);transition:width .5s,height .5s;border-radius:0 0 4px 0;box-shadow:-3px -3px 8px #0003;z-index:2}
+#book .curl{position:absolute;right:0;bottom:0;width:0;height:0;background:linear-gradient(135deg,#fffdf3 45%,#d9d2bd 50%,#0000 52%);transition:width .5s,height .5s;border-radius:0 0 4px 0;box-shadow:-3px -3px 8px #0003;z-index:4;pointer-events:none}
 #book.hold .curl{width:30%;height:34%}
+#book.dragging .curl{transition:none}
+#book.snap-curl .curl{transition:width .25s ease-out,height .25s ease-out}
+#bendPages{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;z-index:5}
+.bend-pg{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;background-color:#fffdf3;border:2.5px solid #111;border-radius:0 4px 4px 0;background-image:radial-gradient(circle,#e8322f22 1.4px,transparent 1.7px);background-size:7px 7px;box-shadow:inset 12px 0 18px -10px #0004;opacity:0;will-change:transform}
+#bendPages.active .bend-pg{opacity:1}
+#bendPages.snap .bend-pg{transition:transform .25s cubic-bezier(.25,.8,.3,1)}
+#thumbHit{position:absolute;left:46%;right:-18px;top:12%;bottom:-18px;z-index:8;touch-action:none;pointer-events:none}
+#book.can-flip #thumbHit{pointer-events:auto}
+#thumb{position:absolute;left:0;top:0;width:68px;height:88px;pointer-events:none;z-index:12;opacity:0;transition:opacity .15s;transform-origin:18px 18px;will-change:transform,opacity;filter:drop-shadow(2px 4px 4px #0007)}
+#thumb.on{opacity:1;transition:none}
+#thumbHint{position:absolute;left:50%;top:50%;transform:translate(calc(var(--bw,340px) * .04),calc(var(--bh,230px) * .36));z-index:5;pointer-events:none;display:inline-flex;align-items:center;gap:6px;background:#ffd23f;color:#111;border:2.5px solid #111;border-radius:10px;padding:5px 10px;box-shadow:3px 3px 0 #111;font:800 12px Inter,sans-serif;white-space:nowrap;max-width:calc(100vw - 24px)}
+#thumbHint[hidden]{display:none!important}
+#thumbHint .ht{width:22px;height:28px;display:inline-flex;align-items:center;justify-content:center;animation:hintDrag 1.4s ease-in-out infinite}
+@keyframes hintDrag{0%,15%{transform:translate(10px,6px) rotate(-24deg);opacity:.95}65%,80%{transform:translate(-16px,-6px) rotate(-24deg);opacity:1}100%{transform:translate(-16px,-6px) rotate(-24deg);opacity:0}}
 .pg .art,.leaf .art{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none}
 .pg.R .art{transition:opacity .3s}
 .pg.R.dim .art{opacity:.28}
@@ -260,7 +276,9 @@ table.pts tr.me td{background:#fff4c2}
   <div id="need"></div>
   <div id="stage">
     <div id="stands"></div><div id="desk"></div>
-    <div id="book"><div class="base"></div><div class="pg L"><span class="no"></span></div><div class="pg R"><div class="big"><span class="lab"></span><span class="num"></span></div><span class="no"></span><div class="curl"></div></div><div id="leaves"></div></div>
+    <div id="book"><div class="base"></div><div class="pg L"><span class="no"></span></div><div class="pg R"><div class="big"><span class="lab"></span><span class="num"></span></div><span class="no"></span><div class="curl"></div></div><div id="bendPages" aria-hidden="true"><div class="bend-pg" data-k="0"></div><div class="bend-pg" data-k="1"></div><div class="bend-pg" data-k="2"></div><div class="bend-pg" data-k="3"></div></div><div id="thumbHit" aria-label="Drag page corner with your thumb to flip"></div><div id="leaves"></div></div>
+    <div id="thumb" aria-hidden="true"></div>
+    <div id="thumbHint" hidden aria-hidden="true"><span class="ht"></span><span>Drag the corner with your thumb</span></div>
     <div id="scene"><div class="cap"></div></div>
     <div id="stamp"></div>
     <div id="tv"><div class="scan"></div><div class="t1">THIRD UMPIRE</div><div class="t2">DRS</div><div class="t3"></div></div>
@@ -274,7 +292,7 @@ table.pts tr.me td{background:#fff4c2}
         <button class="shot on" data-shot="normal"><i><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="2.5" width="3" height="5.5" rx="1" transform="rotate(35 15.5 5.2)" fill="#7a4a1f" stroke="#1d2433" stroke-width="1.5"/><rect x="7" y="7" width="6" height="12" rx="2" transform="rotate(35 10 13)" fill="#f4d58d" stroke="#1d2433" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="3" fill="#e8322f" stroke="#1d2433" stroke-width="1.6"/></svg></i><b>FLIP</b><small>any page</small></button>
         <button class="shot" data-shot="slog"><i><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 14.8,8 21.5,7 17,12 21,17.5 14.5,16 12,22 9.5,16 3,17.5 7,12 2.5,7 9.2,8" fill="#ffd23f" stroke="#1d2433" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="#e8322f"/></svg></i><b>SLOG</b><small></small></button>
       </div>
-      <button id="flip"><span class="fill"></span><span id="flipTxt">HOLD &amp; FLIP</span></button>
+      <button id="flip"><span class="fill"></span><span id="flipTxt">TAP TO FLIP</span></button>
     </div>
     <div id="acts"></div>
   </div>
@@ -567,9 +585,84 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function sizeBook() {
   const st = $('#stage'), w = st.clientWidth, h = st.clientHeight;
   const bw = Math.max(220, Math.min(w * 0.9, 460, (h * 0.78) / 0.66));
-  const bk = $('#book'); bk.style.setProperty('--bw', bw + 'px'); bk.style.setProperty('--bh', bw * 0.66 + 'px');
+  const bh = bw * 0.66;
+  const bk = $('#book'); bk.style.setProperty('--bw', bw + 'px'); bk.style.setProperty('--bh', bh + 'px');
+  st.style.setProperty('--bw', bw + 'px'); st.style.setProperty('--bh', bh + 'px');
 }
 addEventListener('resize', () => game && sizeBook());
+
+const THUMB_SVG = `<svg viewBox="0 0 64 84" aria-hidden="true">
+  <path d="M22 6C13 7 8 15 9 25l3 24c1 12 7 24 19 29 11 4 21-3 23-16l1-20c1-13-6-29-17-34-5-2-10-3-16-2z" fill="#f1c27d" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M36 12c7 5 11 16 11 28l-1 19c-1 9-6 14-12 15 8-3 13-10 14-21l1-18c0-11-5-19-13-23z" fill="#e0a96d"/>
+  <path d="M16 14c-3 5-3 11 0 15 4 3 11 3 15 0 2-4 2-11-1-15-4-3-10-3-14 0z" fill="#fde8d7" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M18 41q9 -4 19 1M20 48q8 -3 16 1" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+$('#thumb').innerHTML = THUMB_SVG;
+$('#thumbHint .ht').innerHTML = THUMB_SVG.replace('viewBox="0 0 64 84"', 'width="22" height="28" viewBox="0 0 64 84"');
+
+const BEND_RATIOS = [1.0, 0.78, 0.56, 0.34];
+const thumbDrag = { active: false, id: null, startX: 0, startY: 0, pageW: 160, ratio: 0, lastStep: 0, samples: [], snapTimer: null };
+function setBendPages(p, snap = false) {
+  const bp = $('#bendPages'), bk = $('#book'), curl = bk.querySelector('.curl');
+  if (thumbDrag.snapTimer) { clearTimeout(thumbDrag.snapTimer); thumbDrag.snapTimer = null; }
+  bp.classList.toggle('active', p > 0.005);
+  bp.classList.toggle('snap', snap);
+  bk.classList.toggle('snap-curl', snap);
+  bp.querySelectorAll('.bend-pg').forEach((el, k) => {
+    const f = BEND_RATIOS[k] || 0.3;
+    const deg = -70 * p * f;
+    el.style.zIndex = 6 - k;
+    el.style.transform = `rotateY(${deg.toFixed(2)}deg) translateZ(${((3 - k) * 0.6).toFixed(2)}px)`;
+  });
+  if (curl) {
+    curl.style.width = `${(p * 34).toFixed(1)}%`;
+    curl.style.height = `${(p * 38).toFixed(1)}%`;
+  }
+}
+function clearBendPages() {
+  if (thumbDrag.snapTimer) { clearTimeout(thumbDrag.snapTimer); thumbDrag.snapTimer = null; }
+  const bp = $('#bendPages'), bk = $('#book'), curl = bk.querySelector('.curl');
+  bp.classList.remove('active', 'snap');
+  bk.classList.remove('snap-curl', 'dragging', 'hold');
+  bp.querySelectorAll('.bend-pg').forEach((el) => { el.style.transform = ''; });
+  if (curl) { curl.style.width = ''; curl.style.height = ''; }
+}
+function snapBendBack() {
+  setBendPages(0, true);
+  thumbDrag.snapTimer = setTimeout(() => { thumbDrag.snapTimer = null; clearBendPages(); }, 260);
+}
+function placeThumb(stageX, stageY, visible = true) {
+  const th = $('#thumb');
+  if (!visible) { th.classList.remove('on'); return; }
+  th.style.transform = `translate(${(stageX - 18).toFixed(1)}px, ${(stageY - 18).toFixed(1)}px) rotate(-24deg)`;
+  th.classList.add('on');
+}
+function calcRiffleMs(samples, pageW) {
+  const pw = Math.max(80, pageW || 160);
+  if (!samples || samples.length < 2) return 950;
+  const last = samples[samples.length - 1];
+  let ref = samples[0];
+  for (let i = samples.length - 2; i >= 0; i--) {
+    ref = samples[i];
+    if (last.t - ref.t >= 80) break;
+  }
+  const dt = Math.max(16, last.t - ref.t) / 1000;
+  const vx = Math.max(0, (ref.x - last.x) / dt) / pw; // normalized page-widths per second
+  const u = Math.max(0, Math.min(1, (vx - 0.6) / (3.2 - 0.6)));
+  return Math.round(1300 - u * (1300 - 600));
+}
+function hideThumbHint() { const h = $('#thumbHint'); if (h) h.hidden = true; }
+function updateThumbHint() {
+  const h = $('#thumbHint'); if (!h) return;
+  h.hidden = !(canFlipNow() && game && !game.V.thumbHintDone && !thumbDrag.active);
+}
+function cancelThumbDrag(snap = false) {
+  thumbDrag.active = false;
+  thumbDrag.id = null;
+  $('#book').classList.remove('dragging');
+  placeThumb(0, 0, false);
+  if (snap) snapBendBack(); else clearBendPages();
+}
 
 let voiceChat = null, voicePeers = new Map(), speakingSet = new Set();
 function renderMicBtn() {
@@ -604,13 +697,14 @@ function startGame(players, opts) { // players: [{name, bot, remote, pid}], opts
   stopGame();
   hideScreen();
   $('#top').hidden = false; $('#game').hidden = false;
-  game = { players, mode: opts.mode, local: opts.local, send: opts.send, opts, V: { lastN: 0, anim: false, ph: '', shot: 'normal' }, S: null, token: {} };
+  game = { players, mode: opts.mode, local: opts.local, send: opts.send, opts, V: { lastN: 0, anim: false, ph: '', shot: 'normal', thumbHintDone: false, nextRiffleMs: null }, S: null, token: {} };
   $('#score').className = 'n' + players.length;
   resetBook(); sizeBook(); crowdFx.start(); renderMicBtn(); setMsg(''); $('#acts').innerHTML = '';
 }
-function stopGame() { if (game) game.token = null; game = null; renderMicBtn(); crowdFx.stop(); $('#top').hidden = true; $('#game').hidden = true; $('#game').classList.remove('gold'); $('#tv').className = ''; }
+function stopGame() { cancelThumbDrag(false); hideThumbHint(); if (game) game.token = null; game = null; renderMicBtn(); crowdFx.stop(); $('#top').hidden = true; $('#game').hidden = true; $('#game').classList.remove('gold'); $('#tv').className = ''; }
 function newSpread(leftArt) { setArt($('.pg.L'), leftArt || comic()); setArt($('.pg.R'), comic()); $('.pg.R').classList.remove('dim'); }
 function resetBook() {
+  cancelThumbDrag(false); hideThumbHint();
   newSpread();
   $('#leaves').innerHTML = ''; $('.pg.L .no').textContent = ''; $('.pg.R .no').textContent = '';
   const num = $('.pg .big .num'); num.className = 'num'; num.innerHTML = ''; $('.pg .big .lab').textContent = '';
@@ -700,9 +794,15 @@ function renderScore(S, hold) {
   const chip = (e) => `<span class="bl ${e === 'W' ? 'w' : e === '4' ? 'b4' : e === '6' ? 'b6' : e === '7' ? 'b7' : e === 'Wd' || e === 'Nb' ? 'x' : ''}">${e === '0' ? '•' : e}</span>`;
   $('#strip').innerHTML = `<span class="who" style="color:${COLORS[S.players[i].color ?? i]}">${esc(S.players[i].name)}</span>` + cur.map(chip).join('') + '<span class="bl empty"></span>'.repeat(Math.max(0, Math.min(6, S.total) - shownLegal));
 }
+function canFlipNow() {
+  const g = game, S = g && g.latest;
+  return !!(S && S.ph === 'play' && g.local.includes(S.turn) && !g.V.anim && !g.sent && !(g.queue && g.queue.length));
+}
 function renderControls() {
   const g = game, S = g && g.latest; if (!S) return;
-  const can = S.ph === 'play' && g.local.includes(S.turn) && !g.V.anim && !g.sent && !(g.queue && g.queue.length);
+  const can = canFlipNow();
+  $('#book').classList.toggle('can-flip', can);
+  updateThumbHint();
   $('#ctrl').hidden = !(S.ph === 'play' && g.local.includes(S.turn));
   if ($('#ctrl').hidden) return;
   const I = S.inn[S.turn];
@@ -715,25 +815,80 @@ function renderControls() {
     if (k === 'slog') b.querySelector('small').textContent = I.free ? 'not on free hit' : `${I.slog} left · 4/6 or OUT`;
   });
   $('#flip').disabled = !can;
-  $('#flipTxt').textContent = !can ? (g.V.anim ? '…' : 'WAIT') : g.V.shot === 'defend' ? 'DEFEND' : g.V.shot === 'slog' ? 'SLOG IT' : g.local.length > 1 ? `${S.players[S.turn].name.toUpperCase().slice(0, 10)}: HOLD & FLIP` : 'HOLD & FLIP';
+  $('#flipTxt').textContent = !can ? (g.V.anim ? '…' : 'WAIT') : g.V.shot === 'defend' ? 'DEFEND' : g.V.shot === 'slog' ? 'SLOG IT' : g.local.length > 1 ? `${S.players[S.turn].name.toUpperCase().slice(0, 10)}: TAP TO FLIP` : 'TAP TO FLIP';
 }
 document.querySelectorAll('.shot').forEach((b) => (b.onclick = () => { if (!game || b.disabled) return; game.V.shot = b.dataset.shot; sfx.pop(); renderControls(); }));
-let holding = false;
 const flipBtn = $('#flip');
-flipBtn.addEventListener('pointerdown', (e) => { if (flipBtn.disabled) return; holding = true; flipBtn.classList.add('hold'); $('#book').classList.add('hold'); sfx.page(0, 0.04); });
-const release = (fire) => {
-  if (!holding) return; holding = false; flipBtn.classList.remove('hold'); $('#book').classList.remove('hold');
-  if (fire) doFlip();
+flipBtn.onclick = () => { if (!flipBtn.disabled) doFlip(); };
+flipBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!flipBtn.disabled) doFlip(); } });
+const thumbHit = $('#thumbHit');
+thumbHit.addEventListener('pointerdown', (e) => {
+  if (!canFlipNow() || thumbDrag.active) return;
+  e.preventDefault();
+  try { thumbHit.setPointerCapture(e.pointerId); } catch (err) {}
+  const st = $('#stage').getBoundingClientRect(), bk = $('#book').getBoundingClientRect();
+  thumbDrag.active = true;
+  thumbDrag.id = e.pointerId;
+  thumbDrag.startX = e.clientX;
+  thumbDrag.startY = e.clientY;
+  thumbDrag.pageW = Math.max(80, bk.width * 0.5);
+  thumbDrag.ratio = 0;
+  thumbDrag.lastStep = 0;
+  thumbDrag.samples = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+  $('#book').classList.add('dragging');
+  updateThumbHint();
+  placeThumb(e.clientX - st.left, e.clientY - st.top, true);
+  setBendPages(0.04, false);
+  sfx.page(0, 0.035);
+});
+thumbHit.addEventListener('pointermove', (e) => {
+  if (!thumbDrag.active || e.pointerId !== thumbDrag.id) return;
+  e.preventDefault();
+  const now = performance.now();
+  thumbDrag.samples.push({ x: e.clientX, y: e.clientY, t: now });
+  while (thumbDrag.samples.length > 2 && now - thumbDrag.samples[0].t > 130) thumbDrag.samples.shift();
+  const dx = thumbDrag.startX - e.clientX;
+  const dy = Math.max(0, thumbDrag.startY - e.clientY);
+  const ratio = Math.max(0, Math.min(1, (dx + (dx > 0 ? dy * 0.2 : 0)) / thumbDrag.pageW));
+  thumbDrag.ratio = ratio;
+  const st = $('#stage').getBoundingClientRect();
+  placeThumb(e.clientX - st.left, e.clientY - st.top, true);
+  setBendPages(ratio, false);
+  const step = Math.floor(ratio * 8);
+  if (step !== thumbDrag.lastStep) {
+    thumbDrag.lastStep = step;
+    sfx.page(0, 0.035);
+  }
+});
+const endThumbDrag = (e) => {
+  if (!thumbDrag.active || e.pointerId !== thumbDrag.id) return;
+  try { if (thumbHit.hasPointerCapture(e.pointerId)) thumbHit.releasePointerCapture(e.pointerId); } catch (err) {}
+  const ratio = thumbDrag.ratio;
+  const samples = thumbDrag.samples;
+  const pageW = thumbDrag.pageW;
+  thumbDrag.active = false;
+  thumbDrag.id = null;
+  $('#book').classList.remove('dragging');
+  placeThumb(0, 0, false);
+  if (e.type === 'pointerup' && ratio >= 0.3 && canFlipNow()) {
+    const riffleMs = calcRiffleMs(samples, pageW);
+    if (game) game.V.thumbHintDone = true;
+    updateThumbHint();
+    doFlip(riffleMs);
+  } else {
+    snapBendBack();
+    if (e.type === 'pointerup') toast('Pull the corner further, then let go');
+    updateThumbHint();
+  }
 };
-flipBtn.addEventListener('pointerup', () => release(true));
-flipBtn.addEventListener('pointerleave', () => release(false));
-flipBtn.addEventListener('pointercancel', () => release(false));
-flipBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doFlip(); } });
-function doFlip() {
-  const g = game, S = g && g.latest; if (!S || flipBtn.disabled) return;
+thumbHit.addEventListener('pointerup', endThumbDrag);
+thumbHit.addEventListener('pointercancel', endThumbDrag);
+function doFlip(riffleMs = null) {
+  const g = game, S = g && g.latest; if (!S || !canFlipNow()) return;
   const seat = S.turn, shot = g.V.shot;
+  g.V.nextRiffleMs = Number.isFinite(riffleMs) ? riffleMs : null;
   g.V.shot = 'normal'; g.sent = true; renderControls();
-  setTimeout(() => { if (game === g) { g.sent = false; renderControls(); } }, 1500);
+  setTimeout(() => { if (game === g && g.sent) { g.sent = false; clearBendPages(); renderControls(); } }, 1500);
   g.send(seat, { t: 'flip', shot });
 }
 function tossUI(S) {
@@ -753,11 +908,13 @@ function tossUI(S) {
 
 // ---------- the book flip animation ----------
 function riffle(n, total, finalPage) {
+  clearBendPages();
   const leaves = $('#leaves'); leaves.innerHTML = '';
   const out = [];
   for (let k = 0; k < n; k++) {
-    const t = k / Math.max(1, n - 1), delay = total * (0.55 * t + 0.45 * t * t * t); // fast in the middle, slow at the end
-    const d = 260 + 340 * t * t;
+    const t = k / Math.max(1, n - 1);
+    const d = Math.round(total * (0.24 + 0.18 * t * t));
+    const delay = Math.max(0, total - d) * (0.55 * t + 0.45 * t * t * t); // fast in the middle, slow at the end
     const el = document.createElement('div'); el.className = 'leaf';
     const fake = 20 + rnd(470);
     const artF = comic(), artB = comic();
@@ -769,6 +926,27 @@ function riffle(n, total, finalPage) {
     out.push(delay + d);
   }
   return Math.max(...out);
+}
+async function animateBotThumbPull(alive) {
+  const bk = $('#book').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
+  const x0 = bk.right - st.left - 18, y0 = bk.bottom - st.top - 16;
+  const dist = Math.max(55, bk.width * 0.28);
+  let lastStep = -1;
+  $('#book').classList.add('dragging');
+  try {
+    await tween(400, (k) => {
+      if (!alive()) return;
+      const p = lerp(0, 0.62, eOut(k));
+      placeThumb(x0 - dist * k, y0 - 16 * k, true);
+      setBendPages(p, false);
+      const step = Math.floor(p * 6);
+      if (step !== lastStep) { lastStep = step; sfx.page(0, 0.035); }
+    });
+  } finally {
+    $('#book').classList.remove('dragging');
+    placeThumb(0, 0, false);
+    if (!alive()) clearBendPages();
+  }
 }
 function showPageNum(page, label) {
   const num = $('.pg .big .num'), s = String(page);
@@ -787,11 +965,11 @@ function clearNum() { const num = $('.pg .big .num'); num.className = 'num'; num
 async function animateBall(L, S) {
   const g = game, tok = g.token, P = S.players[L.seat], col = COLORS[P.color ?? L.seat], nm = `<b style="color:${col}">${esc(P.name)}</b>`;
   const alive = () => game === g && g.token === tok;
-  const book = $('#book'), tv = $('#tv');
+  const tv = $('#tv');
   clearNum(); $('#game').classList.remove('gold');
   const you = g.local.length === 1 && g.local[0] === L.seat;
   setMsg(`${nm} ${L.shot === 'defend' ? (you ? 'defend…' : 'defends…') : L.shot === 'slog' ? (you ? 'go for the SLOG…' : 'goes for the SLOG…') : you ? 'flip…' : 'flips…'}`);
-  if (!g.local.includes(L.seat)) { book.classList.add('hold'); await wait(380); book.classList.remove('hold'); }
+  if (!g.local.includes(L.seat)) await animateBotThumbPull(alive);
   if (!alive()) return;
   const say = (line) => setMsg(`${nm}: ${esc(pick(LINES[line]))}`);
   const sound = () => { // the crowd and the commentary for each result
@@ -808,7 +986,12 @@ async function animateBall(L, S) {
     else say(String(L.runs));
   };
   const n = L.shot === 'defend' ? 5 : L.shot === 'slog' ? 15 : 12;
-  const dur = riffle(n, L.shot === 'defend' ? 450 : 950, L.page);
+  let riffleTotal = L.shot === 'defend' ? 450 : 950;
+  if (g.local.includes(L.seat) && Number.isFinite(g.V.nextRiffleMs)) {
+    riffleTotal = g.V.nextRiffleMs;
+  }
+  g.V.nextRiffleMs = null;
+  const dur = riffle(n, riffleTotal, L.page);
   await wait(dur + 40); if (!alive()) return;
   newSpread($('#leaves').dataset.lastBack); $('#leaves').innerHTML = '';
   sfx.thud();
@@ -1638,7 +1821,7 @@ function inviteFromUrl() {
 }
 
 // test hook for automated checks
-window.__ragepage = { get game() { return game; }, get match() { return match; }, get cup() { return cup; }, Match, simulate, rollDigit, NET, settings };
+window.__ragepage = { get game() { return game; }, get match() { return match; }, get cup() { return cup; }, Match, simulate, rollDigit, calcRiffleMs, NET, settings };
 $('#micBtn').onclick = async () => {
   if (!voiceChat) return;
   voiceChat.resumeAudio();
